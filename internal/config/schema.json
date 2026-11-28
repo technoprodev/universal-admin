@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/technoprodev/universal-admin/config.schema.json",
+  "title": "Universal Admin config",
+  "description": "Everything is optional except database. Whatever is left out is read from the database itself.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["database"],
+  "properties": {
+    "app_name": { "type": "string", "description": "Shown in the header. Defaults to Universal Admin." },
+    "database": {
+      "type": "string",
+      "description": "Database URL: sqlite:./app.db, mysql://user:pass@host:3306/db or postgres://user:pass@host:5432/db. ${NAME} is replaced with an environment variable.",
+      "pattern": "^(sqlite|mysql|postgres|postgresql):"
+    },
+    "listen": { "type": "string", "description": "Address to serve on. Defaults to 127.0.0.1:8080 without users and :8080 with them. Anything reachable from other machines needs users.", "examples": [":8080", "127.0.0.1:9000"] },
+    "users": {
+      "type": "array",
+      "description": "People who can log in. Without users there is no login, and the app only listens on this machine.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["username", "password_hash"],
+        "properties": {
+          "username": { "type": "string", "minLength": 1 },
+          "password_hash": { "type": "string", "pattern": "^\\$2", "description": "A bcrypt hash. Make one with `universal-admin hash-password`." }
+        }
+      }
+    },
+    "only_listed": { "type": "boolean", "description": "Hide every table not named under tables. Off by default: all tables are shown." },
+    "tables": {
+      "type": "object",
+      "description": "Settings per table, keyed by the table's name in the database. The sidebar follows this order, then the remaining tables.",
+      "additionalProperties": { "$ref": "#/$defs/table" }
+    },
+    "views": {
+      "type": "object",
+      "description": "Lists that combine several tables, keyed by a name of your choice.",
+      "additionalProperties": { "$ref": "#/$defs/view" }
+    }
+  },
+  "$defs": {
+    "table": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "label": { "type": "string", "description": "Name shown in the sidebar. Defaults to the table name, made readable." },
+        "hidden": { "type": "boolean", "description": "Leave the table out entirely: no page, no API, no relations pointing to it." },
+        "columns": {
+          "type": "object",
+          "description": "Settings per column, keyed by the column's name in the database.",
+          "additionalProperties": { "$ref": "#/$defs/column" }
+        },
+        "list_columns": { "type": "array", "items": { "type": "string" }, "description": "Columns shown in the list, in order. Defaults to every column except long text, JSON and binary." },
+        "sort": { "type": "string", "pattern": "^\\S+(\\s+(asc|desc|ASC|DESC))?$", "description": "Default order of the list, e.g. created_at desc. Defaults to the primary key, newest first." },
+        "permissions": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "What can be done to this table. Everything is allowed by default; tables without a single-column primary key can't be updated or deleted.",
+          "properties": {
+            "create": { "type": "boolean" },
+            "read": { "type": "boolean" },
+            "update": { "type": "boolean" },
+            "delete": { "type": "boolean" }
+          }
+        },
+        "bulk_edit": { "type": "array", "items": { "type": "string" }, "description": "Columns that can be set on many selected rows at once. Only enum, relation and bool columns." },
+        "related": {
+          "type": "array",
+          "description": "Lists of child rows shown on a record's page. Defaults to every table with a foreign key to this one; [] turns them off.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["table", "via"],
+            "properties": {
+              "table": { "type": "string", "description": "The child table." },
+              "via": { "type": "string", "description": "The column in the child table that points back to this one." },
+              "label": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "column": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "label": { "type": "string" },
+        "hidden": { "type": "boolean", "description": "Never read or written through the admin." },
+        "readonly": { "type": "boolean", "description": "Shown but never written. Defaults to true for auto-increment keys." },
+        "required": { "type": "boolean", "description": "Defaults to true when the column is NOT NULL with no default." },
+        "type": {
+          "enum": ["string", "text", "int", "decimal", "bool", "date", "datetime", "time", "enum", "json", "binary", "relation"],
+          "description": "The kind of data, when the database's own type is not the right one, e.g. an int column that holds an enum."
+        },
+        "widget": {
+          "enum": ["text", "textarea", "number", "toggle", "date", "datetime", "time", "select", "relation", "json", "none"],
+          "description": "The form input. Defaults from type."
+        },
+        "filter": {
+          "enum": ["contains", "range", "in", "equals", "none"],
+          "description": "How the list filters this column. Defaults from type: contains for text, range for numbers and dates, in for enums and relations."
+        },
+        "options": {
+          "type": "array",
+          "description": "Choices for an enum column. A bare value, or {value, label}. MySQL ENUM and Postgres enum columns get theirs from the database.",
+          "items": {
+            "oneOf": [
+              { "type": ["string", "number", "boolean"] },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["value"],
+                "properties": {
+                  "value": { "type": ["string", "number", "boolean"] },
+                  "label": { "type": "string" }
+                }
+              }
+            ]
+          }
+        },
+        "relation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["table"],
+          "description": "Point this column at a row in another table. Real foreign keys are found by themselves; use this when the database has none.",
+          "properties": {
+            "table": { "type": "string" },
+            "key": { "type": "string", "description": "Defaults to that table's primary key." },
+            "display": { "type": "string", "description": "The column shown instead of the key. Defaults to name, title, label, email or the first text column." }
+          }
+        }
+      }
+    },
+    "view": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base", "columns"],
+      "properties": {
+        "label": { "type": "string" },
+        "base": { "type": "string", "description": "The table each row of the view comes from." },
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" },
+          "description": "A base column (total), or table.column from any table reachable through relations (customers.email, outlets.city)."
+        }
+      }
+    }
+  }
+}

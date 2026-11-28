@@ -1,0 +1,571 @@
+// Package model merges the config with the database's structure into the
+// complete description the API serves and the UI renders. Anything the config
+// leaves out is filled in here, so an empty config still gives a working admin.
+package model
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/technoprodev/universal-admin/internal/config"
+	"github.com/technoprodev/universal-admin/internal/dbschema"
+)
+
+type Model struct {
+	AppName string   `json:"app_name"`
+	Tables  []*Table `json:"tables"`
+	Views   []*View  `json:"views"`
+}
+
+type Table struct {
+	Name        string      `json:"name"`
+	Label       string      `json:"label"`
+	PrimaryKey  string      `json:"primary_key"` // empty when the table has no single-column key
+	Display     string      `json:"display"`     // the column that names a row, used by relations pointing here
+	Columns     []*Column   `json:"columns"`
+	ListColumns []string    `json:"list_columns"`
+	Sort        Sort        `json:"sort"`
+	Permissions Permissions `json:"permissions"`
+	BulkEdit    []string    `json:"bulk_edit"`
+	Related     []Related   `json:"related"`
+}
+
+type Column struct {
+	Name     string           `json:"name"`
+	Label    string           `json:"label"`
+	Type     string           `json:"type"`
+	Widget   string           `json:"widget"`
+	Filter   string           `json:"filter"`
+	Required bool             `json:"required"`
+	Readonly bool             `json:"readonly"`
+	Nullable bool             `json:"nullable"`
+	Options  []config.Option  `json:"options,omitempty"`
+	Relation *config.Relation `json:"relation,omitempty"`
+}
+
+type Sort struct {
+	Column string `json:"column"`
+	Desc   bool   `json:"desc"`
+}
+
+type Permissions struct {
+	Create bool `json:"create"`
+	Read   bool `json:"read"`
+	Update bool `json:"update"`
+	Delete bool `json:"delete"`
+}
+
+type Related struct {
+	Table string `json:"table"`
+	Via   string `json:"via"`
+	Label string `json:"label"`
+}
+
+type View struct {
+	Name    string       `json:"name"`
+	Label   string       `json:"label"`
+	Base    string       `json:"base"`
+	Columns []ViewColumn `json:"columns"`
+}
+
+// ViewColumn is one column of a view. Path is the chain of relation columns
+// from the base table, e.g. orders.customer_id then customers.outlet_id, ending
+// at Column in Table.
+type ViewColumn struct {
+	Key    string   `json:"key"` // as written in the config, e.g. "outlets.city"
+	Label  string   `json:"label"`
+	Table  string   `json:"table"`
+	Column string   `json:"column"`
+	Path   []string `json:"path"` // relation columns walked, base first
+	Type   string   `json:"type"`
+}
+
+func (m *Model) Table(name string) *Table {
+	for _, t := range m.Tables {
+		if t.Name == name {
+			return t
+		}
+	}
+	return nil
+}
+
+func (t *Table) Column(name string) *Column {
+	for _, c := range t.Columns {
+		if c.Name == name {
+			return c
+		}
+	}
+	return nil
+}
+
+// Resolve builds the model. It reports every problem in the config at once,
+// naming the table and column, so a typo is fixed in one pass.
+func Resolve(cfg *config.Config, s *dbschema.Schema) (*Model, error) {
+	r := &resolver{cfg: cfg, s: s}
+	m := r.run()
+	if len(r.errs) > 0 {
+		return nil, errors.Join(r.errs...)
+	}
+	return m, nil
+}
+
+type resolver struct {
+	cfg  *config.Config
+	s    *dbschema.Schema
+	errs []error
+	// visible holds the tables that end up in the model; relations to any
+	// other table fall back to a plain value.
+	visible map[string]bool
+}
+
+func (r *resolver) fail(format string, a ...any) {
+	r.errs = append(r.errs, fmt.Errorf(format, a...))
+}
+
+func (r *resolver) run() *Model {
+	m := &Model{AppName: r.cfg.AppName}
+	if m.AppName == "" {
+		m.AppName = "Universal Admin"
+	}
+
+	order := r.tableOrder()
+	r.visible = map[string]bool{}
+	for _, name := range order {
+		r.visible[name] = true
+	}
+	for _, name := range order {
+		m.Tables = append(m.Tables, r.table(r.s.Table(name)))
+	}
+	// Related lists need every table resolved first, since they point both ways.
+	for _, t := range m.Tables {
+		t.Related = r.related(m, t)
+	}
+	for _, name := range r.cfg.Views.Keys {
+		if v := r.view(m, name, r.cfg.Views.Values[name]); v != nil {
+			m.Views = append(m.Views, v)
+		}
+	}
+	return m
+}
+
+// tableOrder is the config's order, then the database's remaining tables,
+// minus hidden ones.
+func (r *resolver) tableOrder() []string {
+	var out []string
+	listed := map[string]bool{}
+	for _, name := range r.cfg.Tables.Keys {
+		listed[name] = true
+		if r.s.Table(name) == nil {
+			r.fail("tables.%s: no such table in the database", name)
+			continue
+		}
+		if t := r.cfg.Tables.Values[name]; t != nil && t.Hidden {
+			continue
+		}
+		out = append(out, name)
+	}
+	if !r.cfg.OnlyListed {
+		for _, t := range r.s.Tables {
+			if !listed[t.Name] {
+				out = append(out, t.Name)
+			}
+		}
+	}
+	return out
+}
+
+func (r *resolver) tableConfig(name string) *config.Table {
+	if t, ok := r.cfg.Tables.Get(name); ok && t != nil {
+		return t
+	}
+	return &config.Table{}
+}
+
+func (r *resolver) table(dt *dbschema.Table) *Table {
+	tc := r.tableConfig(dt.Name)
+	where := "tables." + dt.Name
+	t := &Table{
+		Name:       dt.Name,
+		Label:      tc.Label,
+		PrimaryKey: dt.SinglePrimaryKey(),
+		Display:    displayColumn(dt),
+	}
+	if t.Label == "" {
+		t.Label = Humanize(dt.Name)
+	}
+
+	for _, name := range tc.Columns.Keys {
+		if dt.Column(name) == nil {
+			r.fail("%s.columns.%s: no such column", where, name)
+		}
+	}
+	for _, dc := range dt.Columns {
+		cc, _ := tc.Columns.Get(dc.Name)
+		if cc != nil && cc.Hidden {
+			continue
+		}
+		if c := r.column(where+".columns."+dc.Name, dt, dc, cc, t.PrimaryKey); c != nil {
+			t.Columns = append(t.Columns, c)
+		}
+	}
+	if t.Column(t.Display) == nil && t.PrimaryKey != "" {
+		t.Display = t.PrimaryKey
+	}
+
+	t.ListColumns = r.names(where+".list_columns", t, tc.ListColumns)
+	if len(tc.ListColumns) == 0 {
+		for _, c := range t.Columns {
+			if c.Type != "text" && c.Type != "json" && c.Type != "binary" {
+				t.ListColumns = append(t.ListColumns, c.Name)
+			}
+		}
+	}
+
+	t.Sort = Sort{Column: t.PrimaryKey, Desc: true}
+	if tc.Sort != "" {
+		col, desc, _ := config.ParseSort(tc.Sort) // shape already checked by config.Validate
+		if t.Column(col) == nil {
+			r.fail("%s.sort: no such column %q", where, col)
+		}
+		t.Sort = Sort{Column: col, Desc: desc}
+	}
+
+	t.Permissions = permissions(tc.Permissions)
+	if t.PrimaryKey == "" {
+		// Without a single key a row can't be addressed, so it can't be edited.
+		t.Permissions.Update, t.Permissions.Delete = false, false
+	}
+
+	for _, name := range r.names(where+".bulk_edit", t, tc.BulkEdit) {
+		c := t.Column(name)
+		switch {
+		case c.Readonly:
+			r.fail("%s.bulk_edit: %s is readonly", where, name)
+		case c.Type != "enum" && c.Type != "relation" && c.Type != "bool":
+			r.fail("%s.bulk_edit: %s is %s; only enum, relation and bool columns can be bulk edited", where, name, c.Type)
+		default:
+			t.BulkEdit = append(t.BulkEdit, name)
+		}
+	}
+	return t
+}
+
+func (r *resolver) column(where string, dt *dbschema.Table, dc *dbschema.Column, cc *config.Column, pk string) *Column {
+	if cc == nil {
+		cc = &config.Column{}
+	}
+	c := &Column{
+		Name:     dc.Name,
+		Label:    cc.Label,
+		Type:     cc.Type,
+		Nullable: dc.Nullable,
+		Readonly: dc.AutoIncrement || (dc.Name == pk && dc.HasDefault),
+		Required: !dc.Nullable && !dc.HasDefault && !dc.AutoIncrement,
+	}
+	if cc.Readonly != nil {
+		c.Readonly = *cc.Readonly
+	}
+	if cc.Required != nil {
+		c.Required = *cc.Required
+	}
+
+	c.Relation = r.relation(where, dt, dc, cc)
+	switch {
+	case c.Relation != nil:
+		c.Type = "relation"
+	case c.Type == "relation":
+		r.fail("%s: type relation needs a relation: {table: ...}, or a foreign key in the database", where)
+		c.Type = string(dc.Kind)
+	case c.Type == "":
+		c.Type = string(dc.Kind)
+	}
+	if c.Label == "" {
+		c.Label = Humanize(strings.TrimSuffix(dc.Name, "_id"))
+		if c.Relation == nil || c.Label == "" {
+			c.Label = Humanize(dc.Name)
+		}
+	}
+
+	c.Options = cc.Options
+	if len(c.Options) == 0 {
+		for _, v := range dc.EnumValues {
+			c.Options = append(c.Options, config.Option{Value: v, Label: v})
+		}
+	}
+	if len(cc.Options) > 0 && c.Type != "enum" {
+		r.fail("%s: options only apply to enum columns (set type: enum)", where)
+	}
+
+	c.Widget = cc.Widget
+	if c.Widget == "" {
+		c.Widget = defaultWidget[c.Type]
+	}
+	c.Filter = cc.Filter
+	if c.Filter == "" {
+		c.Filter = defaultFilter[c.Type]
+	}
+	if c.Type == "binary" {
+		// Raw bytes can't be shown or typed into a form.
+		c.Widget, c.Filter, c.Readonly = "none", "none", true
+	}
+	return c
+}
+
+// relation resolves a column's relation from the config, else from a real
+// foreign key. It returns nil when the target table isn't shown, so the column
+// shows its raw value instead of leaking a hidden table through a join.
+func (r *resolver) relation(where string, dt *dbschema.Table, dc *dbschema.Column, cc *config.Column) *config.Relation {
+	var rel config.Relation
+	switch {
+	case cc.Relation != nil:
+		rel = *cc.Relation
+	case cc.Type == "" || cc.Type == "relation":
+		fk := dt.ForeignKey(dc.Name)
+		if fk == nil {
+			return nil
+		}
+		rel = config.Relation{Table: fk.RefTable, Key: fk.RefColumn}
+	default:
+		return nil // the config set another type on purpose
+	}
+
+	target := r.s.Table(rel.Table)
+	if target == nil {
+		r.fail("%s.relation: no such table %q", where, rel.Table)
+		return nil
+	}
+	if rel.Key == "" {
+		rel.Key = target.SinglePrimaryKey()
+		if rel.Key == "" {
+			r.fail("%s.relation: %s has no single primary key, so set relation.key", where, rel.Table)
+			return nil
+		}
+	} else if target.Column(rel.Key) == nil {
+		r.fail("%s.relation.key: %s has no column %q", where, rel.Table, rel.Key)
+		return nil
+	}
+	if rel.Display == "" {
+		rel.Display = displayColumn(target)
+	} else if target.Column(rel.Display) == nil {
+		r.fail("%s.relation.display: %s has no column %q", where, rel.Table, rel.Display)
+		return nil
+	}
+	if !r.visible[rel.Table] {
+		return nil
+	}
+	return &rel
+}
+
+func (r *resolver) related(m *Model, t *Table) []Related {
+	tc := r.tableConfig(t.Name)
+	where := "tables." + t.Name + ".related"
+	if tc.Related != nil {
+		var out []Related
+		for i, rc := range tc.Related {
+			child := m.Table(rc.Table)
+			if child == nil {
+				r.fail("%s[%d]: no such table %q (or it is hidden)", where, i, rc.Table)
+				continue
+			}
+			col := child.Column(rc.Via)
+			if col == nil {
+				r.fail("%s[%d]: %s has no column %q", where, i, rc.Table, rc.Via)
+				continue
+			}
+			label := rc.Label
+			if label == "" {
+				label = child.Label
+			}
+			out = append(out, Related{Table: rc.Table, Via: rc.Via, Label: label})
+		}
+		return out
+	}
+	if t.PrimaryKey == "" {
+		return nil
+	}
+	var out []Related
+	for _, child := range m.Tables {
+		for _, c := range child.Columns {
+			if c.Relation != nil && c.Relation.Table == t.Name && c.Relation.Key == t.PrimaryKey {
+				label := child.Label
+				if child.Name != t.Name && countRelationsTo(child, t.Name) > 1 {
+					label += " (" + c.Label + ")"
+				}
+				out = append(out, Related{Table: child.Name, Via: c.Name, Label: label})
+			}
+		}
+	}
+	return out
+}
+
+func countRelationsTo(t *Table, target string) int {
+	n := 0
+	for _, c := range t.Columns {
+		if c.Relation != nil && c.Relation.Table == target {
+			n++
+		}
+	}
+	return n
+}
+
+func (r *resolver) view(m *Model, name string, vc *config.View) *View {
+	where := "views." + name
+	base := m.Table(vc.Base)
+	if base == nil {
+		r.fail("%s.base: no such table %q (or it is hidden)", where, vc.Base)
+		return nil
+	}
+	v := &View{Name: name, Label: vc.Label, Base: vc.Base}
+	if v.Label == "" {
+		v.Label = Humanize(name)
+	}
+	for _, key := range vc.Columns {
+		vcol, err := viewColumn(m, base, key)
+		if err != nil {
+			r.fail("%s.columns: %s", where, err)
+			continue
+		}
+		v.Columns = append(v.Columns, vcol)
+	}
+	return v
+}
+
+// viewColumn finds "column" on the base table, or "table.column" by walking
+// relations out from the base, breadth first, so the shortest path wins.
+func viewColumn(m *Model, base *Table, key string) (ViewColumn, error) {
+	tableName, colName, dotted := strings.Cut(key, ".")
+	if !dotted {
+		tableName, colName = base.Name, key
+	}
+	type step struct {
+		table *Table
+		path  []string
+	}
+	queue := []step{{table: base}}
+	seen := map[string]bool{base.Name: true}
+	for len(queue) > 0 {
+		cur := queue[0]
+		queue = queue[1:]
+		if cur.table.Name == tableName {
+			c := cur.table.Column(colName)
+			if c == nil {
+				return ViewColumn{}, fmt.Errorf("%s has no column %q", tableName, colName)
+			}
+			label := c.Label
+			if len(cur.path) > 0 {
+				label = cur.table.Label + " " + strings.ToLower(c.Label)
+			}
+			return ViewColumn{Key: key, Label: label, Table: tableName, Column: colName, Path: cur.path, Type: c.Type}, nil
+		}
+		for _, c := range cur.table.Columns {
+			if c.Relation == nil || seen[c.Relation.Table] {
+				continue
+			}
+			next := m.Table(c.Relation.Table)
+			if next == nil {
+				continue
+			}
+			seen[next.Name] = true
+			path := append(append([]string{}, cur.path...), cur.table.Name+"."+c.Name)
+			queue = append(queue, step{table: next, path: path})
+		}
+	}
+	return ViewColumn{}, fmt.Errorf("%q: %s can't be reached from %s through relations", key, tableName, base.Name)
+}
+
+// names checks a list of column names against the resolved table.
+func (r *resolver) names(where string, t *Table, names []string) []string {
+	var out []string
+	for _, n := range names {
+		if t.Column(n) == nil {
+			r.fail("%s: no such column %q (or it is hidden)", where, n)
+			continue
+		}
+		out = append(out, n)
+	}
+	return out
+}
+
+func permissions(p *config.Permissions) Permissions {
+	out := Permissions{true, true, true, true}
+	if p == nil {
+		return out
+	}
+	set := func(dst *bool, src *bool) {
+		if src != nil {
+			*dst = *src
+		}
+	}
+	set(&out.Create, p.Create)
+	set(&out.Read, p.Read)
+	set(&out.Update, p.Update)
+	set(&out.Delete, p.Delete)
+	return out
+}
+
+var defaultWidget = map[string]string{
+	"string": "text", "text": "textarea", "int": "number", "decimal": "number",
+	"bool": "toggle", "date": "date", "datetime": "datetime", "time": "time",
+	"enum": "select", "json": "json", "binary": "none", "relation": "relation",
+}
+
+var defaultFilter = map[string]string{
+	"string": "contains", "text": "contains", "int": "range", "decimal": "range",
+	"bool": "equals", "date": "range", "datetime": "range", "time": "range",
+	"enum": "in", "json": "none", "binary": "none", "relation": "in",
+}
+
+// nameLike are column names that usually name a row, best first.
+var nameLike = []string{"name", "title", "label", "display_name", "full_name", "username", "email", "code", "slug"}
+
+// displayColumn picks the column that best names a row of t.
+func displayColumn(t *dbschema.Table) string {
+	for _, n := range nameLike {
+		if t.Column(n) != nil {
+			return n
+		}
+	}
+	pk := t.SinglePrimaryKey()
+	for _, c := range t.Columns {
+		if c.Kind == dbschema.KindString && c.Name != pk && t.ForeignKey(c.Name) == nil {
+			return c.Name
+		}
+	}
+	return pk
+}
+
+// Humanize turns a database name into a label: "created_at" -> "Created at",
+// "orderItems" -> "Order items".
+func Humanize(name string) string {
+	var b strings.Builder
+	prevLower := false
+	for _, r := range name {
+		switch {
+		case r == '_' || r == '-' || r == ' ':
+			if b.Len() > 0 {
+				b.WriteByte(' ')
+			}
+			prevLower = false
+			continue
+		case r >= 'A' && r <= 'Z' && prevLower:
+			b.WriteByte(' ')
+		}
+		b.WriteRune(r)
+		prevLower = r >= 'a' && r <= 'z' || r >= '0' && r <= '9'
+	}
+	s := strings.Join(strings.Fields(strings.ToLower(b.String())), " ")
+	if s == "" {
+		return name
+	}
+	words := strings.Split(s, " ")
+	for i, w := range words {
+		if acronym[w] {
+			words[i] = strings.ToUpper(w)
+		}
+	}
+	words[0] = strings.ToUpper(words[0][:1]) + words[0][1:]
+	return strings.Join(words, " ")
+}
+
+var acronym = map[string]bool{"id": true, "url": true, "ip": true, "api": true, "sku": true, "uuid": true}
