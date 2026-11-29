@@ -97,7 +97,9 @@ databases:
 
 With no database in `--db` (`postgres://ana:pw@host`), `init` writes a block for every database the account can open, or for the ones `--only shop,crm` names.
 
-The first line lets editors such as VS Code check the file and complete settings as you type; AI tools given the same schema write valid configs too. `universal-admin schema` prints it. A typo anywhere is reported with its line and the setting it was probably meant to be.
+`universal-admin check` checks a config without starting the admin: the settings first (a typo is reported with its line and the setting it was probably meant to be), then every table and column it names against the database. When people log in, the file has no account to read the database with; give one for the check: `--db postgres://ana:pw@host/shop`.
+
+The first line lets editors such as VS Code check the file and complete settings as you type; AI tools given the same schema write valid configs too. `universal-admin schema` prints it.
 
 ### The app
 

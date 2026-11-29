@@ -41,6 +41,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		switch args[0] {
 		case "init":
 			return runInit(args[1:], stdout, stderr)
+		case "check":
+			return runCheck(args[1:], stdout, stderr)
 		case "schema":
 			_, err := stdout.Write(config.JSONSchema)
 			return err
@@ -66,6 +68,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 Usage:
   universal-admin [flags]          serve the admin
   universal-admin init --db URL    write a config file with everything found in the database
+  universal-admin check            check config.yaml, and the tables and columns it names
   universal-admin schema           print the config file's JSON Schema
   universal-admin version
 

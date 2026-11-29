@@ -38,20 +38,6 @@ func TestUnknownFieldRejected(t *testing.T) {
 	}
 }
 
-// Settings from before the current shape say what they became.
-func TestRenamedSettingsExplained(t *testing.T) {
-	_, err := Parse([]byte("app_name: X\ndatabase: sqlite:a.db\ntables: {}\nviews: {}\n"))
-	for _, want := range []string{"database: renamed connect", "app_name: renamed label", "tables: now goes under its database", "views: now goes under"} {
-		if err == nil || !strings.Contains(err.Error(), want) {
-			t.Errorf("missing %q in %v", want, err)
-		}
-	}
-	_, err = Parse([]byte("connect: sqlite:a.db\ndatabases: {a: {views: {v: {base: orders, columns: [id]}}}}\n"))
-	if err == nil || !strings.Contains(err.Error(), "databases.a.views.v.base: renamed table") {
-		t.Errorf("view base: %v", err)
-	}
-}
-
 func TestEnvExpansion(t *testing.T) {
 	t.Setenv("DB_PASS", "s3cret")
 	c, err := Parse([]byte("connect: postgres://admin:${DB_PASS}@localhost/app\n"))

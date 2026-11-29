@@ -180,9 +180,6 @@ func Parse(raw []byte) (*Config, error) {
 		return nil, fmt.Errorf("environment variables not set: %s", strings.Join(missing, ", "))
 	}
 
-	if err := renamed(text); err != nil {
-		return nil, err
-	}
 	if errs := unknownKeys(text); len(errs) > 0 {
 		return nil, fmt.Errorf("config: %w", errors.Join(errs...))
 	}
@@ -196,38 +193,6 @@ func Parse(raw []byte) (*Config, error) {
 		return nil, err
 	}
 	return &c, nil
-}
-
-// renamed explains settings from before the config took its current shape
-// (2026-11-29), instead of a bare "field not found".
-func renamed(text string) error {
-	var top map[string]any
-	if yaml.Unmarshal([]byte(text), &top) != nil {
-		return nil // the real decoder reports it
-	}
-	var errs []error
-	if _, ok := top["database"]; ok {
-		errs = append(errs, errors.New("database: renamed connect"))
-	}
-	if _, ok := top["app_name"]; ok {
-		errs = append(errs, errors.New("app_name: renamed label"))
-	}
-	for _, k := range []string{"tables", "views"} {
-		if _, ok := top[k]; ok {
-			errs = append(errs, fmt.Errorf("%s: now goes under its database, as databases: {shop: {%s: ...}}", k, k))
-		}
-	}
-	dbs, _ := top["databases"].(map[string]any)
-	for name, d := range dbs {
-		db, _ := d.(map[string]any)
-		views, _ := db["views"].(map[string]any)
-		for vname, v := range views {
-			if vm, _ := v.(map[string]any); vm != nil && vm["base"] != nil {
-				errs = append(errs, fmt.Errorf("databases.%s.views.%s.base: renamed table", name, vname))
-			}
-		}
-	}
-	return errors.Join(errs...)
 }
 
 // Validate checks what can be checked without the database. Names of tables

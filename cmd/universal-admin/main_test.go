@@ -137,3 +137,39 @@ func TestInitForSeveralDatabases(t *testing.T) {
 		})
 	}
 }
+
+func TestCheckAConfig(t *testing.T) {
+	dir := t.TempDir()
+	dbURL := "sqlite:" + filepath.Join(dir, "shop.db")
+	d, err := db.Open(context.Background(), dbURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := testdb.Load(context.Background(), d); err != nil {
+		t.Fatal(err)
+	}
+	d.Close()
+	path := filepath.Join(dir, "config.yaml")
+
+	os.WriteFile(path, []byte("connect: '"+dbURL+"'\ndatabases:\n  shop:\n    tables:\n      customers: {label: Members}\n"), 0o644)
+	var out strings.Builder
+	if err := run([]string{"check", "--config", path}, nil, &out, io.Discard); err != nil || !strings.Contains(out.String(), "databases.shop matches the database: 7 tables") {
+		t.Errorf("a right config: %v\n%s", err, out.String())
+	}
+
+	os.WriteFile(path, []byte("connect: '"+dbURL+"'\ndatabases:\n  shop:\n    tables:\n      customers: {lable: Members}\n"), 0o644)
+	if err := run([]string{"check", "--config", path}, nil, io.Discard, io.Discard); err == nil || !strings.Contains(err.Error(), "line 5") || !strings.Contains(err.Error(), "did you mean label?") {
+		t.Errorf("a typo: %v", err)
+	}
+
+	os.WriteFile(path, []byte("connect: '"+dbURL+"'\ndatabases:\n  shop:\n    tables:\n      customrs: {label: Members}\n"), 0o644)
+	if err := run([]string{"check", "--config", path}, nil, io.Discard, io.Discard); err == nil || !strings.Contains(err.Error(), "customrs") {
+		t.Errorf("a table that isn't there: %v", err)
+	}
+
+	os.WriteFile(path, []byte("connect: 'postgres://localhost/shop'\n"), 0o644)
+	out.Reset()
+	if err := run([]string{"check", "--config", path}, nil, &out, io.Discard); err != nil || !strings.Contains(out.String(), "weren't checked") {
+		t.Errorf("people log in, so only the file is checked: %v\n%s", err, out.String())
+	}
+}
