@@ -40,10 +40,11 @@ type Server struct {
 	mux      *http.ServeMux
 }
 
-// New builds the handler. web serves the app for every path outside /api;
-// nil serves nothing there.
-func New(cfg *config.Config, st *store.Store, web http.Handler, log *slog.Logger) *Server {
-	s := &Server{store: st, sessions: newSessions(cfg.Users, nil), log: log, mux: http.NewServeMux()}
+// New builds the handler. web serves the app for every path outside /api
+// (nil serves nothing there). secret signs login cookies; nil makes a random
+// one, so logins last until the program stops.
+func New(cfg *config.Config, st *store.Store, web http.Handler, secret []byte, log *slog.Logger) *Server {
+	s := &Server{store: st, sessions: newSessions(cfg.Users, secret), log: log, mux: http.NewServeMux()}
 	open := func(pattern string, h http.HandlerFunc) { s.mux.Handle(pattern, h) }
 	guarded := func(pattern string, h http.HandlerFunc) { s.mux.Handle(pattern, s.requireLogin(h)) }
 

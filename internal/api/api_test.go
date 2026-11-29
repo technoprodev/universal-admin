@@ -70,7 +70,7 @@ func serve(t *testing.T, extraConfig string) *client {
 		t.Fatal(err)
 	}
 	web := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "app") })
-	srv := httptest.NewServer(api.New(cfg, store.New(d, schema, m), web, slog.New(slog.NewTextHandler(io.Discard, nil))))
+	srv := httptest.NewServer(api.New(cfg, store.New(d, schema, m), web, nil, slog.New(slog.NewTextHandler(io.Discard, nil))))
 	t.Cleanup(srv.Close)
 	jar, _ := cookiejar.New(nil)
 	return &client{t: t, base: srv.URL, http: &http.Client{Jar: jar}}

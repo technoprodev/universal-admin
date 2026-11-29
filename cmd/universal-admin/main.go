@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -85,7 +86,7 @@ Flags:
 		return err
 	}
 
-	cfg, err := loadConfig(*configPath, *dbURL, *listen)
+	cfg, cfgDir, err := loadConfig(*configPath, *dbURL, *listen)
 	if err != nil {
 		return err
 	}
@@ -113,9 +114,15 @@ Flags:
 		return fmt.Errorf("the config doesn't match the database:\n%w", err)
 	}
 
+	var secret []byte
+	if len(cfg.Users) > 0 {
+		if secret, err = sessionSecret(cfgDir); err != nil {
+			return err
+		}
+	}
 	srv := &http.Server{
 		Addr:              cfg.ListenAddr(),
-		Handler:           api.New(cfg, store.New(conn, schema, m), nil, log),
+		Handler:           api.New(cfg, store.New(conn, schema, m), nil, secret, log),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,
@@ -142,13 +149,13 @@ Flags:
 }
 
 // loadConfig reads the config file, or makes an empty one from --db when
-// there is none: that's the zero-config mode.
-func loadConfig(path, dbURL, listen string) (*config.Config, error) {
+// there is none: that's the zero-config mode. dir is the config file's
+// folder, or "" without one.
+func loadConfig(path, dbURL, listen string) (cfg *config.Config, dir string, err error) {
 	explicit := path != ""
 	if !explicit {
 		path = "config.yaml"
 	}
-	var cfg *config.Config
 	raw, err := os.ReadFile(path)
 	switch {
 	case err == nil:
@@ -158,23 +165,24 @@ func loadConfig(path, dbURL, listen string) (*config.Config, error) {
 		}
 		cfg, err = config.Parse(raw)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", path, err)
+			return nil, "", fmt.Errorf("%s: %w", path, err)
 		}
+		dir = filepath.Dir(path)
 	case errors.Is(err, os.ErrNotExist) && !explicit:
 		if dbURL == "" {
-			return nil, errors.New("no config.yaml here; pass --db, e.g. universal-admin --db sqlite:./app.db (see --help)")
+			return nil, "", errors.New("no config.yaml here; pass --db, e.g. universal-admin --db sqlite:./app.db (see --help)")
 		}
 		cfg = &config.Config{Database: dbURL}
 	default:
-		return nil, err
+		return nil, "", err
 	}
 	if listen != "" {
 		cfg.Listen = listen
 	}
 	if err := cfg.Validate(); err != nil {
-		return nil, err
+		return nil, "", err
 	}
-	return cfg, nil
+	return cfg, dir, nil
 }
 
 // stripDatabaseLine drops a top-level database: line, so --db can replace it.
