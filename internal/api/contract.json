@@ -8,6 +8,69 @@
       "description": "A column value. Ints are numbers, decimals are strings (no float rounding), dates are \"2006-01-02\", datetimes \"2006-01-02 15:04:05\", booleans are booleans, JSON columns are strings.",
       "type": ["string", "number", "boolean", "null"]
     },
+    "setup": {
+      "description": "GET /api/setup: the configuration in effect, for reading. Every table and column, hidden ones too; `config` lists the settings that came from the config file (the rest were detected or defaulted). Never holds a password.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["database", "users", "only_listed", "tables", "views", "yaml"],
+      "properties": {
+        "database": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["driver", "name"],
+          "properties": { "driver": { "enum": ["sqlite", "mysql", "postgres"] }, "name": { "type": "string", "description": "The database name, or the file for SQLite. Never the password." } }
+        },
+        "users": { "type": "integer", "minimum": 0, "description": "How many people can log in; 0 means no login." },
+        "only_listed": { "type": "boolean" },
+        "tables": { "type": "array", "items": { "$ref": "#/$defs/setupTable" } },
+        "views": { "type": "array", "items": { "$ref": "#/$defs/view" } },
+        "yaml": { "type": "string", "description": "The whole configuration in effect as a config file, database password left out." }
+      }
+    },
+    "setupTable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "label", "hidden", "hidden_by", "primary_key", "permissions", "list_columns", "sort", "bulk_edit", "related", "columns", "config"],
+      "properties": {
+        "name": { "type": "string" },
+        "label": { "type": "string" },
+        "hidden": { "type": "boolean" },
+        "hidden_by": { "enum": ["", "config", "only_listed"], "description": "Why it is hidden: hidden: true in the config, or only_listed without it." },
+        "primary_key": { "type": "string" },
+        "permissions": { "$ref": "#/$defs/table/properties/permissions" },
+        "list_columns": { "type": "array", "items": { "type": "string" } },
+        "sort": { "$ref": "#/$defs/table/properties/sort" },
+        "bulk_edit": { "type": "array", "items": { "type": "string" } },
+        "related": { "$ref": "#/$defs/table/properties/related" },
+        "columns": { "type": "array", "items": { "$ref": "#/$defs/setupColumn" } },
+        "config": { "$ref": "#/$defs/fromConfig" }
+      }
+    },
+    "setupColumn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "label", "db_type", "type", "widget", "filter", "required", "readonly", "hidden", "config"],
+      "properties": {
+        "name": { "type": "string" },
+        "label": { "type": "string" },
+        "db_type": { "type": "string", "description": "As the database declares it, e.g. varchar(200)." },
+        "type": { "type": "string" },
+        "widget": { "type": "string" },
+        "filter": { "type": "string" },
+        "required": { "type": "boolean" },
+        "readonly": { "type": "boolean" },
+        "hidden": { "type": "boolean" },
+        "options": { "type": "array", "items": { "$ref": "#/$defs/option" } },
+        "relation": { "$ref": "#/$defs/column/properties/relation" },
+        "config": { "$ref": "#/$defs/fromConfig" }
+      }
+    },
+    "fromConfig": {
+      "description": "Names of the settings the config file set here, e.g. [\"label\", \"relation\"].",
+      "type": "array",
+      "items": { "type": "string" },
+      "uniqueItems": true
+    },
     "error": {
       "description": "Any status 400 and above.",
       "type": "object",

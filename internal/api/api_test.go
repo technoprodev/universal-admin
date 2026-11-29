@@ -262,3 +262,18 @@ func TestWebAppServedOutsideAPI(t *testing.T) {
 		t.Errorf("got %q", b)
 	}
 }
+
+func TestSetupIsForLoggedInUsersOnly(t *testing.T) {
+	c := serve(t, withUser(t)+"tables:\n  audit_log: {hidden: true}\n")
+	if r := c.do("GET", "/api/setup", ""); r.Status != 401 {
+		t.Fatalf("setup before login: %d", r.Status)
+	}
+	c.do("POST", "/api/login", `{"username":"fandy","password":"correct horse"}`)
+	r := c.do("GET", "/api/setup", "")
+	if r.Status != 200 || r.Body["users"] != 1.0 || r.Body["database"].(map[string]any)["driver"] != "sqlite" {
+		t.Fatalf("setup: %+v", r)
+	}
+	if y, _ := r.Body["yaml"].(string); !strings.Contains(y, "audit_log:") || strings.Contains(y, "$2a$") {
+		t.Errorf("yaml: %s", y)
+	}
+}

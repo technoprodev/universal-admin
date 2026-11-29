@@ -4,6 +4,7 @@
 //	POST   /api/login  {username, password}
 //	POST   /api/logout
 //	GET    /api/schema                           the resolved model the UI renders
+//	GET    /api/setup                            the configuration in effect, for reading
 //	POST   /api/tables/{table}/list              {page, per_page, sort, search, filters, parent}
 //	POST   /api/tables/{table}/rows              create
 //	GET    /api/tables/{table}/rows/{id}
@@ -28,6 +29,7 @@ import (
 	"time"
 
 	"github.com/technoprodev/universal-admin/internal/config"
+	"github.com/technoprodev/universal-admin/internal/model"
 	"github.com/technoprodev/universal-admin/internal/store"
 )
 
@@ -38,6 +40,7 @@ type Server struct {
 	sessions *sessions
 	log      *slog.Logger
 	mux      *http.ServeMux
+	setup    *model.Setup // fixed for the life of the process, like the model
 }
 
 // New builds the handler. web serves the app for every path outside /api
@@ -45,6 +48,7 @@ type Server struct {
 // one, so logins last until the program stops.
 func New(cfg *config.Config, st *store.Store, web http.Handler, secret []byte, log *slog.Logger) *Server {
 	s := &Server{store: st, sessions: newSessions(cfg.Users, secret), log: log, mux: http.NewServeMux()}
+	s.setup = model.Explain(cfg, st.Schema(), st.Model)
 	open := func(pattern string, h http.HandlerFunc) { s.mux.Handle(pattern, h) }
 	guarded := func(pattern string, h http.HandlerFunc) { s.mux.Handle(pattern, s.requireLogin(h)) }
 
@@ -52,6 +56,7 @@ func New(cfg *config.Config, st *store.Store, web http.Handler, secret []byte, l
 	open("POST /api/login", s.login)
 	open("POST /api/logout", s.logout)
 	guarded("GET /api/schema", s.schema)
+	guarded("GET /api/setup", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, s.setup) })
 	guarded("POST /api/tables/{table}/list", s.list)
 	guarded("POST /api/tables/{table}/rows", s.create)
 	guarded("GET /api/tables/{table}/rows/{id}", s.get)

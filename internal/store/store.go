@@ -76,6 +76,9 @@ func New(d *db.DB, s *dbschema.Schema, m *model.Model) *Store {
 	return &Store{db: d, schema: s, Model: m}
 }
 
+// Schema is the database's structure as read at start.
+func (s *Store) Schema() *dbschema.Schema { return s.schema }
+
 // Row is one record. Values holds raw column values; Labels holds the
 // display text of relation columns ("Downtown" for outlet_id 1).
 type Row struct {
