@@ -7,20 +7,6 @@ import { watch, login } from './helpers.js'
 
 const toast = (page) => page.locator('#toast')
 
-test('a wrong password is refused, the right one lets you in', async ({ page }) => {
-  const errors = watch(page, ['/api/login'])
-  await page.goto('t/customers')
-  await expect(page).toHaveURL(/\/login/)
-  await page.getByLabel('Username').fill('tester')
-  await page.getByLabel('Password').fill('nope')
-  await page.getByRole('button', { name: 'Log in' }).click()
-  await expect(page.getByText('wrong username or password')).toBeVisible()
-  await page.getByLabel('Password').fill('e2e-password')
-  await page.getByRole('button', { name: 'Log in' }).click()
-  await expect(page).toHaveURL(/\/t\/customers/) // back where it was going
-  expect(errors).toEqual([])
-})
-
 test('search and filters narrow the list, and live in the URL', async ({ page }) => {
   const errors = watch(page)
   await login(page)
@@ -67,7 +53,7 @@ test('the Setup page reads the config and offers it as YAML', async ({ page }) =
   await login(page)
   await page.goto('setup')
   await expect(page.getByText('SQLite', { exact: true })).toBeVisible()
-  await expect(page.getByText('1 person', { exact: true })).toBeVisible()
+  await expect(page.getByText('No login', { exact: true })).toBeVisible()
   await page.locator('summary', { hasText: 'Customers' }).click()
   // Status's choices come from e2e/config.yaml, so they carry the mark.
   await expect(page.getByText('options: config')).toBeVisible()

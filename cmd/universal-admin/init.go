@@ -67,7 +67,7 @@ func runInit(args []string, stdout, stderr io.Writer) error {
 	var buf bytes.Buffer
 	fmt.Fprintf(&buf, "# yaml-language-server: $schema=%s\n", schemaURL)
 	fmt.Fprint(&buf, "#\n# Written by `universal-admin init`: one line per column, with what the\n# database says about it as a comment. Change what you want and delete what\n# you don't need: anything left out is found again in the database at start.\n# Every setting: https://github.com/technoprodev/universal-admin#configuration\n\n")
-	raw, err := model.ConfigYAML(cfg, schema, m, *dbURL, false)
+	raw, err := model.ConfigYAML(cfg, schema, m, *dbURL)
 	if err != nil {
 		return err
 	}

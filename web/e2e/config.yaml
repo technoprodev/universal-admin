@@ -1,11 +1,9 @@
-# The config the browser tests run with (see serve.sh). The password is
-# e2e-password; this only ever serves the throwaway test shop.
+# The config the browser tests run with (see serve.sh): the throwaway test
+# shop on SQLite, which has no accounts, so nobody logs in. Logging in with
+# database accounts is tested in Go, on MySQL and Postgres.
 app_name: E2E Shop
 database: sqlite:./.e2e/shop.db
 listen: 127.0.0.1:18090
-users:
-  - username: tester
-    password_hash: '$2a$10$3MxvPZYprXper8yVgYmVUu0Fi/KAo0ijA6DPL/MOuFU1IdcsxPAKK'
 tables:
   customers:
     columns:

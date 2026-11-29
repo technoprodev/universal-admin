@@ -15,7 +15,7 @@ func explain(t *testing.T, yml string) *Setup {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return Explain(cfg, shop(), m)
+	return Explain(cfg, shop(), m, "")
 }
 
 func setupTable(s *Setup, name string) *SetupTable {
@@ -48,8 +48,8 @@ tables:
       membership_id: {relation: {table: memberships, display: tier}}
   audit_log: {hidden: true}
 `)
-	if s.Database.Driver != "sqlite" || s.Database.Name != "test.db" || s.Users != 0 {
-		t.Errorf("database %+v users %d", s.Database, s.Users)
+	if s.Database.Driver != "sqlite" || s.Database.Name != "test.db" || s.Login.Mode != "none" {
+		t.Errorf("database %+v login %+v", s.Database, s.Login)
 	}
 	c := setupTable(s, "customers")
 	if c.Label != "Clients" || strings.Join(c.Config, ",") != "label,permissions" || c.Permissions.Delete {
@@ -108,7 +108,7 @@ views:
 			if err != nil {
 				t.Fatal(err)
 			}
-			s := Explain(cfg, shop(), before)
+			s := Explain(cfg, shop(), before, "")
 			again, err := config.Parse([]byte(s.YAML))
 			if err != nil {
 				t.Fatalf("the copied config doesn't load: %v\n%s", err, s.YAML)
@@ -127,7 +127,7 @@ views:
 }
 
 func TestCopiedConfigHidesSecrets(t *testing.T) {
-	cfg, err := config.Parse([]byte("database: postgres://admin:s3cret@db:5432/shop\nusers:\n  - username: fandy\n    password_hash: '$2a$10$abcdefghijklmnopqrstuuK0nY6hJ5r5mE1x5dYJ3lq8C2W6uQyO.'\n"))
+	cfg, err := config.Parse([]byte("database: postgres://admin:s3cret@db:5432/shop\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,18 +135,49 @@ func TestCopiedConfigHidesSecrets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := Explain(cfg, shop(), m)
+	s := Explain(cfg, shop(), m, "")
 	if strings.Contains(s.YAML, "s3cret") || strings.Contains(s.YAML, "$2a$") {
 		t.Errorf("a secret reached the copy:\n%s", s.YAML)
 	}
 	if !strings.Contains(s.YAML, "postgres://admin:${DB_PASSWORD}@db:5432/shop") {
 		t.Errorf("database line: %s", s.YAML[:120])
 	}
-	if s.Database.Name != "shop" || s.Users != 1 {
-		t.Errorf("database %+v users %d", s.Database, s.Users)
+	if s.Database.Name != "shop" || s.Login != (SetupLogin{Mode: "fixed", Account: "admin"}) {
+		t.Errorf("database %+v login %+v", s.Database, s.Login)
 	}
 	raw, _ := json.Marshal(s)
 	if strings.Contains(string(raw), "s3cret") {
 		t.Error("the password reached the setup answer")
+	}
+}
+
+// An account that sees only part of the database still gets an admin: the
+// config's lines about tables and columns it can't see are left out.
+func TestPartialResolveForLimitedAccounts(t *testing.T) {
+	cfg := parse(t, `
+tables:
+  payroll: {label: Payroll}
+  customers:
+    sort: salary desc
+    list_columns: [email, salary]
+    columns:
+      salary: {label: Salary}
+      outlet_id: {relation: {table: regions}}
+views:
+  pay: {base: payroll, columns: [amount]}
+`)
+	if _, err := Resolve(cfg, shop()); err == nil {
+		t.Fatal("the full resolve must still catch these as typos")
+	}
+	m, err := ResolveFor(cfg, shop())
+	if err != nil {
+		t.Fatalf("a limited account must still get an admin: %v", err)
+	}
+	c := m.Table("customers")
+	if c == nil || c.Sort.Column != "id" || strings.Join(c.ListColumns, ",") != "email" || len(m.Views) != 0 {
+		t.Errorf("customers: %+v views %+v", c, m.Views)
+	}
+	if o := c.Column("outlet_id"); o.Relation != nil {
+		t.Errorf("a relation to a table it can't see is a plain value: %+v", o)
 	}
 }

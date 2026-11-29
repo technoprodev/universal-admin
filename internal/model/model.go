@@ -114,7 +114,18 @@ func (t *Table) Column(name string) *Column {
 // Resolve builds the model. It reports every problem in the config at once,
 // naming the table and column, so a typo is fixed in one pass.
 func Resolve(cfg *config.Config, s *dbschema.Schema) (*Model, error) {
-	r := &resolver{cfg: cfg, s: s}
+	return resolveModel(cfg, s, false)
+}
+
+// ResolveFor builds the model for one database account, which may see only
+// part of the database: config about tables and columns it can't see is
+// left out instead of failing (the payroll table, for staff who log in).
+func ResolveFor(cfg *config.Config, s *dbschema.Schema) (*Model, error) {
+	return resolveModel(cfg, s, true)
+}
+
+func resolveModel(cfg *config.Config, s *dbschema.Schema, partial bool) (*Model, error) {
+	r := &resolver{cfg: cfg, s: s, partial: partial}
 	m := r.run()
 	if len(r.errs) > 0 {
 		return nil, errors.Join(r.errs...)
@@ -130,10 +141,20 @@ type resolver struct {
 	// other table fall back to a plain value.
 	visible map[string]bool
 	hidden  map[string]string
+	partial bool // see ResolveFor
 }
 
 func (r *resolver) fail(format string, a ...any) {
 	r.errs = append(r.errs, fmt.Errorf(format, a...))
+}
+
+// missing reports config that names a table or column the database doesn't
+// have. For an account that sees only part of the database, it isn't an
+// error: that part is simply left out.
+func (r *resolver) missing(format string, a ...any) {
+	if !r.partial {
+		r.fail(format, a...)
+	}
 }
 
 func (r *resolver) run() *Model {
@@ -174,7 +195,7 @@ func (r *resolver) tableOrder() []string {
 	for _, name := range r.cfg.Tables.Keys {
 		listed[name] = true
 		if r.s.Table(name) == nil {
-			r.fail("tables.%s: no such table in the database", name)
+			r.missing("tables.%s: no such table in the database", name)
 			continue
 		}
 		tc := r.cfg.Tables.Values[name]
@@ -226,7 +247,7 @@ func (r *resolver) table(dt *dbschema.Table) *Table {
 
 	for _, name := range tc.Columns.Keys {
 		if dt.Column(name) == nil {
-			r.fail("%s.columns.%s: no such column", where, name)
+			r.missing("%s.columns.%s: no such column", where, name)
 		}
 	}
 	for _, dc := range dt.Columns {
@@ -265,9 +286,10 @@ func (r *resolver) table(dt *dbschema.Table) *Table {
 	if tc.Sort != "" {
 		col, desc, _ := config.ParseSort(tc.Sort) // shape already checked by config.Validate
 		if t.Column(col) == nil {
-			r.fail("%s.sort: no such column %q", where, col)
+			r.missing("%s.sort: no such column %q", where, col)
+		} else {
+			t.Sort = Sort{Column: col, Desc: desc}
 		}
-		t.Sort = Sort{Column: col, Desc: desc}
 	}
 
 	t.Permissions = permissions(tc.Permissions)
@@ -399,7 +421,7 @@ func (r *resolver) relation(where string, dt *dbschema.Table, dc *dbschema.Colum
 
 	target := r.s.Table(out.Table)
 	if target == nil {
-		r.fail("%s.relation: no such table %q", where, out.Table)
+		r.missing("%s.relation: no such table %q", where, out.Table)
 		return nil, false
 	}
 	if out.Key == "" {
@@ -409,13 +431,13 @@ func (r *resolver) relation(where string, dt *dbschema.Table, dc *dbschema.Colum
 			return nil, false
 		}
 	} else if target.Column(out.Key) == nil {
-		r.fail("%s.relation.key: %s has no column %q", where, out.Table, out.Key)
+		r.missing("%s.relation.key: %s has no column %q", where, out.Table, out.Key)
 		return nil, false
 	}
 	if out.Display == "" {
 		out.Display = displayColumn(target)
 	} else if target.Column(out.Display) == nil {
-		r.fail("%s.relation.display: %s has no column %q", where, out.Table, out.Display)
+		r.missing("%s.relation.display: %s has no column %q", where, out.Table, out.Display)
 		return nil, false
 	}
 	if !r.visible[out.Table] {
@@ -432,12 +454,12 @@ func (r *resolver) related(m *Model, t *Table) []Related {
 		for i, rc := range tc.Related {
 			child := m.Table(rc.Table)
 			if child == nil {
-				r.fail("%s[%d]: no such table %q (or it is hidden)", where, i, rc.Table)
+				r.missing("%s[%d]: no such table %q (or it is hidden)", where, i, rc.Table)
 				continue
 			}
 			col := child.Column(rc.Via)
 			if col == nil {
-				r.fail("%s[%d]: %s has no column %q", where, i, rc.Table, rc.Via)
+				r.missing("%s[%d]: %s has no column %q", where, i, rc.Table, rc.Via)
 				continue
 			}
 			label := rc.Label
@@ -480,7 +502,7 @@ func (r *resolver) view(m *Model, name string, vc *config.View) *View {
 	where := "views." + name
 	base := m.Table(vc.Base)
 	if base == nil {
-		r.fail("%s.base: no such table %q (or it is hidden)", where, vc.Base)
+		r.missing("%s.base: no such table %q (or it is hidden)", where, vc.Base)
 		return nil
 	}
 	v := &View{Name: name, Label: vc.Label, Base: vc.Base, Columns: []ViewColumn{}}
@@ -490,7 +512,7 @@ func (r *resolver) view(m *Model, name string, vc *config.View) *View {
 	for _, key := range vc.Columns {
 		vcol, err := viewColumn(m, base, key)
 		if err != nil {
-			r.fail("%s.columns: %s", where, err)
+			r.missing("%s.columns: %s", where, err)
 			continue
 		}
 		v.Columns = append(v.Columns, vcol)
@@ -563,7 +585,7 @@ func (r *resolver) names(where string, t *Table, names []string) []string {
 	var out []string
 	for _, n := range names {
 		if t.Column(n) == nil {
-			r.fail("%s: no such column %q (or it is hidden)", where, n)
+			r.missing("%s: no such column %q (or it is hidden)", where, n)
 			continue
 		}
 		out = append(out, n)

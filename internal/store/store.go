@@ -29,6 +29,9 @@ const (
 var (
 	ErrNotFound  = errors.New("not found")
 	ErrForbidden = errors.New("not allowed")
+	// ErrDenied is the database refusing the logged-in account: it has no
+	// right to read or change this table.
+	ErrDenied = errors.New("the database account may not do this")
 )
 
 // ValidationError is a request the user can fix. Fields maps a column to
@@ -921,6 +924,8 @@ func (s *Store) dbError(err error) error {
 	msg := err.Error()
 	low := strings.ToLower(msg)
 	switch {
+	case db.IsDenied(err):
+		return ErrDenied
 	case strings.Contains(low, "foreign key") || strings.Contains(msg, "SQLSTATE 23503") || strings.Contains(msg, "Error 1451") || strings.Contains(msg, "Error 1452"):
 		return &ConflictError{Message: "The database refused this because it would break a link between tables.", link: true}
 	case strings.Contains(low, "unique") || strings.Contains(msg, "SQLSTATE 23505") || strings.Contains(msg, "Error 1062"):

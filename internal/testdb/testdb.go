@@ -68,6 +68,9 @@ func statements(script string) []string {
 	return out
 }
 
+// ReaderAccount is the limited account the MySQL and Postgres fixtures make.
+const ReaderAccount, ReaderPassword = "ua_reader", "reader-pass"
+
 // Every engine gets the same tables and rows:
 //
 //	outlets 1 Downtown (Jakarta), 2 Airport (Bandung), 3 Harbor (Jakarta)
@@ -78,6 +81,9 @@ func statements(script string) []string {
 //	tags is Rails-shaped: created_at/updated_at NOT NULL with no default,
 //	a counter (uses_count), a secret (api_token) and parent_id without a
 //	foreign key; schema_migrations is a framework's bookkeeping table
+//	MySQL and Postgres also get an account, ua_reader (password
+//	reader-pass), that may read customers and outlets, change customers,
+//	and nothing else: the tests of logging in with database accounts.
 const drop = `
 DROP TABLE IF EXISTS customer_tags;
 DROP TABLE IF EXISTS tags;
@@ -170,7 +176,13 @@ CREATE TABLE customer_tags (
   FOREIGN KEY (tag_id) REFERENCES tags(id)
 );
 CREATE TABLE audit_log (message TEXT NOT NULL);
-` + rows,
+` + rows + `
+DROP USER IF EXISTS 'ua_reader'@'%';
+CREATE USER 'ua_reader'@'%' IDENTIFIED BY 'reader-pass';
+GRANT SELECT ON customers TO 'ua_reader'@'%';
+GRANT SELECT ON outlets TO 'ua_reader'@'%';
+GRANT UPDATE ON customers TO 'ua_reader'@'%';
+`,
 
 	"postgres": drop + `
 DROP TYPE IF EXISTS customer_status;
@@ -208,5 +220,10 @@ SELECT setval(pg_get_serial_sequence('memberships', 'id'), 2);
 SELECT setval('customers_id_seq', 3);
 SELECT setval('orders_id_seq', 3);
 SELECT setval('tags_id_seq', 2);
+DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ua_reader') THEN REVOKE ALL ON SCHEMA public FROM ua_reader; DROP ROLE ua_reader; END IF; END $$;
+CREATE ROLE ua_reader LOGIN PASSWORD 'reader-pass';
+GRANT USAGE ON SCHEMA public TO ua_reader;
+GRANT SELECT ON customers, outlets TO ua_reader;
+GRANT UPDATE ON customers TO ua_reader;
 `,
 }

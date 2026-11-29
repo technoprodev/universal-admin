@@ -1,7 +1,7 @@
 // Package api serves the JSON API and the embedded web app from one handler.
 //
 //	GET    /api/session                          who is logged in, and whether login is needed
-//	POST   /api/login  {username, password}
+//	POST   /api/login  {username, password}      a database account (Adminer's way)
 //	POST   /api/logout
 //	GET    /api/schema                           the resolved model the UI renders
 //	GET    /api/setup                            the configuration in effect, for reading
@@ -18,6 +18,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -29,26 +30,25 @@ import (
 	"time"
 
 	"github.com/technoprodev/universal-admin/internal/config"
-	"github.com/technoprodev/universal-admin/internal/model"
 	"github.com/technoprodev/universal-admin/internal/store"
+	"github.com/technoprodev/universal-admin/internal/workspace"
 )
 
 const maxBody = 1 << 20
 
 type Server struct {
-	store    *store.Store
+	cfg      *config.Config
+	accounts *workspace.Manager
 	sessions *sessions
 	log      *slog.Logger
 	mux      *http.ServeMux
-	setup    *model.Setup // fixed for the life of the process, like the model
 }
 
 // New builds the handler. web serves the app for every path outside /api
-// (nil serves nothing there). secret signs login cookies; nil makes a random
-// one, so logins last until the program stops.
-func New(cfg *config.Config, st *store.Store, web http.Handler, secret []byte, log *slog.Logger) *Server {
-	s := &Server{store: st, sessions: newSessions(cfg.Users, secret), log: log, mux: http.NewServeMux()}
-	s.setup = model.Explain(cfg, st.Schema(), st.Model)
+// (nil serves nothing there). secret encrypts login cookies; nil makes a
+// random one, so logins last until the program stops.
+func New(cfg *config.Config, accounts *workspace.Manager, web http.Handler, secret []byte, log *slog.Logger) *Server {
+	s := &Server{cfg: cfg, accounts: accounts, sessions: newSessions(secret), log: log, mux: http.NewServeMux()}
 	open := func(pattern string, h http.HandlerFunc) { s.mux.Handle(pattern, h) }
 	guarded := func(pattern string, h http.HandlerFunc) { s.mux.Handle(pattern, s.requireLogin(h)) }
 
@@ -56,7 +56,7 @@ func New(cfg *config.Config, st *store.Store, web http.Handler, secret []byte, l
 	open("POST /api/login", s.login)
 	open("POST /api/logout", s.logout)
 	guarded("GET /api/schema", s.schema)
-	guarded("GET /api/setup", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, s.setup) })
+	guarded("GET /api/setup", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, ws(r).Setup) })
 	guarded("POST /api/tables/{table}/list", s.list)
 	guarded("POST /api/tables/{table}/rows", s.create)
 	guarded("GET /api/tables/{table}/rows/{id}", s.get)
@@ -99,28 +99,65 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+type workspaceKey struct{}
+
+// ws is the workspace of the request's account, set by requireLogin.
+func ws(r *http.Request) *workspace.Workspace {
+	return r.Context().Value(workspaceKey{}).(*workspace.Workspace)
+}
+
+// requireLogin finds the workspace of the logged-in database account (or
+// the one fixed workspace) and hands it to next.
 func (s *Server) requireLogin(next http.HandlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if s.sessions.enabled() && s.sessions.user(r) == "" {
-			writeError(w, http.StatusUnauthorized, "log in first", nil)
+		var c credentials
+		if s.accounts.LoginRequired() {
+			var ok bool
+			if c, ok = s.sessions.read(r); !ok {
+				writeError(w, http.StatusUnauthorized, "log in first", nil)
+				return
+			}
+		}
+		wsp, err := s.accounts.For(r.Context(), c.Username, c.Password)
+		switch {
+		case errors.Is(err, workspace.ErrBadLogin) || errors.Is(err, workspace.ErrSuperuser):
+			// The password changed since, or the account lost its login.
+			s.sessions.setCookie(w, r, "", -1)
+			writeError(w, http.StatusUnauthorized, "log in again", nil)
+			return
+		case err != nil:
+			s.log.Error("opening the database", "err", err)
+			writeError(w, http.StatusServiceUnavailable, "can't reach the database: "+err.Error(), nil)
 			return
 		}
-		next(w, r)
+		next(w, r.WithContext(context.WithValue(r.Context(), workspaceKey{}, wsp)))
 	})
+}
+
+func (s *Server) appName() string {
+	if s.cfg.AppName != "" {
+		return s.cfg.AppName
+	}
+	return "Universal Admin"
 }
 
 func (s *Server) session(w http.ResponseWriter, r *http.Request) {
-	user := s.sessions.user(r)
+	var user any
+	if c, ok := s.sessions.read(r); ok && s.accounts.LoginRequired() {
+		user = c.Username
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"login_required": s.sessions.enabled(),
-		"user":           nullable(user),
-		"app_name":       s.store.Model.AppName,
+		"login_required": s.accounts.LoginRequired(),
+		"user":           user,
+		"app_name":       s.appName(),
 	})
 }
 
+// login checks a database account with the database itself: the database
+// knows its passwords, and its rights decide what the account sees.
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
-	if !s.sessions.enabled() {
-		writeError(w, http.StatusBadRequest, "this admin has no users, so there is nothing to log in to", nil)
+	if !s.accounts.LoginRequired() {
+		writeError(w, http.StatusBadRequest, "nobody logs in here: the config's database URL names the account", nil)
 		return
 	}
 	var body struct {
@@ -130,12 +167,28 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	if !s.decode(w, r, &body) {
 		return
 	}
-	if !s.sessions.check(body.Username, body.Password) {
-		s.log.Warn("failed login", "username", body.Username, "remote", r.RemoteAddr)
-		writeError(w, http.StatusUnauthorized, "wrong username or password", nil)
+	if s.sessions.waiting(body.Username) {
+		writeError(w, http.StatusTooManyRequests, "too many wrong passwords for this account: try again in a few minutes", nil)
 		return
 	}
-	s.sessions.setCookie(w, r, s.sessions.token(body.Username), int(sessionLength.Seconds()))
+	_, err := s.accounts.For(r.Context(), body.Username, body.Password)
+	switch {
+	case errors.Is(err, workspace.ErrBadLogin):
+		s.sessions.failed(body.Username)
+		s.log.Warn("failed login", "account", body.Username, "remote", r.RemoteAddr)
+		writeError(w, http.StatusUnauthorized, "wrong username or password", nil)
+		return
+	case errors.Is(err, workspace.ErrSuperuser):
+		s.log.Warn("superuser login refused", "account", body.Username, "remote", r.RemoteAddr)
+		writeError(w, http.StatusForbidden, err.Error(), nil)
+		return
+	case err != nil:
+		s.log.Error("login", "account", body.Username, "err", err)
+		writeError(w, http.StatusServiceUnavailable, "can't reach the database: "+err.Error(), nil)
+		return
+	}
+	s.sessions.succeeded(body.Username)
+	s.sessions.setCookie(w, r, s.sessions.token(body.Username, body.Password), int(sessionLength.Seconds()))
 	writeJSON(w, http.StatusOK, map[string]any{"user": body.Username})
 }
 
@@ -145,7 +198,7 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) schema(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, s.store.Model)
+	writeJSON(w, http.StatusOK, ws(r).Store.Model)
 }
 
 func (s *Server) list(w http.ResponseWriter, r *http.Request) {
@@ -153,7 +206,7 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 	if !s.decodeOptional(w, r, &p) {
 		return
 	}
-	res, err := s.store.List(r.Context(), r.PathValue("table"), p)
+	res, err := ws(r).Store.List(r.Context(), r.PathValue("table"), p)
 	s.respond(w, http.StatusOK, res, err)
 }
 
@@ -162,12 +215,12 @@ func (s *Server) viewList(w http.ResponseWriter, r *http.Request) {
 	if !s.decodeOptional(w, r, &p) {
 		return
 	}
-	res, err := s.store.ViewList(r.Context(), r.PathValue("view"), p)
+	res, err := ws(r).Store.ViewList(r.Context(), r.PathValue("view"), p)
 	s.respond(w, http.StatusOK, res, err)
 }
 
 func (s *Server) get(w http.ResponseWriter, r *http.Request) {
-	row, err := s.store.Get(r.Context(), r.PathValue("table"), r.PathValue("id"))
+	row, err := ws(r).Store.Get(r.Context(), r.PathValue("table"), r.PathValue("id"))
 	s.respond(w, http.StatusOK, row, err)
 }
 
@@ -176,7 +229,7 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 	if !s.decode(w, r, &data) {
 		return
 	}
-	row, err := s.store.Create(r.Context(), r.PathValue("table"), data)
+	row, err := ws(r).Store.Create(r.Context(), r.PathValue("table"), data)
 	s.respond(w, http.StatusCreated, row, err)
 }
 
@@ -185,12 +238,12 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request) {
 	if !s.decode(w, r, &data) {
 		return
 	}
-	row, err := s.store.Update(r.Context(), r.PathValue("table"), r.PathValue("id"), data)
+	row, err := ws(r).Store.Update(r.Context(), r.PathValue("table"), r.PathValue("id"), data)
 	s.respond(w, http.StatusOK, row, err)
 }
 
 func (s *Server) delete(w http.ResponseWriter, r *http.Request) {
-	err := s.store.Delete(r.Context(), r.PathValue("table"), r.PathValue("id"))
+	err := ws(r).Store.Delete(r.Context(), r.PathValue("table"), r.PathValue("id"))
 	s.respond(w, http.StatusOK, map[string]any{"deleted": 1}, err)
 }
 
@@ -208,10 +261,10 @@ func (s *Server) bulk(w http.ResponseWriter, r *http.Request) {
 	case body.Delete && body.Set != nil:
 		writeError(w, http.StatusBadRequest, "send either set or delete, not both", nil)
 	case body.Delete:
-		n, err := s.store.BulkDelete(r.Context(), table, body.IDs)
+		n, err := ws(r).Store.BulkDelete(r.Context(), table, body.IDs)
 		s.respond(w, http.StatusOK, map[string]any{"affected": n}, err)
 	default:
-		n, err := s.store.BulkUpdate(r.Context(), table, body.IDs, body.Set)
+		n, err := ws(r).Store.BulkUpdate(r.Context(), table, body.IDs, body.Set)
 		s.respond(w, http.StatusOK, map[string]any{"affected": n}, err)
 	}
 }
@@ -228,7 +281,7 @@ func (s *Server) options(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	limit, _ := strconv.Atoi(q.Get("limit"))
-	opts, more, err := s.store.Options(r.Context(), r.PathValue("table"), r.PathValue("column"), q.Get("q"), ids, limit)
+	opts, more, err := ws(r).Store.Options(r.Context(), r.PathValue("table"), r.PathValue("column"), q.Get("q"), ids, limit)
 	s.respond(w, http.StatusOK, map[string]any{"options": opts, "more": more}, err)
 }
 
@@ -276,6 +329,8 @@ func (s *Server) respond(w http.ResponseWriter, status int, v any, err error) {
 		writeError(w, http.StatusConflict, ce.Message, nil)
 	case errors.Is(err, store.ErrNotFound):
 		writeError(w, http.StatusNotFound, "not found", nil)
+	case errors.Is(err, store.ErrDenied):
+		writeError(w, http.StatusForbidden, "your database account isn't allowed to do this", nil)
 	case errors.Is(err, store.ErrForbidden):
 		writeError(w, http.StatusForbidden, "this isn't allowed on this table", nil)
 	default:
@@ -297,11 +352,4 @@ func writeError(w http.ResponseWriter, status int, msg string, fields map[string
 		body["fields"] = fields
 	}
 	writeJSON(w, status, body)
-}
-
-func nullable(s string) any {
-	if s == "" {
-		return nil
-	}
-	return s
 }

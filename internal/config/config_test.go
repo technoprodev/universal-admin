@@ -31,21 +31,49 @@ func TestUnknownFieldRejected(t *testing.T) {
 	}
 }
 
-func TestEnvExpansionKeepsBcryptHash(t *testing.T) {
+func TestEnvExpansion(t *testing.T) {
 	t.Setenv("DB_PASS", "s3cret")
-	hash := "$2a$10$abcdefghijklmnopqrstuuK0nY6hJ5r5mE1x5dYJ3lq8C2W6uQyO."
-	c, err := Parse([]byte("database: postgres://admin:${DB_PASS}@localhost/app\nusers:\n  - username: fandy\n    password_hash: '" + hash + "'\n"))
+	c, err := Parse([]byte("database: postgres://admin:${DB_PASS}@localhost/app\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if c.Database != "postgres://admin:s3cret@localhost/app" {
 		t.Errorf("database = %q", c.Database)
 	}
-	if c.Users[0].PasswordHash != hash {
-		t.Errorf("hash was changed: %q", c.Users[0].PasswordHash)
+}
+
+func TestLoginMode(t *testing.T) {
+	for url, want := range map[string]bool{
+		"postgres://localhost/app":        true,
+		"mysql://db.internal:3306/shop":   true,
+		"postgres://ana:pw@localhost/app": false,
+		"postgres://ana@localhost/app":    false,
+		"sqlite:./app.db":                 false,
+	} {
+		c := &Config{Database: url}
+		if got := c.LoginRequired(); got != want {
+			t.Errorf("%s: login %v, want %v", url, got, want)
+		}
 	}
-	if c.ListenAddr() != ":8080" {
-		t.Errorf("with users it should listen on all interfaces, got %s", c.ListenAddr())
+	login := &Config{Database: "postgres://localhost/app"}
+	if login.ListenAddr() != ":8080" {
+		t.Errorf("with logins it listens on all interfaces: %s", login.ListenAddr())
+	}
+	if got := login.DatabaseAs("ana", "p@ss word"); got != "postgres://ana:p%40ss%20word@localhost/app" {
+		t.Errorf("DatabaseAs = %s", got)
+	}
+}
+
+func TestQuerySettings(t *testing.T) {
+	c, err := Parse([]byte("database: sqlite:a.db\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.QueryMode() != "read" || c.QueryLimit().String() != "30s" {
+		t.Errorf("defaults: %s %s", c.QueryMode(), c.QueryLimit())
+	}
+	if _, err := Parse([]byte("database: sqlite:a.db\nquery: everything\nquery_timeout: soon\n")); err == nil || !strings.Contains(err.Error(), "query:") || !strings.Contains(err.Error(), "query_timeout") {
+		t.Errorf("bad query settings: %v", err)
 	}
 }
 
@@ -56,20 +84,19 @@ func TestMissingEnvReported(t *testing.T) {
 	}
 }
 
-func TestPublicListenNeedsUsers(t *testing.T) {
+func TestPublicListenNeedsLogins(t *testing.T) {
 	_, err := Parse([]byte("database: sqlite:a.db\nlisten: 0.0.0.0:8080\n"))
-	if err == nil || !strings.Contains(err.Error(), "add at least one user") {
+	if err == nil || !strings.Contains(err.Error(), "nobody logs in") {
 		t.Fatalf("got %v", err)
+	}
+	if _, err := Parse([]byte("database: postgres://ana:pw@h/d\nlisten: :8080\n")); err == nil {
+		t.Error("a fixed account must not listen publicly")
+	}
+	if _, err := Parse([]byte("database: postgres://h/d\nlisten: :8080\n")); err != nil {
+		t.Errorf("logins may listen publicly: %v", err)
 	}
 	if _, err := Parse([]byte("database: sqlite:a.db\nlisten: localhost:9000\n")); err != nil {
-		t.Fatalf("localhost should be allowed without users: %v", err)
-	}
-}
-
-func TestPlainPasswordRejected(t *testing.T) {
-	_, err := Parse([]byte("database: sqlite:a.db\nusers:\n  - username: a\n    password_hash: hunter2\n"))
-	if err == nil || !strings.Contains(err.Error(), "bcrypt") {
-		t.Fatalf("got %v", err)
+		t.Fatalf("localhost is fine without logins: %v", err)
 	}
 }
 

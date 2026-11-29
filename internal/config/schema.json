@@ -10,24 +10,14 @@
     "app_name": { "type": "string", "description": "Shown in the header. Defaults to Universal Admin." },
     "database": {
       "type": "string",
-      "description": "Database URL: sqlite:./app.db, mysql://user:pass@host:3306/db or postgres://user:pass@host:5432/db. ${NAME} is replaced with an environment variable.",
+      "description": "Database URL: sqlite:./app.db, mysql://host:3306/db or postgres://host:5432/db. Without an account in it, people log in with their own database accounts; with one (postgres://user:pass@host/db), the admin runs as that account for this machine only. ${NAME} is replaced with an environment variable.",
       "pattern": "^(sqlite|mysql|postgres|postgresql):"
     },
-    "listen": { "type": "string", "description": "Address to serve on. Defaults to 127.0.0.1:8080 without users and :8080 with them. Anything reachable from other machines needs users.", "examples": [":8080", "127.0.0.1:9000"] },
+    "listen": { "type": "string", "description": "Address to serve on. Defaults to :8080 when people log in, and 127.0.0.1:8080 when they don't; an address other machines can reach needs logins.", "examples": [":8080", "127.0.0.1:9000"] },
     "base_path": { "type": "string", "pattern": "^/(.*/)?$", "description": "The path the admin is reached at when a proxy serves it under one and strips it, e.g. /admin/. Defaults to /." },
-    "users": {
-      "type": "array",
-      "description": "People who can log in. Without users there is no login, and the app only listens on this machine.",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["username", "password_hash"],
-        "properties": {
-          "username": { "type": "string", "minLength": 1 },
-          "password_hash": { "type": "string", "pattern": "^\\$2", "description": "A bcrypt hash. Make one with `universal-admin hash-password`." }
-        }
-      }
-    },
+    "allow_superuser": { "type": "boolean", "description": "Let superuser accounts (postgres, root) log in. Off by default: they are refused at the login page." },
+    "query": { "enum": ["read", "write", "off"], "description": "The query page. read (the default): queries can only read, whatever the account may do. write: queries may also change data, where the account is allowed to, after a confirmation. off: no query page." },
+    "query_timeout": { "type": "string", "pattern": "^[0-9]+(ms|s|m|h)$", "description": "How long a query may run before it is stopped, e.g. 30s (the default) or 2m." },
     "only_listed": { "type": "boolean", "description": "Hide every table not named under tables. Off by default: all tables are shown." },
     "tables": {
       "type": "object",

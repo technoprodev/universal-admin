@@ -49,11 +49,11 @@ func asJSON(t *testing.T, src string) any {
 
 const fullExample = `
 app_name: Shop
-database: postgres://admin:${DB_PASS}@localhost:5432/shop
+database: postgres://localhost:5432/shop
 listen: ":8080"
-users:
-  - username: fandy
-    password_hash: "$2a$10$abcdefghijklmnopqrstuuK0nY6hJ5r5mE1x5dYJ3lq8C2W6uQyO."
+allow_superuser: false
+query: write
+query_timeout: 45s
 only_listed: false
 tables:
   customers:
@@ -89,7 +89,6 @@ func TestSchemaAcceptsValidConfigs(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	t.Setenv("DB_PASS", "x")
 	if _, err := Parse([]byte(fullExample)); err != nil {
 		t.Errorf("the Go parser should accept the full example too: %v", err)
 	}
@@ -101,7 +100,7 @@ func TestSchemaRejectsBadConfigs(t *testing.T) {
 		"no database":   "app_name: X\n",
 		"typo":          "database: sqlite:a.db\ntabels: {}\n",
 		"bad driver":    "database: oracle://h/d\n",
-		"plain pass":    "database: sqlite:a.db\nusers: [{username: a, password_hash: hunter2}]\n",
+		"bad query":     "database: sqlite:a.db\nquery: everything\n",
 		"bad widget":    "database: sqlite:a.db\ntables: {t: {columns: {c: {widget: slider}}}}\n",
 		"bad sort":      "database: sqlite:a.db\ntables: {t: {sort: a b c}}\n",
 		"view no base":  "database: sqlite:a.db\nviews: {v: {columns: [a]}}\n",

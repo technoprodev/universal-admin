@@ -1,105 +1,88 @@
 package api
 
 import (
-	"crypto/hmac"
+	"crypto/aes"
+	"crypto/cipher"
 	"crypto/rand"
 	"crypto/sha256"
-	"crypto/subtle"
 	"encoding/base64"
+	"encoding/json"
 	"net/http"
-	"strconv"
-	"strings"
+	"sync"
 	"time"
-
-	"golang.org/x/crypto/bcrypt"
-
-	"github.com/technoprodev/universal-admin/internal/config"
 )
 
 const (
 	sessionCookie = "ua_session"
-	sessionLength = 7 * 24 * time.Hour
+	sessionLength = 12 * time.Hour
+	// After maxFails wrong passwords for one account within failWindow,
+	// further tries wait: guessing a password through the page gets slow.
+	maxFails   = 5
+	failWindow = 10 * time.Minute
 )
 
-// sessions signs a cookie holding the username and expiry. Nothing is kept
-// on the server, so a restart with a new secret logs everyone out.
+// sessions keeps a login in a cookie: the database account's name and
+// password, encrypted with the server's key, so nothing is kept on the
+// server and a restart keeps people logged in.
 type sessions struct {
-	secret []byte
-	users  map[string]string // username -> bcrypt hash
-	now    func() time.Time
+	aead cipher.AEAD
+	now  func() time.Time
+
+	mu    sync.Mutex
+	fails map[string][]time.Time
 }
 
-func newSessions(users []config.User, secret []byte) *sessions {
+type credentials struct {
+	Username string `json:"u"`
+	Password string `json:"p"`
+	Expires  int64  `json:"e"`
+}
+
+func newSessions(secret []byte) *sessions {
 	if len(secret) == 0 {
 		secret = make([]byte, 32)
 		if _, err := rand.Read(secret); err != nil {
 			panic(err)
 		}
 	}
-	s := &sessions{secret: secret, users: map[string]string{}, now: time.Now}
-	for _, u := range users {
-		s.users[u.Username] = u.PasswordHash
-	}
-	return s
-}
-
-func (s *sessions) enabled() bool { return len(s.users) > 0 }
-
-// dummyHash is compared against when the username is unknown, so a wrong
-// username takes as long as a wrong password.
-var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("not a real password"), bcrypt.DefaultCost)
-
-func (s *sessions) check(username, password string) bool {
-	hash, ok := s.users[username]
-	if !ok {
-		bcrypt.CompareHashAndPassword(dummyHash, []byte(password))
-		return false
-	}
-	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
-}
-
-func (s *sessions) sign(payload string) string {
-	m := hmac.New(sha256.New, s.secret)
-	m.Write([]byte(payload))
-	return base64.RawURLEncoding.EncodeToString(m.Sum(nil))
-}
-
-func (s *sessions) token(username string) string {
-	payload := base64.RawURLEncoding.EncodeToString([]byte(username)) + "." + strconv.FormatInt(s.now().Add(sessionLength).Unix(), 10)
-	return payload + "." + s.sign(payload)
-}
-
-// user returns the logged-in username, or "" when the cookie is missing,
-// forged, expired, or names a user no longer in the config.
-func (s *sessions) user(r *http.Request) string {
-	c, err := r.Cookie(sessionCookie)
+	key := sha256.Sum256(secret)
+	block, err := aes.NewCipher(key[:])
 	if err != nil {
-		return ""
+		panic(err)
 	}
-	i := strings.LastIndex(c.Value, ".")
-	if i < 0 {
-		return ""
-	}
-	payload, sig := c.Value[:i], c.Value[i+1:]
-	if subtle.ConstantTimeCompare([]byte(sig), []byte(s.sign(payload))) != 1 {
-		return ""
-	}
-	name64, exp, ok := strings.Cut(payload, ".")
-	if !ok {
-		return ""
-	}
-	expires, err := strconv.ParseInt(exp, 10, 64)
-	if err != nil || s.now().Unix() > expires {
-		return ""
-	}
-	name, err := base64.RawURLEncoding.DecodeString(name64)
+	aead, err := cipher.NewGCM(block)
 	if err != nil {
-		return ""
+		panic(err)
 	}
-	if _, ok := s.users[string(name)]; !ok {
-		return ""
+	return &sessions{aead: aead, now: time.Now, fails: map[string][]time.Time{}}
+}
+
+func (s *sessions) token(username, password string) string {
+	plain, _ := json.Marshal(credentials{username, password, s.now().Add(sessionLength).Unix()})
+	nonce := make([]byte, s.aead.NonceSize())
+	if _, err := rand.Read(nonce); err != nil {
+		panic(err)
 	}
-	return string(name)
+	return base64.RawURLEncoding.EncodeToString(s.aead.Seal(nonce, nonce, plain, nil))
+}
+
+// read returns the logged-in account, or ok false when the cookie is
+// missing, forged or expired.
+func (s *sessions) read(r *http.Request) (c credentials, ok bool) {
+	cookie, err := r.Cookie(sessionCookie)
+	if err != nil {
+		return c, false
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(cookie.Value)
+	n := s.aead.NonceSize()
+	if err != nil || len(raw) <= n {
+		return c, false
+	}
+	plain, err := s.aead.Open(nil, raw[:n], raw[n:], nil)
+	if err != nil || json.Unmarshal(plain, &c) != nil || c.Username == "" || s.now().Unix() > c.Expires {
+		return credentials{}, false
+	}
+	return c, true
 }
 
 func (s *sessions) setCookie(w http.ResponseWriter, r *http.Request, value string, maxAge int) {
@@ -112,4 +95,30 @@ func (s *sessions) setCookie(w http.ResponseWriter, r *http.Request, value strin
 		Secure:   r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https",
 		SameSite: http.SameSiteLaxMode,
 	})
+}
+
+// waiting says whether an account has had too many wrong passwords lately.
+func (s *sessions) waiting(username string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	recent := s.fails[username][:0]
+	for _, t := range s.fails[username] {
+		if s.now().Sub(t) < failWindow {
+			recent = append(recent, t)
+		}
+	}
+	s.fails[username] = recent
+	return len(recent) >= maxFails
+}
+
+func (s *sessions) failed(username string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.fails[username] = append(s.fails[username], s.now())
+}
+
+func (s *sessions) succeeded(username string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.fails, username)
 }

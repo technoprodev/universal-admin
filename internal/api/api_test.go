@@ -8,16 +8,14 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
-	"golang.org/x/crypto/bcrypt"
-
 	"github.com/technoprodev/universal-admin/internal/api"
 	"github.com/technoprodev/universal-admin/internal/config"
-	"github.com/technoprodev/universal-admin/internal/model"
-	"github.com/technoprodev/universal-admin/internal/store"
 	"github.com/technoprodev/universal-admin/internal/testdb"
+	"github.com/technoprodev/universal-admin/internal/workspace"
 )
 
 type client struct {
@@ -57,40 +55,74 @@ func (c *client) do(method, path, body string) reply {
 	return reply{res.StatusCode, out}
 }
 
-// serve starts the API on a fresh SQLite shop. The store tests already
-// cover every engine; these tests are about HTTP.
-func serve(t *testing.T, extraConfig string) *client {
+// start serves the API for a config, as the program does.
+func start(t *testing.T, cfg *config.Config) *client {
 	t.Helper()
-	e := testdb.Engines(t)[0]
-	d := testdb.Open(t, e)
-	schema, err := d.Schema(context.Background())
+	accounts, err := workspace.New(context.Background(), cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := config.Parse([]byte("database: " + e.URL + "\n" + extraConfig))
-	if err != nil {
-		t.Fatal(err)
-	}
-	m, err := model.Resolve(cfg, schema)
-	if err != nil {
-		t.Fatal(err)
-	}
+	t.Cleanup(accounts.Close)
 	web := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "app") })
-	srv := httptest.NewServer(api.New(cfg, store.New(d, schema, m), web, nil, slog.New(slog.NewTextHandler(io.Discard, nil))))
+	srv := httptest.NewServer(api.New(cfg, accounts, web, nil, slog.New(slog.NewTextHandler(io.Discard, nil))))
 	t.Cleanup(srv.Close)
 	jar, _ := cookiejar.New(nil)
 	return &client{t: t, base: srv.URL, http: &http.Client{Jar: jar}}
 }
 
-func withUser(t *testing.T) string {
-	hash, err := bcrypt.GenerateFromPassword([]byte("correct horse"), bcrypt.MinCost)
+// serve starts the API on a fresh SQLite shop, where nobody logs in. The
+// store tests already cover every engine; these tests are about HTTP.
+func serve(t *testing.T, extraConfig string) *client {
+	t.Helper()
+	e := testdb.Engines(t)[0]
+	testdb.Open(t, e)
+	cfg, err := config.Parse([]byte("database: " + e.URL + "\n" + extraConfig))
 	if err != nil {
 		t.Fatal(err)
 	}
-	return "users:\n  - username: fandy\n    password_hash: '" + string(hash) + "'\n"
+	return start(t, cfg)
 }
 
-func TestWithoutUsersEverythingIsOpen(t *testing.T) {
+// serveLogins starts the API on a MySQL or Postgres shop with the account
+// left out of the URL, so people log in with database accounts.
+func serveLogins(t *testing.T, e testdb.Engine, extraConfig string) *client {
+	t.Helper()
+	testdb.Open(t, e)
+	u, err := url.Parse(e.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u.User = nil
+	cfg, err := config.Parse([]byte("database: '" + u.String() + "'\n" + extraConfig))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return start(t, cfg)
+}
+
+// loginEngines are the engines with accounts that are available.
+func loginEngines(t *testing.T) []testdb.Engine {
+	var out []testdb.Engine
+	for _, e := range testdb.Engines(t) {
+		if e.Name != "sqlite" {
+			out = append(out, e)
+		}
+	}
+	if len(out) == 0 {
+		t.Skip("logging in needs MySQL or Postgres: set UA_TEST_MYSQL or UA_TEST_POSTGRES (scripts/test.sh does)")
+	}
+	return out
+}
+
+func tableNames(r reply) string {
+	var names []string
+	for _, t := range r.Body["tables"].([]any) {
+		names = append(names, t.(map[string]any)["name"].(string))
+	}
+	return strings.Join(names, ",")
+}
+
+func TestWithoutLoginsEverythingIsOpen(t *testing.T) {
 	c := serve(t, "")
 	s := c.do("GET", "/api/session", "")
 	if s.Status != 200 || s.Body["login_required"] != false || s.Body["user"] != nil || s.Body["app_name"] != "Universal Admin" {
@@ -100,46 +132,103 @@ func TestWithoutUsersEverythingIsOpen(t *testing.T) {
 		t.Errorf("schema: %d", r.Status)
 	}
 	if r := c.do("POST", "/api/login", `{"username":"a","password":"b"}`); r.Status != 400 {
-		t.Errorf("login without users: %+v", r)
+		t.Errorf("login without logins: %+v", r)
+	}
+	if r := c.do("GET", "/api/setup", ""); r.Status != 200 || r.Body["login"].(map[string]any)["mode"] != "none" {
+		t.Errorf("setup: %+v", r.Body["login"])
 	}
 }
 
-func TestLogin(t *testing.T) {
-	c := serve(t, withUser(t))
-	if r := c.do("GET", "/api/session", ""); r.Body["login_required"] != true || r.Body["user"] != nil {
-		t.Errorf("session before login: %+v", r)
+// Logging in is Adminer's way: a database account, checked by the database,
+// whose own rights decide what the admin shows and allows.
+func TestLoginWithADatabaseAccount(t *testing.T) {
+	for _, e := range loginEngines(t) {
+		t.Run(e.Name, func(t *testing.T) {
+			c := serveLogins(t, e, "")
+			if r := c.do("GET", "/api/session", ""); r.Body["login_required"] != true || r.Body["user"] != nil {
+				t.Errorf("session before login: %+v", r)
+			}
+			if r := c.do("GET", "/api/schema", ""); r.Status != 401 {
+				t.Errorf("schema before login: %d", r.Status)
+			}
+			if r := c.do("POST", "/api/login", `{"username":"ua_reader","password":"wrong"}`); r.Status != 401 || r.Body["error"] != "wrong username or password" {
+				t.Errorf("wrong password: %+v", r)
+			}
+			if r := c.do("POST", "/api/login", `{"username":"ua_reader","password":"reader-pass"}`); r.Status != 200 || r.Body["user"] != "ua_reader" {
+				t.Fatalf("login: %+v", r)
+			}
+			if r := c.do("GET", "/api/session", ""); r.Body["user"] != "ua_reader" {
+				t.Errorf("session after login: %+v", r)
+			}
+
+			// The account may read customers and outlets, and nothing else.
+			if r := c.do("GET", "/api/schema", ""); r.Status != 200 || tableNames(r) != "customers,outlets" {
+				t.Errorf("schema shows what the account may read: %s", tableNames(r))
+			}
+			r := c.do("POST", "/api/tables/customers/list", `{"sort": {"column": "id"}}`)
+			if r.Status != 200 || r.Body["total"] != 3.0 {
+				t.Fatalf("list: %+v", r)
+			}
+			first := r.Body["rows"].([]any)[0].(map[string]any)
+			if first["labels"].(map[string]any)["outlet_id"] != "Downtown" {
+				t.Errorf("a link to a table it may read shows its name: %+v", first)
+			}
+			// It may change customers, not add or delete them.
+			if r := c.do("PATCH", "/api/tables/customers/rows/3", `{"notes": "by the reader"}`); r.Status != 200 {
+				t.Errorf("update, which it may: %+v", r)
+			}
+			if r := c.do("DELETE", "/api/tables/customers/rows/3", ""); r.Status != 403 || !strings.Contains(r.Body["error"].(string), "database account") {
+				t.Errorf("delete, which it may not: %+v", r)
+			}
+			if r := c.do("POST", "/api/tables/customers/rows", `{"email": "new@x.com"}`); r.Status != 403 {
+				t.Errorf("create, which it may not: %+v", r)
+			}
+			if r := c.do("GET", "/api/setup", ""); r.Body["login"].(map[string]any)["mode"] != "accounts" || r.Body["login"].(map[string]any)["account"] != "ua_reader" {
+				t.Errorf("setup: %+v", r.Body["login"])
+			}
+
+			c.do("POST", "/api/logout", "")
+			if r := c.do("GET", "/api/schema", ""); r.Status != 401 {
+				t.Errorf("schema after logout: %d", r.Status)
+			}
+		})
 	}
-	if r := c.do("GET", "/api/schema", ""); r.Status != 401 {
-		t.Errorf("schema before login: %d", r.Status)
+}
+
+func TestSuperusersAreRefusedUnlessAllowed(t *testing.T) {
+	for _, e := range loginEngines(t) {
+		t.Run(e.Name, func(t *testing.T) {
+			u, _ := url.Parse(e.URL)
+			pass, _ := u.User.Password()
+			body := `{"username":"` + u.User.Username() + `","password":"` + pass + `"}`
+			c := serveLogins(t, e, "")
+			if r := c.do("POST", "/api/login", body); r.Status != 403 || !strings.Contains(r.Body["error"].(string), "superuser") {
+				t.Errorf("superuser login: %+v", r)
+			}
+			c = serveLogins(t, e, "allow_superuser: true\n")
+			if r := c.do("POST", "/api/login", body); r.Status != 200 {
+				t.Errorf("superuser login when allowed: %+v", r)
+			}
+		})
 	}
-	if r := c.do("POST", "/api/tables/customers/list", "{}"); r.Status != 401 {
-		t.Errorf("list before login: %d", r.Status)
+}
+
+func TestManyWrongPasswordsWait(t *testing.T) {
+	e := loginEngines(t)[0]
+	c := serveLogins(t, e, "")
+	for i := 0; i < 5; i++ {
+		c.do("POST", "/api/login", `{"username":"ua_reader","password":"nope"}`)
 	}
-	if r := c.do("POST", "/api/login", `{"username":"fandy","password":"wrong"}`); r.Status != 401 {
-		t.Errorf("wrong password: %+v", r)
-	}
-	if r := c.do("POST", "/api/login", `{"username":"nobody","password":"correct horse"}`); r.Status != 401 {
-		t.Errorf("unknown user: %+v", r)
-	}
-	if r := c.do("POST", "/api/login", `{"username":"fandy","password":"correct horse"}`); r.Status != 200 || r.Body["user"] != "fandy" {
-		t.Fatalf("login: %+v", r)
-	}
-	if r := c.do("GET", "/api/session", ""); r.Body["user"] != "fandy" {
-		t.Errorf("session after login: %+v", r)
-	}
-	if r := c.do("GET", "/api/schema", ""); r.Status != 200 {
-		t.Errorf("schema after login: %d", r.Status)
-	}
-	c.do("POST", "/api/logout", "")
-	if r := c.do("GET", "/api/schema", ""); r.Status != 401 {
-		t.Errorf("schema after logout: %d", r.Status)
+	if r := c.do("POST", "/api/login", `{"username":"ua_reader","password":"reader-pass"}`); r.Status != 429 {
+		t.Errorf("the sixth try waits, even with the right password: %+v", r)
 	}
 }
 
 func TestForgedCookieRejected(t *testing.T) {
-	c := serve(t, withUser(t))
+	e := loginEngines(t)[0]
+	c := serveLogins(t, e, "")
 	req, _ := http.NewRequest("GET", c.base+"/api/schema", nil)
-	req.AddCookie(&http.Cookie{Name: "ua_session", Value: "ZmFuZHk.99999999999.forged"})
+	req.AddCookie(&http.Cookie{Name: "ua_session", Value: "dWFfcmVhZGVy.forged"})
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
@@ -260,20 +349,5 @@ func TestWebAppServedOutsideAPI(t *testing.T) {
 	res.Body.Close()
 	if string(b) != "app" {
 		t.Errorf("got %q", b)
-	}
-}
-
-func TestSetupIsForLoggedInUsersOnly(t *testing.T) {
-	c := serve(t, withUser(t)+"tables:\n  audit_log: {hidden: true}\n")
-	if r := c.do("GET", "/api/setup", ""); r.Status != 401 {
-		t.Fatalf("setup before login: %d", r.Status)
-	}
-	c.do("POST", "/api/login", `{"username":"fandy","password":"correct horse"}`)
-	r := c.do("GET", "/api/setup", "")
-	if r.Status != 200 || r.Body["users"] != 1.0 || r.Body["database"].(map[string]any)["driver"] != "sqlite" {
-		t.Fatalf("setup: %+v", r)
-	}
-	if y, _ := r.Body["yaml"].(string); !strings.Contains(y, "audit_log:") || strings.Contains(y, "$2a$") {
-		t.Errorf("yaml: %s", y)
 	}
 }

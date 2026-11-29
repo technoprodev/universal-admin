@@ -2,12 +2,10 @@
 //
 //	universal-admin                         use ./config.yaml
 //	universal-admin --db sqlite:./app.db    no config file needed
-//	universal-admin hash-password           make a password_hash for users
 //	universal-admin schema                  print the config's JSON Schema
 package main
 
 import (
-	"bufio"
 	"context"
 	"errors"
 	"flag"
@@ -22,14 +20,9 @@ import (
 	"syscall"
 	"time"
 
-	"golang.org/x/crypto/bcrypt"
-	"golang.org/x/term"
-
 	"github.com/technoprodev/universal-admin/internal/api"
 	"github.com/technoprodev/universal-admin/internal/config"
-	"github.com/technoprodev/universal-admin/internal/db"
-	"github.com/technoprodev/universal-admin/internal/model"
-	"github.com/technoprodev/universal-admin/internal/store"
+	"github.com/technoprodev/universal-admin/internal/workspace"
 	"github.com/technoprodev/universal-admin/web"
 )
 
@@ -48,8 +41,6 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		switch args[0] {
 		case "init":
 			return runInit(args[1:], stdout, stderr)
-		case "hash-password":
-			return hashPassword(stdin, stdout, stderr)
 		case "schema":
 			_, err := stdout.Write(config.JSONSchema)
 			return err
@@ -75,7 +66,6 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 Usage:
   universal-admin [flags]          serve the admin
   universal-admin init --db URL    write a config file with everything found in the database
-  universal-admin hash-password    make a password_hash for the users list
   universal-admin schema           print the config file's JSON Schema
   universal-admin version
 
@@ -104,29 +94,21 @@ Flags:
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	conn, err := db.Open(ctx, cfg.Database)
+	accounts, err := workspace.New(ctx, cfg)
 	if err != nil {
 		return err
 	}
-	defer conn.Close()
-	schema, err := conn.Schema(ctx)
-	if err != nil {
-		return fmt.Errorf("reading the database's tables: %w", err)
-	}
-	m, err := model.Resolve(cfg, schema)
-	if err != nil {
-		return fmt.Errorf("the config doesn't match the database:\n%w", err)
-	}
+	defer accounts.Close()
 
 	var secret []byte
-	if len(cfg.Users) > 0 {
+	if accounts.LoginRequired() {
 		if secret, err = sessionSecret(cfgDir); err != nil {
 			return err
 		}
 	}
 	srv := &http.Server{
 		Addr:              cfg.ListenAddr(),
-		Handler:           api.New(cfg, store.New(conn, schema, m), web.Handler(cfg.BasePath), secret, log),
+		Handler:           api.New(cfg, accounts, web.Handler(cfg.BasePath), secret, log),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,
@@ -135,11 +117,11 @@ Flags:
 	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe() }()
 
-	login := "no login (only this machine can reach it)"
-	if len(cfg.Users) > 0 {
-		login = fmt.Sprintf("%d user(s) can log in", len(cfg.Users))
+	if accounts.LoginRequired() {
+		fmt.Fprintf(stderr, "Universal Admin %s: people log in with their database accounts\nOpen http://%s\n", version, browseAddr(cfg.ListenAddr()))
+	} else {
+		fmt.Fprintf(stderr, "Universal Admin %s: %d tables, no login (only this machine can reach it)\nOpen http://%s\n", version, len(accounts.Fixed().Store.Model.Tables), browseAddr(cfg.ListenAddr()))
 	}
-	fmt.Fprintf(stderr, "Universal Admin %s: %d tables, %s\nOpen http://%s\n", version, len(m.Tables), login, browseAddr(cfg.ListenAddr()))
 
 	select {
 	case err := <-errc:
@@ -209,32 +191,4 @@ func browseAddr(addr string) string {
 		return "localhost" + addr
 	}
 	return addr
-}
-
-func hashPassword(stdin io.Reader, stdout, stderr io.Writer) error {
-	var pw string
-	if f, ok := stdin.(*os.File); ok && term.IsTerminal(int(f.Fd())) {
-		fmt.Fprint(stderr, "Password: ")
-		b, err := term.ReadPassword(int(f.Fd()))
-		fmt.Fprintln(stderr)
-		if err != nil {
-			return err
-		}
-		pw = string(b)
-	} else {
-		line, err := bufio.NewReader(stdin).ReadString('\n')
-		if err != nil && !errors.Is(err, io.EOF) {
-			return err
-		}
-		pw = strings.TrimRight(line, "\r\n")
-	}
-	if len(pw) < 8 {
-		return errors.New("use at least 8 characters")
-	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(pw), bcrypt.DefaultCost)
-	if err != nil {
-		return err
-	}
-	fmt.Fprintf(stdout, "%s\n", hash)
-	return nil
 }

@@ -19,11 +19,17 @@ import (
 // and which were guessed from names (the rest were detected or defaulted).
 type Setup struct {
 	Database   SetupDatabase `json:"database"`
-	Users      int           `json:"users"`
+	Login      SetupLogin    `json:"login"`
+	Query      string        `json:"query"`
 	OnlyListed bool          `json:"only_listed"`
 	Tables     []SetupTable  `json:"tables"`
 	Views      []*View       `json:"views"`
 	YAML       string        `json:"yaml"`
+}
+
+type SetupLogin struct {
+	Mode    string `json:"mode"` // accounts, fixed or none
+	Account string `json:"account"`
 }
 
 type SetupDatabase struct {
@@ -64,12 +70,14 @@ type SetupColumn struct {
 	Guessed  []string         `json:"guessed"`
 }
 
-// Explain builds the Setup for a resolved model.
-func Explain(cfg *config.Config, s *dbschema.Schema, m *Model) *Setup {
+// Explain builds the Setup for a resolved model, as seen by account (the
+// logged-in database account, or "" when nobody logs in).
+func Explain(cfg *config.Config, s *dbschema.Schema, m *Model, account string) *Setup {
 	driver, rest, _ := config.SplitDatabaseURL(cfg.Database)
 	out := &Setup{
 		Database:   SetupDatabase{Driver: driver, Name: databaseName(driver, rest)},
-		Users:      len(cfg.Users),
+		Login:      loginFacts(cfg, account),
+		Query:      cfg.QueryMode(),
 		OnlyListed: cfg.OnlyListed,
 		Tables:     []SetupTable{},
 		Views:      m.Views,
@@ -84,8 +92,7 @@ func Explain(cfg *config.Config, s *dbschema.Schema, m *Model) *Setup {
 	for _, name := range allTables(s, m) {
 		out.Tables = append(out.Tables, explainTable(cfg, s.Table(name), m.Table(name), m.HiddenTables[name], base))
 	}
-	// The copy leaves out the users: their password hashes stay on the server.
-	if raw, err := ConfigYAML(cfg, s, m, redactedDatabase(cfg.Database), false); err == nil {
+	if raw, err := ConfigYAML(cfg, s, m, redactedDatabase(cfg.Database)); err == nil {
 		out.YAML = string(raw)
 	}
 	return out
@@ -239,9 +246,8 @@ func explainTable(cfg *config.Config, dt *dbschema.Table, t *Table, hiddenBy str
 // ConfigYAML writes the configuration in effect as a config file people
 // can edit: one line per column with its label and anything set or guessed,
 // and what was found in the database as a comment beside it. Loaded back,
-// it gives exactly the same admin. database goes in as given; users only
-// when asked, since their password hashes are secrets.
-func ConfigYAML(cfg *config.Config, s *dbschema.Schema, m *Model, database string, users bool) ([]byte, error) {
+// it gives exactly the same admin. database goes in as given.
+func ConfigYAML(cfg *config.Config, s *dbschema.Schema, m *Model, database string) ([]byte, error) {
 	root := &yaml.Node{Kind: yaml.MappingNode}
 	add := func(parent *yaml.Node, key string, value *yaml.Node) {
 		parent.Content = append(parent.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: key}, value)
@@ -265,8 +271,14 @@ func ConfigYAML(cfg *config.Config, s *dbschema.Schema, m *Model, database strin
 	if cfg.Listen != "" {
 		add(root, "listen", scalar(cfg.Listen))
 	}
-	if users && len(cfg.Users) > 0 {
-		add(root, "users", encode(cfg.Users, false))
+	if cfg.AllowSuperuser {
+		add(root, "allow_superuser", encode(true, false))
+	}
+	if cfg.Query != "" {
+		add(root, "query", scalar(cfg.Query))
+	}
+	if cfg.QueryTimeout != "" {
+		add(root, "query_timeout", scalar(cfg.QueryTimeout))
 	}
 	if cfg.OnlyListed {
 		add(root, "only_listed", encode(true, false))
@@ -438,6 +450,18 @@ func contains(list []string, s string) bool {
 		}
 	}
 	return false
+}
+
+func loginFacts(cfg *config.Config, account string) SetupLogin {
+	switch driver, _, _ := config.SplitDatabaseURL(cfg.Database); {
+	case driver == "sqlite":
+		return SetupLogin{Mode: "none"}
+	case cfg.LoginRequired():
+		return SetupLogin{Mode: "accounts", Account: account}
+	default:
+		u, _ := url.Parse(cfg.Database)
+		return SetupLogin{Mode: "fixed", Account: u.User.Username()}
+	}
 }
 
 // databaseName is what to call the database on screen: its name, or the

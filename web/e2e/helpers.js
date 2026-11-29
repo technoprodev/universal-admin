@@ -12,11 +12,9 @@ export function watch(page, allow = []) {
   return errors
 }
 
+// login opens the app. The test shop is SQLite, where nobody logs in.
 export async function login(page) {
-  await page.goto('login')
-  await page.getByLabel('Username').fill('tester')
-  await page.getByLabel('Password').fill('e2e-password')
-  await page.getByRole('button', { name: 'Log in' }).click()
+  await page.goto('')
   await expect(page.getByRole('navigation', { name: 'Tables', includeHidden: true })).toBeAttached()
 }
 

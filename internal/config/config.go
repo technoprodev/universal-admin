@@ -8,9 +8,11 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/url"
 	"os"
 	"regexp"
 	"strings"
+	"time"
 
 	"go.yaml.in/yaml/v3"
 
@@ -18,24 +20,30 @@ import (
 )
 
 type Config struct {
-	AppName  string `yaml:"app_name,omitempty"`
+	AppName string `yaml:"app_name,omitempty"`
+	// Database is where the database is. With an account in it
+	// (postgres://ana:pw@host/shop) the admin runs as that account, for
+	// this machine only; without one (postgres://host/shop) people log in
+	// with their own database accounts, as in Adminer. SQLite has no
+	// accounts, so it is always this machine only.
 	Database string `yaml:"database"`
-	// Listen is the address to serve on. Defaults to 127.0.0.1:8080 without
-	// users, and :8080 with them.
+	// Listen is the address to serve on. Defaults to :8080 with logins and
+	// 127.0.0.1:8080 without.
 	Listen string `yaml:"listen,omitempty"`
 	// BasePath is the path the admin is reached at, when a proxy serves it
 	// under one (/admin/) and strips it before passing requests on.
 	BasePath string `yaml:"base_path,omitempty"`
-	Users    []User `yaml:"users,omitempty"`
+	// AllowSuperuser lets superuser accounts (postgres, root) log in.
+	// Off, they are refused: a login page is no place for them.
+	AllowSuperuser bool `yaml:"allow_superuser,omitempty"`
+	// Query is the query page: "read" (the default), "write" or "off".
+	Query string `yaml:"query,omitempty"`
+	// QueryTimeout stops a query that runs longer, e.g. "30s" (the default).
+	QueryTimeout string `yaml:"query_timeout,omitempty"`
 	// OnlyListed hides every table not named under Tables.
 	OnlyListed bool            `yaml:"only_listed,omitempty"`
 	Tables     Ordered[*Table] `yaml:"tables,omitempty"`
 	Views      Ordered[*View]  `yaml:"views,omitempty"`
-}
-
-type User struct {
-	Username     string `yaml:"username"`
-	PasswordHash string `yaml:"password_hash"`
 }
 
 type Table struct {
@@ -182,21 +190,16 @@ func (c *Config) Validate() error {
 	if c.BasePath != "" && (!strings.HasPrefix(c.BasePath, "/") || !strings.HasSuffix(c.BasePath, "/")) {
 		errs = append(errs, fmt.Errorf("base_path: %q should start and end with /, e.g. /admin/", c.BasePath))
 	}
-	seen := map[string]bool{}
-	for i, u := range c.Users {
-		if u.Username == "" {
-			errs = append(errs, fmt.Errorf("users[%d]: username is required", i))
-		}
-		if seen[u.Username] {
-			errs = append(errs, fmt.Errorf("users: %q is listed twice", u.Username))
-		}
-		seen[u.Username] = true
-		if !strings.HasPrefix(u.PasswordHash, "$2") {
-			errs = append(errs, fmt.Errorf("users[%d]: password_hash must be a bcrypt hash; make one with `universal-admin hash-password`", i))
-		}
+	if c.Database != "" && !c.LoginRequired() && c.Listen != "" && !isLoopback(c.Listen) {
+		errs = append(errs, fmt.Errorf("listen: %s is reachable from other machines, but nobody logs in: leave the account out of the database URL (postgres://host/db) so people log in with their own database accounts", c.Listen))
 	}
-	if len(c.Users) == 0 && c.Listen != "" && !isLoopback(c.Listen) {
-		errs = append(errs, fmt.Errorf("listen: %s is reachable from other machines, so add at least one user under users", c.Listen))
+	if c.Query != "" && !contains(QueryModes, c.Query) {
+		errs = append(errs, fmt.Errorf("query: unknown %q (one of %s)", c.Query, strings.Join(QueryModes, ", ")))
+	}
+	if c.QueryTimeout != "" {
+		if d, err := time.ParseDuration(c.QueryTimeout); err != nil || d <= 0 {
+			errs = append(errs, fmt.Errorf("query_timeout: %q should be a duration such as 30s or 2m", c.QueryTimeout))
+		}
 	}
 	for _, name := range c.Tables.Keys {
 		t := c.Tables.Values[name]
@@ -244,10 +247,50 @@ func (c *Config) ListenAddr() string {
 	if c.Listen != "" {
 		return c.Listen
 	}
-	if len(c.Users) == 0 {
+	if !c.LoginRequired() {
 		return "127.0.0.1:8080"
 	}
 	return ":8080"
+}
+
+// LoginRequired says whether people log in with database accounts: when the
+// database URL names no account, and the database has accounts at all.
+func (c *Config) LoginRequired() bool {
+	driver, _, err := SplitDatabaseURL(c.Database)
+	if err != nil || driver == "sqlite" {
+		return false
+	}
+	u, err := url.Parse(c.Database)
+	return err == nil && (u.User == nil || u.User.Username() == "")
+}
+
+// QueryModes are the settings of the query page.
+var QueryModes = []string{"read", "write", "off"}
+
+// QueryMode is the query page's setting, after the default.
+func (c *Config) QueryMode() string {
+	if c.Query == "" {
+		return "read"
+	}
+	return c.Query
+}
+
+// QueryLimit is how long a query may run.
+func (c *Config) QueryLimit() time.Duration {
+	if d, err := time.ParseDuration(c.QueryTimeout); err == nil && d > 0 {
+		return d
+	}
+	return 30 * time.Second
+}
+
+// DatabaseAs is the database URL with an account put in, for a login.
+func (c *Config) DatabaseAs(username, password string) string {
+	u, err := url.Parse(c.Database)
+	if err != nil {
+		return c.Database
+	}
+	u.User = url.UserPassword(username, password)
+	return u.String()
 }
 
 // Drivers are the database URL schemes Universal Admin understands.

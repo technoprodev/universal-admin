@@ -125,8 +125,18 @@ async function copyYAML() {
         </div>
         <div class="width-1-3 width-100-sm padding-16">
           <div class="text-body-3 font-weight-600 text-muted margin-bottom-8">Who can log in</div>
-          <div class="text-body-2 font-weight-600 text-primary">{{ setup.users ? plural(setup.users, 'person', 'people') : 'No login' }}</div>
-          <div class="text-body-3 text-muted">{{ setup.users ? "Accounts for this admin, listed in the config file. Your app's own users can't log in here." : 'Only this machine can open it.' }}</div>
+          <template v-if="setup.login.mode === 'accounts'">
+            <div class="text-body-2 font-weight-600 text-primary">Database accounts</div>
+            <div class="text-body-3 text-muted">You're logged in as <code>{{ setup.login.account }}</code>. Everything here follows that account's rights in the database.</div>
+          </template>
+          <template v-else>
+            <div class="text-body-2 font-weight-600 text-primary">No login</div>
+            <div class="text-body-3 text-muted">
+              <template v-if="setup.login.mode === 'fixed'">Runs as <code>{{ setup.login.account }}</code> from the config.</template>
+              <template v-else>SQLite has no accounts.</template>
+              Only this machine can open it.
+            </div>
+          </template>
         </div>
         <div class="width-1-3 width-100-sm padding-16">
           <div class="text-body-3 font-weight-600 text-muted margin-bottom-8">Tables</div>

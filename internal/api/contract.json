@@ -12,7 +12,7 @@
       "description": "GET /api/setup: the configuration in effect, for reading. Every table and column, hidden ones too; `config` lists the settings that came from the config file (the rest were detected or defaulted). Never holds a password.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["database", "users", "only_listed", "tables", "views", "yaml"],
+      "required": ["database", "login", "query", "only_listed", "tables", "views", "yaml"],
       "properties": {
         "database": {
           "type": "object",
@@ -20,7 +20,14 @@
           "required": ["driver", "name"],
           "properties": { "driver": { "enum": ["sqlite", "mysql", "postgres"] }, "name": { "type": "string", "description": "The database name, or the file for SQLite. Never the password." } }
         },
-        "users": { "type": "integer", "minimum": 0, "description": "How many people can log in; 0 means no login." },
+        "login": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "account"],
+          "description": "accounts: people log in with their own database accounts. fixed: the admin runs as one account (named), for this machine only. none: SQLite, which has no accounts, for this machine only.",
+          "properties": { "mode": { "enum": ["accounts", "fixed", "none"] }, "account": { "type": "string", "description": "The account in use: the logged-in one, or the fixed one. Empty for SQLite." } }
+        },
+        "query": { "enum": ["read", "write", "off"], "description": "The query page's setting." },
         "only_listed": { "type": "boolean" },
         "tables": { "type": "array", "items": { "$ref": "#/$defs/setupTable" } },
         "views": { "type": "array", "items": { "$ref": "#/$defs/view" } },
