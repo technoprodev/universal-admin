@@ -7,6 +7,7 @@ import FieldInput from '../components/FieldInput.vue'
 import RelatedList from '../components/RelatedList.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import Icon from '../components/Icon.vue'
+import PageHeader from '../components/PageHeader.vue'
 
 // One record: a form to create it (id null) or to change it, and below it
 // the lists of rows in other tables that point to it.
@@ -28,7 +29,9 @@ const fields = computed(() => t.value.columns.filter((c) => !(creating.value && 
 const editable = computed(() => (creating.value ? t.value.permissions.create : t.value.permissions.update))
 const title = computed(() => {
   if (creating.value) return 'New ' + singular(t.value.label)
-  const v = row.value?.values[t.value.display]
+  // A row's name, when it has one; otherwise its kind and key ("Order 12"),
+  // never the bare key, which the form shows anyway.
+  const v = t.value.display !== t.value.primary_key ? row.value?.values[t.value.display] : null
   return v !== null && v !== undefined && v !== '' ? String(v) : `${singular(t.value.label)} ${props.id}`
 })
 
@@ -132,26 +135,21 @@ onBeforeRouteLeave(() => {
 
 <template>
   <p v-if="!t" class="text-body-2 text-secondary">There's no table called "{{ props.table }}". <router-link to="/" class="a">Back to the start</router-link></p>
-  <div v-else class="container-960" style="margin-left: 0">
-    <div class="flex flex-items-center flex-gap-8 text-body-3 text-muted margin-bottom-4">
-      <router-link :to="`/t/${t.name}`" class="a a-color-reset inline-flex flex-items-center flex-gap-4 text-secondary hover-text-primary">
-        <Icon name="back" :size="14" /> {{ t.label }}
-      </router-link>
-      <template v-if="!creating && t.primary_key">
-        <span aria-hidden="true">/</span>
-        <code>{{ t.primary_key }} {{ props.id }}</code>
-      </template>
-    </div>
+  <div v-else style="max-width: 960px">
+    <router-link :to="`/t/${t.name}`" class="a a-color-reset inline-flex flex-items-center flex-gap-4 text-body-3 text-secondary hover-text-primary margin-bottom-8">
+      <Icon name="back" :size="14" /> Back to {{ t.label }}
+    </router-link>
 
     <div v-if="loadError" class="bg-red-light-1 text-red-dark-1 border border-subtle rounded-8 padding-x-16 padding-y-12 text-body-2">{{ loadError }}</div>
 
     <template v-else-if="creating || row">
-      <div class="flex flex-items-center flex-justify-between flex-gap-12 flex-wrap margin-bottom-16">
-        <h1 class="h5 font-weight-700 text-primary text-ellipsis min-width-0">{{ title }}</h1>
-        <button v-if="!creating && t.permissions.delete" type="button" class="button button-sm bg-raised border-subtle text-red-dark-1 hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12" @click="remove">
-          <Icon name="trash" :size="16" /> Delete
-        </button>
-      </div>
+      <PageHeader :title="title">
+        <template #actions>
+          <button v-if="!creating && t.permissions.delete" type="button" class="inline-flex flex-items-center flex-gap-4 bg-transparent border-none padding-0 cursor-pointer text-body-2 font-weight-600 text-red-dark-1 hover-text-primary" @click="remove">
+            <Icon name="trash" :size="14" /> Delete
+          </button>
+        </template>
+      </PageHeader>
 
       <form class="bg-raised border border-subtle rounded-8 padding-20 padding-16-xs" @submit.prevent="save">
         <div class="flex flex-wrap flex-gutter-12">
