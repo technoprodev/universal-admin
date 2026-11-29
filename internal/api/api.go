@@ -14,6 +14,7 @@
 //	GET    /api/tables/{table}/columns/{column}/options?q=&ids=1,2&limit=
 //	POST   /api/tables/{table}/counts            {search, filters}: rows per filter choice
 //	POST   /api/views/{view}/list                {page, per_page, sort, search}
+//	GET    /api/people                           who can do what, for accounts that manage accounts
 //	POST   /api/query                            {sql, allow_changes}: one statement
 //	POST   /api/query/csv                        {sql}: every row, as CSV
 //
@@ -35,6 +36,7 @@ import (
 	"time"
 
 	"github.com/technoprodev/universal-admin/internal/config"
+	"github.com/technoprodev/universal-admin/internal/db"
 	"github.com/technoprodev/universal-admin/internal/pagebase"
 	"github.com/technoprodev/universal-admin/internal/store"
 	"github.com/technoprodev/universal-admin/internal/workspace"
@@ -73,6 +75,7 @@ func New(cfg *config.Config, accounts *workspace.Manager, web http.Handler, secr
 	guarded("POST /api/tables/{table}/counts", s.counts)
 	guarded("GET /api/tables/{table}/columns/{column}/options", s.options)
 	guarded("POST /api/views/{view}/list", s.viewList)
+	guarded("GET /api/people", s.people)
 	guarded("POST /api/query", s.query)
 	guarded("POST /api/query/csv", s.queryCSV)
 	open("/api/", func(w http.ResponseWriter, r *http.Request) {
@@ -348,6 +351,27 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := ws(r).Store.List(r.Context(), r.PathValue("table"), p)
 	s.respond(w, http.StatusOK, res, err)
+}
+
+// people says who can do what in the database, from its own accounts and
+// rights. Only accounts that may manage accounts see it.
+func (s *Server) people(w http.ResponseWriter, r *http.Request) {
+	wsp := ws(r)
+	if !wsp.Store.Model.People {
+		writeError(w, http.StatusForbidden, "only accounts that may create accounts see who can do what", nil)
+		return
+	}
+	access, err := wsp.DB.Access(r.Context())
+	if errors.Is(err, db.ErrAccessHidden) {
+		writeError(w, http.StatusForbidden, err.Error(), nil)
+		return
+	}
+	if err != nil {
+		s.log.Error("reading accounts", "err", err)
+		writeError(w, http.StatusInternalServerError, "reading the accounts: "+err.Error(), nil)
+		return
+	}
+	writeJSON(w, http.StatusOK, access)
 }
 
 // counts says how many rows each filter choice has, for the list as filtered.

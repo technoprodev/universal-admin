@@ -15,6 +15,9 @@ import (
 type Model struct {
 	Tables []*Table `json:"tables"`
 	Views  []*View  `json:"views"`
+	// People says the account may manage accounts, so it gets the page of
+	// who can do what. Set by whoever opens the database.
+	People bool `json:"people"`
 	// HiddenTables says why each table not in Tables is hidden: "config",
 	// "only_listed" or "guess". For the Setup page; the app never sees it.
 	HiddenTables map[string]string `json:"-"`

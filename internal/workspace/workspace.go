@@ -280,6 +280,9 @@ func (m *Manager) build(ctx context.Context, l config.Login, database string) (*
 	if err != nil {
 		return fail(fmt.Errorf("the settings under databases.%s don't match the database:\n%w", database, err))
 	}
+	if manages, err := conn.ManagesAccounts(ctx); err == nil {
+		mdl.People = manages
+	}
 	return &Workspace{
 		Account:  l.Username,
 		Database: database,

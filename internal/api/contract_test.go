@@ -54,6 +54,7 @@ var routes = []route{
 	{"GET", regexp.MustCompile(`^/api/schema$`), "", "model"},
 	{"GET", regexp.MustCompile(`^/api/databases$`), "", "databases"},
 	{"GET", regexp.MustCompile(`^/api/setup$`), "", "setup"},
+	{"GET", regexp.MustCompile(`^/api/people$`), "", "people"},
 	{"POST", regexp.MustCompile(`^/api/query$`), "queryRequest", "queryResult"},
 	{"POST", regexp.MustCompile(`^/api/(tables|views)/[^/]+/list$`), "listRequest", "listResult"},
 	{"POST", regexp.MustCompile(`^/api/tables/[^/]+/rows$`), "rowData", "row"},

@@ -47,6 +47,7 @@ export const api = {
   session: () => call('GET', 'session'),
   login: (body) => call('POST', 'login', body),
   databases: () => call('GET', 'databases'),
+  people: () => call('GET', 'people'),
   logout: () => call('POST', 'logout'),
   schema: () => call('GET', 'schema'),
   setup: () => call('GET', 'setup'),

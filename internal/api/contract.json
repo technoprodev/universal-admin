@@ -468,7 +468,8 @@
       "additionalProperties": false,
       "required": [
         "tables",
-        "views"
+        "views",
+        "people"
       ],
       "properties": {
         "tables": {
@@ -482,6 +483,10 @@
           "items": {
             "$ref": "#/$defs/view"
           }
+        },
+        "people": {
+          "type": "boolean",
+          "description": "The account may manage accounts, so it gets the page of who can do what."
         }
       }
     },
@@ -1097,6 +1102,101 @@
                 "count": {
                   "type": "integer"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "rights": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "view",
+        "add",
+        "edit",
+        "delete"
+      ],
+      "properties": {
+        "view": {
+          "type": "boolean"
+        },
+        "add": {
+          "type": "boolean"
+        },
+        "edit": {
+          "type": "boolean"
+        },
+        "delete": {
+          "type": "boolean"
+        }
+      }
+    },
+    "people": {
+      "description": "GET /api/people: every account and its rights on this database's tables, for accounts that manage accounts.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accounts"
+      ],
+      "properties": {
+        "accounts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "can_login",
+              "superuser",
+              "manages",
+              "every",
+              "tables",
+              "columns",
+              "elsewhere"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "can_login": {
+                "type": "boolean",
+                "description": "False for a group role, which people get rights from."
+              },
+              "superuser": {
+                "type": "boolean"
+              },
+              "manages": {
+                "type": "boolean",
+                "description": "May create accounts and give rights."
+              },
+              "every": {
+                "$ref": "#/$defs/rights",
+                "description": "Rights on every table at once."
+              },
+              "tables": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/$defs/rights"
+                },
+                "description": "By table name."
+              },
+              "columns": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/$defs/rights"
+                  }
+                },
+                "description": "Rights on single columns, by table then column."
+              },
+              "elsewhere": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Rights set outside the page, in words: groups, row rules."
               }
             }
           }

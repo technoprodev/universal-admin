@@ -8,6 +8,7 @@ import ViewList from './pages/ViewList.vue'
 import Setup from './pages/Setup.vue'
 import NotFound from './pages/NotFound.vue'
 import Query from './pages/Query.vue'
+import People from './pages/People.vue'
 
 // Clean paths (/t/customers): the server answers any page path with the app.
 // The base comes from <base href>, which the server sets from base_path, so
@@ -25,6 +26,7 @@ export const router = createRouter({
     { path: '/v/:view', component: ViewList },
     { path: '/setup', component: Setup },
     { path: '/query', component: Query },
+    { path: '/people', component: People },
     { path: '/:rest(.*)*', component: NotFound },
   ],
 })

@@ -656,3 +656,39 @@ func TestCountsAndGroupedViews(t *testing.T) {
 		}
 	}
 }
+
+// Who can do what: for accounts that may manage accounts, read from the
+// database's own rights.
+func TestPeoplePage(t *testing.T) {
+	c := serve(t, "")
+	if r := c.do("GET", "/api/schema", ""); r.Body["people"] != false {
+		t.Errorf("SQLite has no accounts: %+v", r.Body["people"])
+	}
+	if r := c.do("GET", "/api/people", ""); r.Status != 403 {
+		t.Errorf("no page without accounts: %+v", r)
+	}
+	for _, e := range loginEngines(t) {
+		t.Run(e.Name, func(t *testing.T) {
+			c := serveLogins(t, e, "")
+			c.do("POST", "/api/login", readerLogin)
+			if r := c.do("GET", "/api/people", ""); r.Status != 403 {
+				t.Errorf("a plain account doesn't see it: %+v", r)
+			}
+			admin := serveYAML(t, "connect: '"+e.URL+"'\n")
+			if r := admin.do("GET", "/api/schema", ""); r.Body["people"] != true {
+				t.Errorf("the admin account may manage accounts")
+			}
+			r := admin.do("GET", "/api/people", "")
+			found := false
+			for _, a := range r.Body["accounts"].([]any) {
+				a := a.(map[string]any)
+				if a["name"] == "ua_reader" {
+					found = a["tables"].(map[string]any)["customers"].(map[string]any)["edit"] == true
+				}
+			}
+			if r.Status != 200 || !found {
+				t.Errorf("people: %+v", r)
+			}
+		})
+	}
+}

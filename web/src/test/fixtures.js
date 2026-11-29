@@ -66,6 +66,7 @@ export const outlets = {
 }
 
 export const model = {
+  people: false,
   tables: [customers, outlets],
   views: [
     {
