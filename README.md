@@ -174,7 +174,6 @@ For HTTPS, put it behind any reverse proxy (Caddy, nginx, Cloudflare Tunnel). Th
 | HTTP API, login | `internal/api` (routes listed at the top of `api.go`) |
 | The API contract | `internal/api/contract.json` |
 | The web app (Vue 3, Alloy CSS) | `web/` |
-| The first, PHP version, kept for reference | `legacy/php/` |
 
 `npm run dev` in `web/` serves the app with hot reload and sends `/api` to a Go server you start beside it (`go run ./cmd/universal-admin --db sqlite:./app.db`).
 
