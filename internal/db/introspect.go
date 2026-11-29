@@ -297,7 +297,7 @@ func mysqlKind(dataType, colType string) dbschema.Kind {
 	return dbschema.KindString
 }
 
-// parseMySQLEnum reads enum('a','b''s') into [a b's].
+// parseMySQLEnum reads enum('a','b”s') into [a b's].
 func parseMySQLEnum(colType string) []string {
 	start := strings.Index(colType, "(")
 	end := strings.LastIndex(colType, ")")

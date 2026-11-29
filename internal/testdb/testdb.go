@@ -60,11 +60,12 @@ func statements(script string) []string {
 }
 
 // Every engine gets the same tables and rows:
-//   outlets 1 Downtown (Jakarta), 2 Airport (Bandung), 3 Harbor (Jakarta)
-//   memberships 1 Bronze, 2 Gold
-//   customers 1 ana@x.com (outlet 1, Gold, active), 2 budi@x.com (outlet 2, Bronze, banned), 3 cici@x.com (no outlet, active)
-//   orders 1 by ana 100.50, 2 by ana 20.00 referred by budi, 3 by budi 5.25
-//   tags + customer_tags (many-to-many, composite key), audit_log (no key)
+//
+//	outlets 1 Downtown (Jakarta), 2 Airport (Bandung), 3 Harbor (Jakarta)
+//	memberships 1 Bronze, 2 Gold
+//	customers 1 ana@x.com (outlet 1, Gold, active), 2 budi@x.com (outlet 2, Bronze, banned), 3 cici@x.com (no outlet, active)
+//	orders 1 by ana 100.50, 2 by ana 20.00 referred by budi, 3 by budi 5.25
+//	tags + customer_tags (many-to-many, composite key), audit_log (no key)
 const drop = `
 DROP TABLE IF EXISTS customer_tags;
 DROP TABLE IF EXISTS tags;
