@@ -12,11 +12,11 @@ import (
 // Setup page must still say nothing was changed by hand, and keep the guesses.
 func TestInitConfigMarksNothingAsSetByHand(t *testing.T) {
 	empty := parse(t, "")
-	m, err := Resolve(empty, railsy())
+	m, err := Resolve(dbOf(empty), railsy())
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw, err := ConfigYAML(empty, railsy(), m, "sqlite:test.db")
+	raw, err := ConfigYAML(empty, "sqlite:test.db", []Part{{Name: "test", Schema: railsy(), Model: m}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -24,11 +24,11 @@ func TestInitConfigMarksNothingAsSetByHand(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m2, err := Resolve(written, railsy())
+	m2, err := Resolve(dbOf(written), railsy())
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := Explain(written, railsy(), m2, "")
+	s := Explain(written, "test", railsy(), m2, "")
 	for _, st := range s.Tables {
 		if len(st.Config) > 0 {
 			t.Errorf("%s: marked as set by hand: %v", st.Name, st.Config)
@@ -118,7 +118,7 @@ func railsy() *dbschema.Schema {
 }
 
 func TestGuessesOnARailsDatabase(t *testing.T) {
-	m, err := Resolve(parse(t, ""), railsy())
+	m, err := Resolve(dbOf(parse(t, "")), railsy())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -178,7 +178,7 @@ tables:
       created_at: {auto: none}
       company_id: {type: int}
 `)
-	m, err := Resolve(cfg, railsy())
+	m, err := Resolve(dbOf(cfg), railsy())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,11 +205,11 @@ tables:
 
 func TestInitYAMLForRails(t *testing.T) {
 	cfg := parse(t, "")
-	m, err := Resolve(cfg, railsy())
+	m, err := Resolve(dbOf(cfg), railsy())
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw, err := ConfigYAML(cfg, railsy(), m, "postgres://u@h/app")
+	raw, err := ConfigYAML(cfg, "postgres://u@h/app", []Part{{Name: "test", Schema: railsy(), Model: m}})
 	if err != nil {
 		t.Fatal(err)
 	}

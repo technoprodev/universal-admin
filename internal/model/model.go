@@ -13,9 +13,8 @@ import (
 )
 
 type Model struct {
-	AppName string   `json:"app_name"`
-	Tables  []*Table `json:"tables"`
-	Views   []*View  `json:"views"`
+	Tables []*Table `json:"tables"`
+	Views  []*View  `json:"views"`
 	// HiddenTables says why each table not in Tables is hidden: "config",
 	// "only_listed" or "guess". For the Setup page; the app never sees it.
 	HiddenTables map[string]string `json:"-"`
@@ -77,7 +76,7 @@ type Related struct {
 type View struct {
 	Name    string       `json:"name"`
 	Label   string       `json:"label"`
-	Base    string       `json:"base"`
+	Table   string       `json:"table"` // one row per row of it
 	Columns []ViewColumn `json:"columns"`
 }
 
@@ -111,20 +110,24 @@ func (t *Table) Column(name string) *Column {
 	return nil
 }
 
-// Resolve builds the model. It reports every problem in the config at once,
-// naming the table and column, so a typo is fixed in one pass.
-func Resolve(cfg *config.Config, s *dbschema.Schema) (*Model, error) {
+// Resolve builds the model of one database from its settings. It reports
+// every problem at once, naming the table and column, so a typo is fixed in
+// one pass.
+func Resolve(cfg *config.Database, s *dbschema.Schema) (*Model, error) {
 	return resolveModel(cfg, s, false)
 }
 
 // ResolveFor builds the model for one database account, which may see only
 // part of the database: config about tables and columns it can't see is
 // left out instead of failing (the payroll table, for staff who log in).
-func ResolveFor(cfg *config.Config, s *dbschema.Schema) (*Model, error) {
+func ResolveFor(cfg *config.Database, s *dbschema.Schema) (*Model, error) {
 	return resolveModel(cfg, s, true)
 }
 
-func resolveModel(cfg *config.Config, s *dbschema.Schema, partial bool) (*Model, error) {
+func resolveModel(cfg *config.Database, s *dbschema.Schema, partial bool) (*Model, error) {
+	if cfg == nil {
+		cfg = &config.Database{}
+	}
 	r := &resolver{cfg: cfg, s: s, partial: partial}
 	m := r.run()
 	if len(r.errs) > 0 {
@@ -134,7 +137,7 @@ func resolveModel(cfg *config.Config, s *dbschema.Schema, partial bool) (*Model,
 }
 
 type resolver struct {
-	cfg  *config.Config
+	cfg  *config.Database
 	s    *dbschema.Schema
 	errs []error
 	// visible holds the tables that end up in the model; relations to any
@@ -159,11 +162,8 @@ func (r *resolver) missing(format string, a ...any) {
 
 func (r *resolver) run() *Model {
 	// Empty lists are [] rather than null in JSON, so the UI needs no checks.
-	m := &Model{AppName: r.cfg.AppName, Tables: []*Table{}, Views: []*View{}, HiddenTables: map[string]string{}}
+	m := &Model{Tables: []*Table{}, Views: []*View{}, HiddenTables: map[string]string{}}
 	r.hidden = m.HiddenTables
-	if m.AppName == "" {
-		m.AppName = "Universal Admin"
-	}
 
 	order := r.tableOrder()
 	r.visible = map[string]bool{}
@@ -500,12 +500,12 @@ func countRelationsTo(t *Table, target string) int {
 
 func (r *resolver) view(m *Model, name string, vc *config.View) *View {
 	where := "views." + name
-	base := m.Table(vc.Base)
+	base := m.Table(vc.Table)
 	if base == nil {
-		r.missing("%s.base: no such table %q (or it is hidden)", where, vc.Base)
+		r.missing("%s.table: no such table %q (or it is hidden)", where, vc.Table)
 		return nil
 	}
-	v := &View{Name: name, Label: vc.Label, Base: vc.Base, Columns: []ViewColumn{}}
+	v := &View{Name: name, Label: vc.Label, Table: vc.Table, Columns: []ViewColumn{}}
 	if v.Label == "" {
 		v.Label = Humanize(name)
 	}

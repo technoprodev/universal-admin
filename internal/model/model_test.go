@@ -50,18 +50,34 @@ func shop() *dbschema.Schema {
 	}}
 }
 
+// parse reads settings for the test database: yml is written as if it
+// were the database's own block (tables, views, only_listed).
 func parse(t *testing.T, yml string) *config.Config {
 	t.Helper()
-	c, err := config.Parse([]byte("database: sqlite:test.db\n" + yml))
+	var b strings.Builder
+	b.WriteString("connect: sqlite:test.db\ndatabases:\n  test:\n")
+	if strings.TrimSpace(yml) == "" {
+		b.Reset()
+		b.WriteString("connect: sqlite:test.db\n")
+	}
+	for _, line := range strings.Split(strings.Trim(yml, "\n"), "\n") {
+		if strings.TrimSpace(yml) != "" {
+			b.WriteString("    " + line + "\n")
+		}
+	}
+	c, err := config.Parse([]byte(b.String()))
 	if err != nil {
 		t.Fatal(err)
 	}
 	return c
 }
 
+// dbOf is the test database's settings.
+func dbOf(c *config.Config) *config.Database { return c.DatabaseSettings("test") }
+
 func resolve(t *testing.T, yml string) *Model {
 	t.Helper()
-	m, err := Resolve(parse(t, yml), shop())
+	m, err := Resolve(dbOf(parse(t, yml)), shop())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,9 +88,6 @@ func TestZeroConfigShowsEverything(t *testing.T) {
 	m := resolve(t, "")
 	if len(m.Tables) != 5 {
 		t.Fatalf("want all 5 tables, got %d", len(m.Tables))
-	}
-	if m.AppName != "Universal Admin" {
-		t.Errorf("app name = %q", m.AppName)
 	}
 	c := m.Table("customers")
 	if c.Label != "Customers" || c.PrimaryKey != "id" || c.Display != "email" {
@@ -136,7 +149,6 @@ func TestTableWithoutKeyIsReadOnly(t *testing.T) {
 
 func TestConfigOverrides(t *testing.T) {
 	m := resolve(t, `
-app_name: Shop
 tables:
   orders:
     label: Sales
@@ -152,9 +164,6 @@ tables:
       outlet_id: {relation: {table: outlets, display: city}}
     bulk_edit: [status, outlet_id]
 `)
-	if m.AppName != "Shop" {
-		t.Errorf("app name %q", m.AppName)
-	}
 	if m.Tables[0].Name != "orders" || m.Tables[1].Name != "customers" {
 		t.Errorf("listed tables should come first: %s, %s", m.Tables[0].Name, m.Tables[1].Name)
 	}
@@ -232,14 +241,14 @@ func TestViews(t *testing.T) {
 	m := resolve(t, `
 views:
   sales_by_city:
-    base: orders
+    table: orders
     columns: [id, total, customers.email, outlets.city, memberships.title]
 `)
 	if len(m.Views) != 1 {
 		t.Fatalf("views = %+v", m.Views)
 	}
 	v := m.Views[0]
-	if v.Label != "Sales by city" || v.Base != "orders" || len(v.Columns) != 5 {
+	if v.Label != "Sales by city" || v.Table != "orders" || len(v.Columns) != 5 {
 		t.Fatalf("view: %+v", v)
 	}
 	city := v.Columns[3]
@@ -268,9 +277,9 @@ tables:
       email: {options: [a]}
     related: [{table: orders, via: nobody}]
 views:
-  bad: {base: orders, columns: [planets.name]}
+  bad: {table: orders, columns: [planets.name]}
 `)
-	_, err := Resolve(cfg, shop())
+	_, err := Resolve(dbOf(cfg), shop())
 	if err == nil {
 		t.Fatal("expected errors")
 	}
@@ -296,7 +305,7 @@ views:
 // field without a json name goes out capitalized ("Table"), and the app,
 // which reads "table", silently gets nothing.
 func TestJSONNamesAreLowercase(t *testing.T) {
-	m := resolve(t, "views:\n  v: {base: orders, columns: [total, customers.email]}\ntables:\n  customers:\n    columns:\n      status: {type: enum, options: [a]}\n")
+	m := resolve(t, "views:\n  v: {table: orders, columns: [total, customers.email]}\ntables:\n  customers:\n    columns:\n      status: {type: enum, options: [a]}\n")
 	raw, err := json.Marshal(m)
 	if err != nil {
 		t.Fatal(err)

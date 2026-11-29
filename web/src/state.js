@@ -3,15 +3,26 @@ import { api } from './api.js'
 
 // App-wide state: who is logged in, and the model the server resolved.
 export const state = reactive({
-  session: null, // { login_required, user, app_name }
-  schema: null, // { app_name, tables: [...], views: [...] }
+  // { login_required, asks, user, app_name, query, picks, database, root }
+  session: null,
+  schema: null, // { tables: [...], views: [...] }
   toast: { text: '', kind: 'info', seq: 0 },
 })
 
 export async function loadSession() {
   state.session = await api.session()
-  document.title = state.session.app_name
+  document.title = state.session.database && state.session.picks ? `${state.session.database.label} · ${state.session.app_name}` : state.session.app_name
   return state.session
+}
+
+// picking says the app is at its root, where people pick a database.
+export function picking() {
+  return state.session?.picks && !state.session.database
+}
+
+// databaseHref is the address of a database's pages when people pick one.
+export function databaseHref(name) {
+  return (state.session?.root || '/') + encodeURIComponent(name) + '/'
 }
 
 export async function loadSchema() {

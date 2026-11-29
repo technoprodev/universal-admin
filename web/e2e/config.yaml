@@ -1,16 +1,19 @@
 # The config the browser tests run with (see serve.sh): the throwaway test
 # shop on SQLite, which has no accounts, so nobody logs in. Logging in with
-# database accounts is tested in Go, on MySQL and Postgres.
-app_name: E2E Shop
-database: sqlite:./.e2e/shop.db
+# database accounts, and picking a database, are tested in Go, on MySQL and
+# Postgres.
+label: E2E Shop
+connect: sqlite:./.e2e/shop.db
 listen: 127.0.0.1:18090
-tables:
-  customers:
-    columns:
-      status: {type: enum, options: [{value: active, label: Active}, {value: banned, label: Banned}]}
-    bulk_edit: [status, outlet_id, vip]
-views:
-  sales:
-    label: Sales
-    base: orders
-    columns: [id, total, customers.email, outlets.city, customer_id]
+databases:
+  shop:
+    tables:
+      customers:
+        columns:
+          status: {type: enum, options: [{value: active, label: Active}, {value: banned, label: Banned}]}
+        bulk_edit: [status, outlet_id, vip]
+    views:
+      sales:
+        label: Sales
+        table: orders
+        columns: [id, total, customers.email, outlets.city, customer_id]

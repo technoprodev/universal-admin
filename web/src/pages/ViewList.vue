@@ -14,7 +14,7 @@ import NotFound from './NotFound.vue'
 const route = useRoute()
 const router = useRouter()
 const v = computed(() => view(route.params.view))
-const base = computed(() => table(v.value?.base))
+const base = computed(() => table(v.value?.table))
 const search = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''))
 const sort = computed(() => readSort(route.query.s))
 const page = computed(() => Math.max(1, Number(route.query.p) || 1))
@@ -55,7 +55,7 @@ const rowLink = (row) => (base.value?.primary_key && row.id !== undefined && row
   <template v-else>
     <PageHeader :title="v.label">
       <template v-if="result">{{ result.total.toLocaleString() }} {{ result.total === 1 ? 'row' : 'rows' }} · </template>
-      Each row is one of <router-link :to="`/t/${v.base}`" class="a">{{ base?.label || v.base }}</router-link>
+      Each row is one of <router-link :to="`/t/${v.table}`" class="a">{{ base?.label || v.table }}</router-link>
     </PageHeader>
     <div class="relative margin-bottom-12" style="max-width: 360px">
       <span class="absolute top-0 bottom-0 left-0 flex flex-items-center flex-justify-center text-muted" style="width: 32px; pointer-events: none"><Icon name="search" :size="16" /></span>

@@ -11,11 +11,11 @@ import (
 func explain(t *testing.T, yml string) *Setup {
 	t.Helper()
 	cfg := parse(t, yml)
-	m, err := Resolve(cfg, shop())
+	m, err := Resolve(dbOf(cfg), shop())
 	if err != nil {
 		t.Fatal(err)
 	}
-	return Explain(cfg, shop(), m, "")
+	return Explain(cfg, "test", shop(), m, "")
 }
 
 func setupTable(s *Setup, name string) *SetupTable {
@@ -48,7 +48,7 @@ tables:
       membership_id: {relation: {table: memberships, display: tier}}
   audit_log: {hidden: true}
 `)
-	if s.Database.Driver != "sqlite" || s.Database.Name != "test.db" || s.Login.Mode != "none" {
+	if s.Database.Driver != "sqlite" || s.Database.Name != "test" || s.Login.Mode != "none" {
 		t.Errorf("database %+v login %+v", s.Database, s.Login)
 	}
 	c := setupTable(s, "customers")
@@ -88,7 +88,6 @@ func TestEffectiveConfigRoundTrips(t *testing.T) {
 	for name, yml := range map[string]string{
 		"empty": "",
 		"set": `
-app_name: Shop
 tables:
   orders: {label: Sales, sort: total desc, list_columns: [total, customer_id]}
   customers:
@@ -99,21 +98,21 @@ tables:
       status: {options: [{value: active, label: Active}, {value: banned, label: Banned}]}
   audit_log: {hidden: true}
 views:
-  v: {base: orders, columns: [total, outlets.city]}
+  v: {table: orders, columns: [total, outlets.city]}
 `,
 	} {
 		t.Run(name, func(t *testing.T) {
 			cfg := parse(t, yml)
-			before, err := Resolve(cfg, shop())
+			before, err := Resolve(dbOf(cfg), shop())
 			if err != nil {
 				t.Fatal(err)
 			}
-			s := Explain(cfg, shop(), before, "")
+			s := Explain(cfg, "test", shop(), before, "")
 			again, err := config.Parse([]byte(s.YAML))
 			if err != nil {
 				t.Fatalf("the copied config doesn't load: %v\n%s", err, s.YAML)
 			}
-			after, err := Resolve(again, shop())
+			after, err := Resolve(dbOf(again), shop())
 			if err != nil {
 				t.Fatalf("the copied config doesn't fit the database: %v\n%s", err, s.YAML)
 			}
@@ -127,22 +126,22 @@ views:
 }
 
 func TestCopiedConfigHidesSecrets(t *testing.T) {
-	cfg, err := config.Parse([]byte("database: postgres://admin:s3cret@db:5432/shop\n"))
+	cfg, err := config.Parse([]byte("connect: postgres://admin:s3cret@db:5432/shop\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := Resolve(cfg, shop())
+	m, err := Resolve(cfg.DatabaseSettings("shop"), shop())
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := Explain(cfg, shop(), m, "")
+	s := Explain(cfg, "shop", shop(), m, "")
 	if strings.Contains(s.YAML, "s3cret") || strings.Contains(s.YAML, "$2a$") {
 		t.Errorf("a secret reached the copy:\n%s", s.YAML)
 	}
 	if !strings.Contains(s.YAML, "postgres://admin:${DB_PASSWORD}@db:5432/shop") {
-		t.Errorf("database line: %s", s.YAML[:120])
+		t.Errorf("connect line: %s", s.YAML[:120])
 	}
-	if s.Database.Name != "shop" || s.Login != (SetupLogin{Mode: "fixed", Account: "admin"}) {
+	if s.Database.Name != "shop" || s.Login.Mode != "fixed" || s.Login.Account != "admin" || len(s.Login.Asks) != 0 || s.Login.Picks {
 		t.Errorf("database %+v login %+v", s.Database, s.Login)
 	}
 	raw, _ := json.Marshal(s)
@@ -164,12 +163,12 @@ tables:
       salary: {label: Salary}
       outlet_id: {relation: {table: regions}}
 views:
-  pay: {base: payroll, columns: [amount]}
+  pay: {table: payroll, columns: [amount]}
 `)
-	if _, err := Resolve(cfg, shop()); err == nil {
+	if _, err := Resolve(dbOf(cfg), shop()); err == nil {
 		t.Fatal("the full resolve must still catch these as typos")
 	}
-	m, err := ResolveFor(cfg, shop())
+	m, err := ResolveFor(dbOf(cfg), shop())
 	if err != nil {
 		t.Fatalf("a limited account must still get an admin: %v", err)
 	}

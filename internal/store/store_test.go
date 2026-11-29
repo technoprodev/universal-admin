@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"go.yaml.in/yaml/v3"
+
 	"github.com/technoprodev/universal-admin/internal/config"
 	"github.com/technoprodev/universal-admin/internal/model"
 	"github.com/technoprodev/universal-admin/internal/store"
@@ -24,7 +26,7 @@ tables:
     permissions: {delete: false}
 views:
   sales:
-    base: orders
+    table: orders
     columns: [id, total, customers.email, outlets.city, customer_id]
 `
 
@@ -37,11 +39,11 @@ func each(t *testing.T, fn func(t *testing.T, s *store.Store)) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			cfg, err := config.Parse([]byte("database: " + e.URL + "\n" + shopConfig))
-			if err != nil {
+			var settings config.Database
+			if err := yaml.Unmarshal([]byte(shopConfig), &settings); err != nil {
 				t.Fatal(err)
 			}
-			m, err := model.Resolve(cfg, schema)
+			m, err := model.Resolve(&settings, schema)
 			if err != nil {
 				t.Fatal(err)
 			}

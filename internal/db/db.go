@@ -76,7 +76,7 @@ func (d *DB) Close() error { return d.SQL.Close() }
 func mysqlDSN(raw string) (string, error) {
 	u, err := url.Parse(raw)
 	if err != nil {
-		return "", fmt.Errorf("database: %w", err)
+		return "", fmt.Errorf("connect: %w", err)
 	}
 	c := mysql.NewConfig()
 	c.User = u.User.Username()
@@ -86,10 +86,8 @@ func mysqlDSN(raw string) (string, error) {
 	if u.Port() == "" {
 		c.Addr = u.Hostname() + ":3306"
 	}
+	// No database name connects to the server only, to list its databases.
 	c.DBName = strings.TrimPrefix(u.Path, "/")
-	if c.DBName == "" {
-		return "", fmt.Errorf("database: the MySQL URL needs a database name, e.g. mysql://user:pass@host:3306/shop")
-	}
 	c.ParseTime = true
 	c.Params = map[string]string{}
 	for k, v := range u.Query() {

@@ -3,6 +3,7 @@ package api_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/technoprodev/universal-admin/internal/api"
 	"github.com/technoprodev/universal-admin/internal/config"
+	"github.com/technoprodev/universal-admin/internal/pagebase"
 	"github.com/technoprodev/universal-admin/internal/testdb"
 	"github.com/technoprodev/universal-admin/internal/workspace"
 )
@@ -63,7 +65,13 @@ func start(t *testing.T, cfg *config.Config) *client {
 		t.Fatal(err)
 	}
 	t.Cleanup(accounts.Close)
-	web := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "app") })
+	web := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if base, ok := pagebase.From(r); ok {
+			io.WriteString(w, "app at "+base)
+			return
+		}
+		io.WriteString(w, "app")
+	})
 	srv := httptest.NewServer(api.New(cfg, accounts, web, nil, slog.New(slog.NewTextHandler(io.Discard, nil))))
 	t.Cleanup(srv.Close)
 	jar, _ := cookiejar.New(nil)
@@ -76,11 +84,25 @@ func serve(t *testing.T, extraConfig string) *client {
 	t.Helper()
 	e := testdb.Engines(t)[0]
 	testdb.Open(t, e)
-	cfg, err := config.Parse([]byte("database: " + e.URL + "\n" + extraConfig))
+	cfg, err := config.Parse([]byte("connect: " + e.URL + "\n" + extraConfig))
 	if err != nil {
 		t.Fatal(err)
 	}
 	return start(t, cfg)
+}
+
+// serveSettings is serve with settings for the shop database, written as
+// its own block (tables, views).
+func serveSettings(t *testing.T, settings string) *client {
+	t.Helper()
+	e := testdb.Engines(t)[0]
+	name := (&config.Config{Connect: e.URL}).DatabaseName()
+	var b strings.Builder
+	b.WriteString("databases:\n  " + name + ":\n")
+	for _, line := range strings.Split(strings.Trim(settings, "\n"), "\n") {
+		b.WriteString("    " + line + "\n")
+	}
+	return serve(t, b.String())
 }
 
 // serveLogins starts the API on a MySQL or Postgres shop with the account
@@ -93,12 +115,36 @@ func serveLogins(t *testing.T, e testdb.Engine, extraConfig string) *client {
 		t.Fatal(err)
 	}
 	u.User = nil
-	cfg, err := config.Parse([]byte("database: '" + u.String() + "'\n" + extraConfig))
+	cfg, err := config.Parse([]byte("connect: '" + u.String() + "'\n" + extraConfig))
 	if err != nil {
 		t.Fatal(err)
 	}
 	return start(t, cfg)
 }
+
+// serveYAML starts the API with a whole config.
+func serveYAML(t *testing.T, text string) *client {
+	t.Helper()
+	cfg, err := config.Parse([]byte(text))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return start(t, cfg)
+}
+
+// serverURL is an engine's URL with no account and no database: people log
+// in, then pick a database.
+func serverURL(t *testing.T, e testdb.Engine) *url.URL {
+	testdb.Open(t, e)
+	u, err := url.Parse(e.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u.User, u.Path = nil, ""
+	return u
+}
+
+const readerLogin = `{"username":"ua_reader","password":"reader-pass"}`
 
 // loginEngines are the engines with accounts that are available.
 func loginEngines(t *testing.T) []testdb.Engine {
@@ -261,7 +307,7 @@ func TestNonJSONWritesRefused(t *testing.T) {
 }
 
 func TestEndpoints(t *testing.T) {
-	c := serve(t, "tables:\n  customers:\n    columns:\n      status: {type: enum, options: [active, banned]}\n    bulk_edit: [status]\nviews:\n  sales: {base: orders, columns: [total, customers.email]}\n")
+	c := serveSettings(t, "tables:\n  customers:\n    columns:\n      status: {type: enum, options: [active, banned]}\n    bulk_edit: [status]\nviews:\n  sales: {table: orders, columns: [total, customers.email]}\n")
 
 	r := c.do("POST", "/api/tables/customers/list", `{"filters": {"status": ["active"]}, "sort": {"column": "id"}}`)
 	if r.Status != 200 || r.Body["total"] != 2.0 {
@@ -486,6 +532,103 @@ func TestQueryKeepsTheAccountsRights(t *testing.T) {
 			}
 			if r := c.do("POST", "/api/query", `{"sql": "DELETE FROM customers WHERE id = 3", "allow_changes": true}`); r.Status != 403 {
 				t.Errorf("a change it may not make: %+v", r)
+			}
+		})
+	}
+}
+
+// With no database in the connect URL, people log in, then pick one; each
+// database lives under its own path.
+func TestPickADatabase(t *testing.T) {
+	for _, e := range loginEngines(t) {
+		t.Run(e.Name, func(t *testing.T) {
+			u := serverURL(t, e)
+			c := serveYAML(t, "connect: '"+u.String()+"'\ndatabases:\n  ua_test:\n    label: Test shop\n")
+			s := c.do("GET", "/api/session", "")
+			if s.Body["picks"] != true || s.Body["database"] != nil || fmt.Sprint(s.Body["asks"]) != "[username password]" {
+				t.Fatalf("session: %+v", s.Body)
+			}
+			if r := c.do("GET", "/api/databases", ""); r.Status != 401 {
+				t.Errorf("the list needs a login: %+v", r)
+			}
+			if r := c.do("POST", "/api/login", `{"username":"ua_reader","password":"nope"}`); r.Status != 401 {
+				t.Errorf("wrong password: %+v", r)
+			}
+			if r := c.do("POST", "/api/login", readerLogin); r.Status != 200 {
+				t.Fatalf("login: %+v", r)
+			}
+			r := c.do("GET", "/api/databases", "")
+			found := false
+			for _, d := range r.Body["databases"].([]any) {
+				if d := d.(map[string]any); d["name"] == "ua_test" && d["label"] == "Test shop" {
+					found = true
+				}
+			}
+			if r.Status != 200 || !found {
+				t.Errorf("databases: %+v", r)
+			}
+			if r := c.do("GET", "/api/schema", ""); r.Status != 400 {
+				t.Errorf("no database picked yet: %+v", r)
+			}
+			if r := c.do("GET", "/ua_test/api/schema", ""); r.Status != 200 || tableNames(r) != "customers,outlets" {
+				t.Errorf("inside ua_test, the account's own tables: %+v", r)
+			}
+			if r := c.do("GET", "/ua_test/api/session", ""); r.Body["database"].(map[string]any)["label"] != "Test shop" {
+				t.Errorf("session inside ua_test: %+v", r.Body)
+			}
+			if r := c.do("GET", "/no_such_db/api/schema", ""); r.Status != 404 {
+				t.Errorf("a database that isn't there: %+v", r)
+			}
+			res, err := c.http.Get(c.base + "/ua_test/t/customers")
+			if err != nil {
+				t.Fatal(err)
+			}
+			b, _ := io.ReadAll(res.Body)
+			res.Body.Close()
+			if string(b) != "app at /ua_test/" {
+				t.Errorf("the page inside a database gets its path as base: %q", b)
+			}
+		})
+	}
+}
+
+func TestOnlyListedDatabases(t *testing.T) {
+	for _, e := range loginEngines(t) {
+		t.Run(e.Name, func(t *testing.T) {
+			u := serverURL(t, e)
+			c := serveYAML(t, "connect: '"+u.String()+"'\nonly_listed: true\ndatabases:\n  ua_test: {}\n")
+			c.do("POST", "/api/login", readerLogin)
+			if r := c.do("GET", "/api/databases", ""); fmt.Sprint(r.Body["databases"]) != "[map[label:ua_test name:ua_test]]" {
+				t.Errorf("only the listed one: %+v", r.Body)
+			}
+			other := map[string]string{"postgres": "postgres", "mysql": "information_schema"}[e.Name]
+			if r := c.do("GET", "/"+other+"/api/schema", ""); r.Status != 404 {
+				t.Errorf("an unlisted database can't be opened by path: %+v", r)
+			}
+		})
+	}
+}
+
+// With no server in the connect URL, people type it; the admin is then for
+// this machine only.
+func TestTypeTheServer(t *testing.T) {
+	for _, e := range loginEngines(t) {
+		t.Run(e.Name, func(t *testing.T) {
+			u := serverURL(t, e)
+			host := u.Host
+			u.Host = ""
+			c := serveYAML(t, "connect: '"+u.String()+"'\n")
+			if s := c.do("GET", "/api/session", ""); fmt.Sprint(s.Body["asks"]) != "[server username password]" {
+				t.Fatalf("session: %+v", s.Body)
+			}
+			if r := c.do("POST", "/api/login", `{"server":"x@evil/y","username":"ua_reader","password":"reader-pass"}`); r.Status != 400 {
+				t.Errorf("not a server address: %+v", r)
+			}
+			if r := c.do("POST", "/api/login", `{"server":"`+host+`","username":"ua_reader","password":"reader-pass"}`); r.Status != 200 {
+				t.Fatalf("login: %+v", r)
+			}
+			if r := c.do("GET", "/ua_test/api/schema", ""); r.Status != 200 || tableNames(r) != "customers,outlets" {
+				t.Errorf("inside ua_test: %+v", r)
 			}
 		})
 	}

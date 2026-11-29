@@ -60,7 +60,7 @@ test('every table, record, link and tab opens a real page', async ({ page }) => 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(v.label)
     await expectRealPage(page, v.name)
     await page.locator('tbody tr').first().locator('td').first().click()
-    await expect(page).toHaveURL(new RegExp(`/t/${v.base}/r/`))
+    await expect(page).toHaveURL(new RegExp(`/t/${v.table}/r/`))
     await expectRealPage(page, `a row of the ${v.name} view`)
   }
 

@@ -52,6 +52,7 @@ var routes = []route{
 	{"POST", regexp.MustCompile(`^/api/login$`), "loginRequest", "loginResult"},
 	{"POST", regexp.MustCompile(`^/api/logout$`), "", "loginResult"},
 	{"GET", regexp.MustCompile(`^/api/schema$`), "", "model"},
+	{"GET", regexp.MustCompile(`^/api/databases$`), "", "databases"},
 	{"GET", regexp.MustCompile(`^/api/setup$`), "", "setup"},
 	{"POST", regexp.MustCompile(`^/api/query$`), "queryRequest", "queryResult"},
 	{"POST", regexp.MustCompile(`^/api/(tables|views)/[^/]+/list$`), "listRequest", "listResult"},
@@ -63,10 +64,16 @@ var routes = []route{
 	{"GET", regexp.MustCompile(`^/api/tables/[^/]+/columns/[^/]+/options$`), "", "optionsResult"},
 }
 
+var databaseAPI = regexp.MustCompile(`^/[^/]+(/api/.*)$`)
+
 // checkContract validates one exchange. Error replies (400 and up) must be
 // an "error" object whatever the route.
 func checkContract(t *testing.T, method, path, reqBody string, status int, respBody []byte) {
 	t.Helper()
+	// A database's own routes live under its path: /shop/api/schema.
+	if m := databaseAPI.FindStringSubmatch(path); m != nil {
+		path = m[1]
+	}
 	var r *route
 	for i := range routes {
 		if routes[i].method == method && routes[i].pattern.MatchString(path) {

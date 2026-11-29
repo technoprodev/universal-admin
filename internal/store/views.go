@@ -22,7 +22,7 @@ type viewPlan struct {
 }
 
 func (s *Store) planView(v *model.View) (*viewPlan, error) {
-	base := s.Model.Table(v.Base)
+	base := s.Model.Table(v.Table)
 	if base == nil {
 		return nil, ErrNotFound
 	}

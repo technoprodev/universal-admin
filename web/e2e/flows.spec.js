@@ -58,7 +58,7 @@ test('the Setup page reads the config and offers it as YAML', async ({ page }) =
   // Status's choices come from e2e/config.yaml, so they carry the mark.
   await expect(page.getByText('options: config')).toBeVisible()
   await page.locator('summary', { hasText: 'Show the YAML' }).click()
-  await expect(page.locator('pre')).toContainText('database: sqlite:./.e2e/shop.db')
+  await expect(page.locator('pre')).toContainText('connect: sqlite:./.e2e/shop.db')
   await expect(page.locator('pre')).not.toContainText('$2a$')
   expect(errors).toEqual([])
 })

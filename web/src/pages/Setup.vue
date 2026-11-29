@@ -128,12 +128,16 @@ async function copyYAML() {
           <div class="text-body-3 font-weight-600 text-muted margin-bottom-8">Who can log in</div>
           <template v-if="setup.login.mode === 'accounts'">
             <div class="text-body-2 font-weight-600 text-primary">Database accounts</div>
-            <div class="text-body-3 text-muted">You're logged in as <code>{{ setup.login.account }}</code>. Everything here follows that account's rights in the database.</div>
+            <div class="text-body-3 text-muted">
+              You're logged in as <code>{{ setup.login.account }}</code>. Everything here follows that account's rights in the database.
+              <template v-if="setup.login.asks.includes('server')">People type the server too, so only this machine can open it.</template>
+              <template v-if="setup.login.picks">After logging in, people pick a database.</template>
+            </div>
           </template>
           <template v-else>
             <div class="text-body-2 font-weight-600 text-primary">No login</div>
             <div class="text-body-3 text-muted">
-              <template v-if="setup.login.mode === 'fixed'">Runs as <code>{{ setup.login.account }}</code> from the config.</template>
+              <template v-if="setup.login.mode === 'fixed'">Runs as <code>{{ setup.login.account }}</code> from the config<template v-if="setup.login.picks">, and people pick a database</template>.</template>
               <template v-else>SQLite has no accounts.</template>
               Only this machine can open it.
             </div>
@@ -249,7 +253,7 @@ async function copyYAML() {
             <span class="grow-1 min-width-0 text-body-2 font-weight-600 text-primary text-ellipsis">{{ v.label }}</span>
             <ConfigMark class="shrink-0" />
           </div>
-          <p class="text-body-3 text-muted">One row per {{ v.base }}, showing {{ v.columns.map((c) => c.label).join(', ') }}</p>
+          <p class="text-body-3 text-muted">One row per {{ v.table }}, showing {{ v.columns.map((c) => c.label).join(', ') }}</p>
         </div>
       </template>
 

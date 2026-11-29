@@ -66,13 +66,12 @@ export const outlets = {
 }
 
 export const model = {
-  app_name: 'Test Shop',
   tables: [customers, outlets],
   views: [
     {
       name: 'sales',
       label: 'Sales',
-      base: 'orders',
+      table: 'orders',
       columns: [{ key: 'outlets.city', label: 'Outlet city', table: 'outlets', column: 'city', path: ['orders.customer_id', 'customers.outlet_id'], type: 'string' }],
     },
   ],

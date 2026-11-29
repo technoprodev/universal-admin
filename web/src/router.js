@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { state, loadSession, loadSchema, needsLogin } from './state.js'
+import { state, loadSession, loadSchema, needsLogin, picking } from './state.js'
 import Login from './pages/Login.vue'
 import Home from './pages/Home.vue'
 import TableList from './pages/TableList.vue'
@@ -33,6 +33,8 @@ router.beforeEach(async (to) => {
   if (!state.session) await loadSession()
   if (needsLogin()) return to.path === '/login' ? true : { path: '/login', query: { next: to.fullPath } }
   if (to.path === '/login') return '/'
+  // At the root, before a database is picked, there is only the picker.
+  if (picking()) return to.path === '/' ? true : '/'
   if (!state.schema) await loadSchema()
   return true
 })

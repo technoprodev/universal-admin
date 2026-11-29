@@ -1,9 +1,10 @@
 <script setup>
 import { computed, ref, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { state } from './state.js'
+import { state, picking } from './state.js'
 import { api } from './api.js'
 import Icon from './components/Icon.vue'
+import DatabasePicker from './pages/DatabasePicker.vue'
 import { theme, nextTheme, themeLabel } from './theme.js'
 
 const route = useRoute()
@@ -12,7 +13,9 @@ const nav = ref(null)
 const toastEl = ref(null)
 const navFilter = ref('')
 
-const appName = computed(() => state.schema?.app_name || state.session?.app_name || 'Universal Admin')
+const appName = computed(() => state.session?.app_name || 'Universal Admin')
+// When people pick among several databases, the sidebar names the one open.
+const database = computed(() => (state.session?.picks ? state.session.database : null))
 
 // A long list of tables gets a quick filter at the top of the sidebar.
 const tables = computed(() => {
@@ -58,6 +61,7 @@ async function logout() {
 
 <template>
   <router-view v-if="route.meta.bare" />
+  <DatabasePicker v-else-if="picking()" />
   <div v-else class="flex bg-base" style="min-height: 100dvh">
     <aside id="nav" ref="nav" popover class="drawer bg-raised border-right border-subtle">
       <div class="flex flex-column" style="height: 100%">
@@ -70,6 +74,11 @@ async function logout() {
             <Icon :name="themeIcon" :size="18" />
             <span class="tip bg-raised text-primary border border-subtle shadow-2 text-body-3 font-weight-500 padding-x-8 padding-y-4 rounded-4 text-nowrap" aria-hidden="true">{{ themeLabel[theme] }}</span>
           </button></span>
+        </div>
+        <div v-if="database" class="flex flex-items-center flex-gap-8 padding-x-16 padding-y-8 border-bottom border-subtle text-body-3">
+          <Icon name="database" :size="14" class="shrink-0 text-muted" />
+          <span class="grow-1 min-width-0 text-primary font-weight-600 text-nowrap text-ellipsis" :title="database.name">{{ database.label }}</span>
+          <a :href="state.session.root" class="a a-color-reset text-primary-1 shrink-0">Switch</a>
         </div>
         <div v-if="(state.schema?.tables.length || 0) > 8" class="padding-x-12 padding-top-12">
           <input v-model="navFilter" class="field field-sm" type="search" placeholder="Find a table" aria-label="Find a table">

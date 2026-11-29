@@ -6,189 +6,594 @@
   "$defs": {
     "scalar": {
       "description": "A column value. Ints are numbers, decimals are strings (no float rounding), dates are \"2006-01-02\", datetimes \"2006-01-02 15:04:05\", booleans are booleans, JSON columns are strings.",
-      "type": ["string", "number", "boolean", "null"]
+      "type": [
+        "string",
+        "number",
+        "boolean",
+        "null"
+      ]
     },
     "setup": {
       "description": "GET /api/setup: the configuration in effect, for reading. Every table and column, hidden ones too; `config` lists the settings that came from the config file (the rest were detected or defaulted). Never holds a password.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["database", "login", "query", "only_listed", "tables", "views", "yaml"],
+      "required": [
+        "database",
+        "login",
+        "query",
+        "only_listed",
+        "tables",
+        "views",
+        "yaml"
+      ],
       "properties": {
         "database": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["driver", "name"],
-          "properties": { "driver": { "enum": ["sqlite", "mysql", "postgres"] }, "name": { "type": "string", "description": "The database name, or the file for SQLite. Never the password." } }
+          "required": [
+            "driver",
+            "name",
+            "label"
+          ],
+          "properties": {
+            "driver": {
+              "enum": [
+                "sqlite",
+                "mysql",
+                "postgres"
+              ]
+            },
+            "name": {
+              "type": "string",
+              "description": "The database name, or the file for SQLite. Never the password."
+            },
+            "label": {
+              "type": "string"
+            }
+          }
         },
         "login": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["mode", "account"],
+          "required": [
+            "mode",
+            "account",
+            "asks",
+            "picks"
+          ],
           "description": "accounts: people log in with their own database accounts. fixed: the admin runs as one account (named), for this machine only. none: SQLite, which has no accounts, for this machine only.",
-          "properties": { "mode": { "enum": ["accounts", "fixed", "none"] }, "account": { "type": "string", "description": "The account in use: the logged-in one, or the fixed one. Empty for SQLite." } }
+          "properties": {
+            "mode": {
+              "enum": [
+                "accounts",
+                "fixed",
+                "none"
+              ]
+            },
+            "account": {
+              "type": "string",
+              "description": "The account in use: the logged-in one, or the fixed one. Empty for SQLite."
+            },
+            "asks": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "server",
+                  "username",
+                  "password"
+                ]
+              }
+            },
+            "picks": {
+              "type": "boolean"
+            }
+          }
         },
-        "query": { "enum": ["read", "write", "off"], "description": "The query page's setting." },
-        "only_listed": { "type": "boolean" },
-        "tables": { "type": "array", "items": { "$ref": "#/$defs/setupTable" } },
-        "views": { "type": "array", "items": { "$ref": "#/$defs/view" } },
-        "yaml": { "type": "string", "description": "The whole configuration in effect as a config file, database password left out." }
+        "query": {
+          "enum": [
+            "read",
+            "write",
+            "off"
+          ],
+          "description": "The query page's setting."
+        },
+        "only_listed": {
+          "type": "boolean"
+        },
+        "tables": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/setupTable"
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/view"
+          }
+        },
+        "yaml": {
+          "type": "string",
+          "description": "The whole configuration in effect as a config file, database password left out."
+        }
       }
     },
     "setupTable": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "label", "hidden", "hidden_by", "primary_key", "permissions", "list_columns", "sort", "bulk_edit", "related", "columns", "config", "guessed"],
+      "required": [
+        "name",
+        "label",
+        "hidden",
+        "hidden_by",
+        "primary_key",
+        "permissions",
+        "list_columns",
+        "sort",
+        "bulk_edit",
+        "related",
+        "columns",
+        "config",
+        "guessed"
+      ],
       "properties": {
-        "name": { "type": "string" },
-        "label": { "type": "string" },
-        "hidden": { "type": "boolean" },
-        "hidden_by": { "enum": ["", "config", "only_listed", "guess"], "description": "Why it is hidden: hidden: true in the config, only_listed without it, or guessed as a framework's bookkeeping table." },
-        "primary_key": { "type": "string" },
-        "permissions": { "$ref": "#/$defs/table/properties/permissions" },
-        "list_columns": { "type": "array", "items": { "type": "string" } },
-        "sort": { "$ref": "#/$defs/table/properties/sort" },
-        "bulk_edit": { "type": "array", "items": { "type": "string" } },
-        "related": { "$ref": "#/$defs/table/properties/related" },
-        "columns": { "type": "array", "items": { "$ref": "#/$defs/setupColumn" } },
-        "config": { "$ref": "#/$defs/fromConfig" },
-        "guessed": { "$ref": "#/$defs/guessed" }
+        "name": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "hidden": {
+          "type": "boolean"
+        },
+        "hidden_by": {
+          "enum": [
+            "",
+            "config",
+            "only_listed",
+            "guess"
+          ],
+          "description": "Why it is hidden: hidden: true in the config, only_listed without it, or guessed as a framework's bookkeeping table."
+        },
+        "primary_key": {
+          "type": "string"
+        },
+        "permissions": {
+          "$ref": "#/$defs/table/properties/permissions"
+        },
+        "list_columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sort": {
+          "$ref": "#/$defs/table/properties/sort"
+        },
+        "bulk_edit": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "related": {
+          "$ref": "#/$defs/table/properties/related"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/setupColumn"
+          }
+        },
+        "config": {
+          "$ref": "#/$defs/fromConfig"
+        },
+        "guessed": {
+          "$ref": "#/$defs/guessed"
+        }
       }
     },
     "setupColumn": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "label", "db_type", "type", "widget", "filter", "required", "readonly", "hidden", "config", "guessed"],
+      "required": [
+        "name",
+        "label",
+        "db_type",
+        "type",
+        "widget",
+        "filter",
+        "required",
+        "readonly",
+        "hidden",
+        "config",
+        "guessed"
+      ],
       "properties": {
-        "name": { "type": "string" },
-        "label": { "type": "string" },
-        "db_type": { "type": "string", "description": "As the database declares it, e.g. varchar(200)." },
-        "type": { "type": "string" },
-        "widget": { "type": "string" },
-        "filter": { "type": "string" },
-        "required": { "type": "boolean" },
-        "readonly": { "type": "boolean" },
-        "hidden": { "type": "boolean" },
-        "auto": { "$ref": "#/$defs/column/properties/auto" },
-        "options": { "type": "array", "items": { "$ref": "#/$defs/option" } },
-        "relation": { "$ref": "#/$defs/column/properties/relation" },
-        "config": { "$ref": "#/$defs/fromConfig" },
-        "guessed": { "$ref": "#/$defs/guessed" }
+        "name": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "db_type": {
+          "type": "string",
+          "description": "As the database declares it, e.g. varchar(200)."
+        },
+        "type": {
+          "type": "string"
+        },
+        "widget": {
+          "type": "string"
+        },
+        "filter": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "readonly": {
+          "type": "boolean"
+        },
+        "hidden": {
+          "type": "boolean"
+        },
+        "auto": {
+          "$ref": "#/$defs/column/properties/auto"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/option"
+          }
+        },
+        "relation": {
+          "$ref": "#/$defs/column/properties/relation"
+        },
+        "config": {
+          "$ref": "#/$defs/fromConfig"
+        },
+        "guessed": {
+          "$ref": "#/$defs/guessed"
+        }
       }
     },
     "guessed": {
       "description": "Names of the settings guessed from names rather than read from the database or the config, e.g. [\"hidden\"] for a password_digest column, [\"relation\"] for a user_id without a foreign key.",
       "type": "array",
-      "items": { "type": "string" },
+      "items": {
+        "type": "string"
+      },
       "uniqueItems": true
     },
     "fromConfig": {
       "description": "Names of the settings the config file set here, e.g. [\"label\", \"relation\"].",
       "type": "array",
-      "items": { "type": "string" },
+      "items": {
+        "type": "string"
+      },
       "uniqueItems": true
     },
     "error": {
       "description": "Any status 400 and above.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["error"],
+      "required": [
+        "error"
+      ],
       "properties": {
-        "error": { "type": "string", "minLength": 1 },
-        "fields": { "type": "object", "description": "Column name to what is wrong with it, for showing beside the input.", "additionalProperties": { "type": "string" } },
-        "needs_confirm": { "type": "boolean", "description": "A query that changes data, where changes are allowed: send it again with allow_changes once the person confirms." }
+        "error": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fields": {
+          "type": "object",
+          "description": "Column name to what is wrong with it, for showing beside the input.",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "needs_confirm": {
+          "type": "boolean",
+          "description": "A query that changes data, where changes are allowed: send it again with allow_changes once the person confirms."
+        }
       }
     },
     "session": {
       "description": "GET /api/session",
       "type": "object",
       "additionalProperties": false,
-      "required": ["login_required", "user", "app_name", "query"],
+      "required": [
+        "login_required",
+        "asks",
+        "user",
+        "app_name",
+        "query",
+        "picks",
+        "database",
+        "root"
+      ],
       "properties": {
-        "login_required": { "type": "boolean" },
-        "user": { "type": ["string", "null"] },
-        "app_name": { "type": "string" },
-        "query": { "enum": ["read", "write", "off"], "description": "The query page: read-only, may change data (after a confirmation), or none." }
+        "login_required": {
+          "type": "boolean"
+        },
+        "user": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "app_name": {
+          "type": "string"
+        },
+        "query": {
+          "enum": [
+            "read",
+            "write",
+            "off"
+          ],
+          "description": "The query page: read-only, may change data (after a confirmation), or none."
+        },
+        "asks": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "server",
+              "username",
+              "password"
+            ]
+          },
+          "description": "What the login page asks for: whatever the config's connect URL leaves out."
+        },
+        "picks": {
+          "type": "boolean",
+          "description": "People pick a database after logging in; each database's pages live under its own path (/shop/...)."
+        },
+        "database": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/databaseChoice"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The database this page is in; null on the picker."
+        },
+        "root": {
+          "type": "string",
+          "description": "The app's own path (base_path, or /), where the picker and the login page live."
+        }
       }
     },
     "queryRequest": {
       "description": "POST /api/query and POST /api/query/csv body: one statement. The database runs it read-only first; one that changes data runs only where the config allows changes, and with allow_changes.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["sql"],
+      "required": [
+        "sql"
+      ],
       "properties": {
-        "sql": { "type": "string", "minLength": 1 },
-        "allow_changes": { "type": "boolean" }
+        "sql": {
+          "type": "string",
+          "minLength": 1
+        },
+        "allow_changes": {
+          "type": "boolean"
+        }
       }
     },
     "queryResult": {
       "description": "POST /api/query. A statement that returns rows gives columns and rows (at most 1,000: truncated says there were more, and /api/query/csv gives them all as CSV). One that changes data gives changed.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["columns", "rows", "truncated", "changed", "took_ms"],
+      "required": [
+        "columns",
+        "rows",
+        "truncated",
+        "changed",
+        "took_ms"
+      ],
       "properties": {
-        "columns": { "type": "array", "items": { "type": "string" } },
-        "rows": { "type": "array", "items": { "type": "array", "items": { "$ref": "#/$defs/scalar" } } },
-        "truncated": { "type": "boolean" },
-        "changed": { "type": ["integer", "null"], "description": "Rows changed, for a statement that changes data; null for one that reads." },
-        "took_ms": { "type": "integer", "minimum": 0 }
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/scalar"
+            }
+          }
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "changed": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Rows changed, for a statement that changes data; null for one that reads."
+        },
+        "took_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "loginRequest": {
       "description": "POST /api/login body",
       "type": "object",
       "additionalProperties": false,
-      "required": ["username", "password"],
-      "properties": { "username": { "type": "string" }, "password": { "type": "string" } }
+      "required": [
+        "password"
+      ],
+      "properties": {
+        "server": {
+          "type": "string",
+          "description": "Only when the login page asks for it."
+        },
+        "username": {
+          "type": "string"
+        },
+        "password": {
+          "type": "string"
+        }
+      }
     },
     "loginResult": {
       "description": "POST /api/login and POST /api/logout",
       "type": "object",
       "additionalProperties": false,
-      "required": ["user"],
-      "properties": { "user": { "type": ["string", "null"] } }
+      "required": [
+        "user"
+      ],
+      "properties": {
+        "user": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
     },
     "model": {
       "description": "GET /api/schema: everything the app renders, resolved from the config and the database.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["app_name", "tables", "views"],
+      "required": [
+        "tables",
+        "views"
+      ],
       "properties": {
-        "app_name": { "type": "string" },
-        "tables": { "type": "array", "items": { "$ref": "#/$defs/table" } },
-        "views": { "type": "array", "items": { "$ref": "#/$defs/view" } }
+        "tables": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/table"
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/view"
+          }
+        }
       }
     },
     "table": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "label", "primary_key", "display", "columns", "list_columns", "sort", "permissions", "bulk_edit", "related"],
+      "required": [
+        "name",
+        "label",
+        "primary_key",
+        "display",
+        "columns",
+        "list_columns",
+        "sort",
+        "permissions",
+        "bulk_edit",
+        "related"
+      ],
       "properties": {
-        "name": { "type": "string" },
-        "label": { "type": "string" },
-        "primary_key": { "type": "string", "description": "Empty when the table has no single-column key: its rows can't be opened, changed or deleted." },
-        "display": { "type": "string", "description": "The column that names a row." },
-        "columns": { "type": "array", "items": { "$ref": "#/$defs/column" } },
-        "list_columns": { "type": "array", "items": { "type": "string" } },
+        "name": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "primary_key": {
+          "type": "string",
+          "description": "Empty when the table has no single-column key: its rows can't be opened, changed or deleted."
+        },
+        "display": {
+          "type": "string",
+          "description": "The column that names a row."
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/column"
+          }
+        },
+        "list_columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "sort": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["column", "desc"],
-          "properties": { "column": { "type": "string" }, "desc": { "type": "boolean" } }
+          "required": [
+            "column",
+            "desc"
+          ],
+          "properties": {
+            "column": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "boolean"
+            }
+          }
         },
         "permissions": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["create", "read", "update", "delete"],
-          "properties": { "create": { "type": "boolean" }, "read": { "type": "boolean" }, "update": { "type": "boolean" }, "delete": { "type": "boolean" } }
+          "required": [
+            "create",
+            "read",
+            "update",
+            "delete"
+          ],
+          "properties": {
+            "create": {
+              "type": "boolean"
+            },
+            "read": {
+              "type": "boolean"
+            },
+            "update": {
+              "type": "boolean"
+            },
+            "delete": {
+              "type": "boolean"
+            }
+          }
         },
-        "bulk_edit": { "type": "array", "items": { "type": "string" } },
+        "bulk_edit": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "related": {
           "type": "array",
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["table", "via", "label"],
-            "properties": { "table": { "type": "string" }, "via": { "type": "string" }, "label": { "type": "string" } }
+            "required": [
+              "table",
+              "via",
+              "label"
+            ],
+            "properties": {
+              "table": {
+                "type": "string"
+              },
+              "via": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            }
           }
         }
       }
@@ -196,53 +601,187 @@
     "column": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "label", "type", "widget", "filter", "required", "readonly", "nullable"],
+      "required": [
+        "name",
+        "label",
+        "type",
+        "widget",
+        "filter",
+        "required",
+        "readonly",
+        "nullable"
+      ],
       "properties": {
-        "name": { "type": "string" },
-        "label": { "type": "string" },
-        "type": { "enum": ["string", "text", "int", "decimal", "bool", "date", "datetime", "time", "enum", "json", "binary", "relation"] },
-        "widget": { "enum": ["text", "textarea", "number", "toggle", "date", "datetime", "time", "select", "relation", "json", "none"] },
-        "filter": { "enum": ["contains", "range", "in", "equals", "none"] },
-        "required": { "type": "boolean" },
-        "readonly": { "type": "boolean" },
-        "nullable": { "type": "boolean" },
-        "options": { "type": "array", "items": { "$ref": "#/$defs/option" } },
-        "auto": { "enum": ["created", "updated"], "description": "A timestamp the server fills on save (created_at, updated_at): readonly in forms." },
+        "name": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "string",
+            "text",
+            "int",
+            "decimal",
+            "bool",
+            "date",
+            "datetime",
+            "time",
+            "enum",
+            "json",
+            "binary",
+            "relation"
+          ]
+        },
+        "widget": {
+          "enum": [
+            "text",
+            "textarea",
+            "number",
+            "toggle",
+            "date",
+            "datetime",
+            "time",
+            "select",
+            "relation",
+            "json",
+            "none"
+          ]
+        },
+        "filter": {
+          "enum": [
+            "contains",
+            "range",
+            "in",
+            "equals",
+            "none"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "readonly": {
+          "type": "boolean"
+        },
+        "nullable": {
+          "type": "boolean"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/option"
+          }
+        },
+        "auto": {
+          "enum": [
+            "created",
+            "updated"
+          ],
+          "description": "A timestamp the server fills on save (created_at, updated_at): readonly in forms."
+        },
         "relation": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["table", "key", "display"],
-          "properties": { "table": { "type": "string", "minLength": 1 }, "key": { "type": "string", "minLength": 1 }, "display": { "type": "string", "minLength": 1 } }
+          "required": [
+            "table",
+            "key",
+            "display"
+          ],
+          "properties": {
+            "table": {
+              "type": "string",
+              "minLength": 1
+            },
+            "key": {
+              "type": "string",
+              "minLength": 1
+            },
+            "display": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
         }
       }
     },
     "option": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["value", "label"],
-      "properties": { "value": { "type": ["string", "number", "boolean"] }, "label": { "type": "string" } }
+      "required": [
+        "value",
+        "label"
+      ],
+      "properties": {
+        "value": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ]
+        },
+        "label": {
+          "type": "string"
+        }
+      }
     },
     "view": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "label", "base", "columns"],
+      "required": [
+        "name",
+        "label",
+        "table",
+        "columns"
+      ],
       "properties": {
-        "name": { "type": "string" },
-        "label": { "type": "string" },
-        "base": { "type": "string" },
+        "name": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "table": {
+          "type": "string",
+          "description": "The table the rows come from: one row per row of it."
+        },
         "columns": {
           "type": "array",
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["key", "label", "table", "column", "path", "type"],
+            "required": [
+              "key",
+              "label",
+              "table",
+              "column",
+              "path",
+              "type"
+            ],
             "properties": {
-              "key": { "type": "string", "description": "As written in the config: total, or outlets.city. Rows of the view use it as the value's key." },
-              "label": { "type": "string" },
-              "table": { "type": "string" },
-              "column": { "type": "string" },
-              "path": { "type": "array", "items": { "type": "string" }, "description": "Relation columns walked from the base, as table.column." },
-              "type": { "type": "string" }
+              "key": {
+                "type": "string",
+                "description": "As written in the config: total, or outlets.city. Rows of the view use it as the value's key."
+              },
+              "label": {
+                "type": "string"
+              },
+              "table": {
+                "type": "string"
+              },
+              "column": {
+                "type": "string"
+              },
+              "path": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Relation columns walked from the base, as table.column."
+              },
+              "type": {
+                "type": "string"
+              }
             }
           }
         }
@@ -253,31 +792,83 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "page": { "type": "integer", "minimum": 1 },
-        "per_page": { "type": "integer", "minimum": 1, "maximum": 500 },
-        "sort": {
-          "type": ["object", "null"],
-          "additionalProperties": false,
-          "required": ["column"],
-          "properties": { "column": { "type": "string" }, "desc": { "type": "boolean" } }
+        "page": {
+          "type": "integer",
+          "minimum": 1
         },
-        "search": { "type": "string" },
+        "per_page": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "sort": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "column"
+          ],
+          "properties": {
+            "column": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "boolean"
+            }
+          }
+        },
+        "search": {
+          "type": "string"
+        },
         "filters": {
           "type": "object",
           "description": "Column name to a filter value, by the column's filter: contains \"text\", range {min, max}, equals value, in [values, null for none].",
           "additionalProperties": {
             "oneOf": [
-              { "$ref": "#/$defs/scalar" },
-              { "type": "array", "items": { "$ref": "#/$defs/scalar" } },
-              { "type": "object", "additionalProperties": false, "properties": { "min": { "$ref": "#/$defs/scalar" }, "max": { "$ref": "#/$defs/scalar" } } }
+              {
+                "$ref": "#/$defs/scalar"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/scalar"
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "min": {
+                    "$ref": "#/$defs/scalar"
+                  },
+                  "max": {
+                    "$ref": "#/$defs/scalar"
+                  }
+                }
+              }
             ]
           }
         },
         "parent": {
-          "type": ["object", "null"],
+          "type": [
+            "object",
+            "null"
+          ],
           "additionalProperties": false,
-          "required": ["column", "value"],
-          "properties": { "column": { "type": "string" }, "value": { "$ref": "#/$defs/scalar" } }
+          "required": [
+            "column",
+            "value"
+          ],
+          "properties": {
+            "column": {
+              "type": "string"
+            },
+            "value": {
+              "$ref": "#/$defs/scalar"
+            }
+          }
         }
       }
     },
@@ -285,60 +876,173 @@
       "description": "GET, POST and PATCH of a row, and each row of a list.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["values"],
+      "required": [
+        "values"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/scalar", "description": "The primary key's value; left out for tables without one." },
-        "values": { "type": "object", "additionalProperties": { "$ref": "#/$defs/scalar" } },
-        "labels": { "type": "object", "description": "Relation column to the linked row's name.", "additionalProperties": { "type": "string" } }
+        "id": {
+          "$ref": "#/$defs/scalar",
+          "description": "The primary key's value; left out for tables without one."
+        },
+        "values": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/scalar"
+          }
+        },
+        "labels": {
+          "type": "object",
+          "description": "Relation column to the linked row's name.",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
       }
     },
     "listResult": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["rows", "total", "page", "per_page"],
+      "required": [
+        "rows",
+        "total",
+        "page",
+        "per_page"
+      ],
       "properties": {
-        "rows": { "type": "array", "items": { "$ref": "#/$defs/row" } },
-        "total": { "type": "integer", "minimum": 0 },
-        "page": { "type": "integer", "minimum": 1 },
-        "per_page": { "type": "integer", "minimum": 1 }
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/row"
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "per_page": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
     "rowData": {
       "description": "POST /api/tables/{table}/rows and PATCH .../rows/{id} body: column name to new value.",
       "type": "object",
-      "additionalProperties": { "type": ["string", "number", "boolean", "null", "object", "array"] }
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean",
+          "null",
+          "object",
+          "array"
+        ]
+      }
     },
     "deleteResult": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["deleted"],
-      "properties": { "deleted": { "const": 1 } }
+      "required": [
+        "deleted"
+      ],
+      "properties": {
+        "deleted": {
+          "const": 1
+        }
+      }
     },
     "bulkRequest": {
       "description": "POST /api/tables/{table}/bulk body: set values on the rows, or delete them.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["ids"],
+      "required": [
+        "ids"
+      ],
       "properties": {
-        "ids": { "type": "array", "minItems": 1, "maxItems": 1000, "items": { "$ref": "#/$defs/scalar" } },
-        "set": { "$ref": "#/$defs/rowData" },
-        "delete": { "type": "boolean" }
+        "ids": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/scalar"
+          }
+        },
+        "set": {
+          "$ref": "#/$defs/rowData"
+        },
+        "delete": {
+          "type": "boolean"
+        }
       }
     },
     "bulkResult": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["affected"],
-      "properties": { "affected": { "type": "integer", "minimum": 0 } }
+      "required": [
+        "affected"
+      ],
+      "properties": {
+        "affected": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
     },
     "optionsResult": {
       "description": "GET /api/tables/{table}/columns/{column}/options",
       "type": "object",
       "additionalProperties": false,
-      "required": ["options", "more"],
+      "required": [
+        "options",
+        "more"
+      ],
       "properties": {
-        "options": { "type": "array", "items": { "$ref": "#/$defs/option" } },
-        "more": { "type": "boolean", "description": "There are more matches than returned: search to narrow down." }
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/option"
+          }
+        },
+        "more": {
+          "type": "boolean",
+          "description": "There are more matches than returned: search to narrow down."
+        }
+      }
+    },
+    "databaseChoice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "label"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      }
+    },
+    "databases": {
+      "description": "GET /api/databases: the databases the logged-in account may pick.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "databases"
+      ],
+      "properties": {
+        "databases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/databaseChoice"
+          }
+        }
       }
     }
   }

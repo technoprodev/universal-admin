@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
-	"path/filepath"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -28,13 +27,17 @@ type Setup struct {
 }
 
 type SetupLogin struct {
-	Mode    string `json:"mode"` // accounts, fixed or none
-	Account string `json:"account"`
+	Mode    string   `json:"mode"` // accounts, fixed or none
+	Account string   `json:"account"`
+	Asks    []string `json:"asks"` // what the login page asks for
+	// Picks says people pick a database after logging in.
+	Picks bool `json:"picks"`
 }
 
 type SetupDatabase struct {
 	Driver string `json:"driver"`
 	Name   string `json:"name"`
+	Label  string `json:"label"`
 }
 
 type SetupTable struct {
@@ -70,29 +73,29 @@ type SetupColumn struct {
 	Guessed  []string         `json:"guessed"`
 }
 
-// Explain builds the Setup for a resolved model, as seen by account (the
-// logged-in database account, or "" when nobody logs in).
-func Explain(cfg *config.Config, s *dbschema.Schema, m *Model, account string) *Setup {
-	driver, rest, _ := config.SplitDatabaseURL(cfg.Database)
+// Explain builds the Setup of one database for a resolved model, as seen
+// by account (the logged-in database account, or "" when nobody logs in).
+func Explain(cfg *config.Config, database string, s *dbschema.Schema, m *Model, account string) *Setup {
+	dc := cfg.DatabaseSettings(database)
 	out := &Setup{
-		Database:   SetupDatabase{Driver: driver, Name: databaseName(driver, rest)},
+		Database:   SetupDatabase{Driver: cfg.Driver(), Name: database, Label: cfg.DatabaseLabel(database)},
 		Login:      loginFacts(cfg, account),
 		Query:      cfg.QueryMode(),
-		OnlyListed: cfg.OnlyListed,
+		OnlyListed: dc.OnlyListed,
 		Tables:     []SetupTable{},
 		Views:      m.Views,
 	}
 	// What the admin would be with no config: a setting is "from the config"
 	// only when it changes that, so a file written by init (which spells out
 	// every label and guess) doesn't mark everything.
-	base, _ := Resolve(&config.Config{Database: cfg.Database}, s)
+	base, _ := Resolve(nil, s)
 	if base == nil {
 		base = &Model{HiddenTables: map[string]string{}}
 	}
 	for _, name := range allTables(s, m) {
-		out.Tables = append(out.Tables, explainTable(cfg, s.Table(name), m.Table(name), m.HiddenTables[name], base))
+		out.Tables = append(out.Tables, explainTable(dc, s.Table(name), m.Table(name), m.HiddenTables[name], base))
 	}
-	if raw, err := ConfigYAML(cfg, s, m, redactedDatabase(cfg.Database)); err == nil {
+	if raw, err := ConfigYAML(cfg, RedactedConnect(cfg.Connect), []Part{{Name: database, Schema: s, Model: m}}); err == nil {
 		out.YAML = string(raw)
 	}
 	return out
@@ -170,7 +173,7 @@ func columnProvenance(cc *config.Column, c, bc *Column, hidden, baseHidden bool,
 	return
 }
 
-func explainTable(cfg *config.Config, dt *dbschema.Table, t *Table, hiddenBy string, base *Model) SetupTable {
+func explainTable(cfg *config.Database, dt *dbschema.Table, t *Table, hiddenBy string, base *Model) SetupTable {
 	tc, _ := cfg.Tables.Get(dt.Name)
 	if tc == nil {
 		tc = &config.Table{}
@@ -243,33 +246,28 @@ func explainTable(cfg *config.Config, dt *dbschema.Table, t *Table, hiddenBy str
 	return st
 }
 
+// Part is one database to write into a config file.
+type Part struct {
+	Name   string
+	Schema *dbschema.Schema
+	Model  *Model
+}
+
 // ConfigYAML writes the configuration in effect as a config file people
 // can edit: one line per column with its label and anything set or guessed,
 // and what was found in the database as a comment beside it. Loaded back,
-// it gives exactly the same admin. database goes in as given.
-func ConfigYAML(cfg *config.Config, s *dbschema.Schema, m *Model, database string) ([]byte, error) {
+// it gives exactly the same admin. connect goes in as given.
+func ConfigYAML(cfg *config.Config, connect string, parts []Part) ([]byte, error) {
 	root := &yaml.Node{Kind: yaml.MappingNode}
-	add := func(parent *yaml.Node, key string, value *yaml.Node) {
-		parent.Content = append(parent.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: key}, value)
+	if cfg.Label != "" {
+		add(root, "label", scalar(cfg.Label))
 	}
-	scalar := func(v string) *yaml.Node { return &yaml.Node{Kind: yaml.ScalarNode, Value: v} }
-	encode := func(v any, flow bool) *yaml.Node {
-		n := &yaml.Node{}
-		if err := n.Encode(v); err != nil {
-			return scalar(fmt.Sprint(v))
-		}
-		if flow {
-			n.Style = yaml.FlowStyle
-		}
-		return n
-	}
-
-	if cfg.AppName != "" {
-		add(root, "app_name", scalar(cfg.AppName))
-	}
-	add(root, "database", scalar(database))
+	add(root, "connect", scalar(connect))
 	if cfg.Listen != "" {
 		add(root, "listen", scalar(cfg.Listen))
+	}
+	if cfg.BasePath != "" {
+		add(root, "base_path", scalar(cfg.BasePath))
 	}
 	if cfg.AllowSuperuser {
 		add(root, "allow_superuser", encode(true, false))
@@ -279,6 +277,49 @@ func ConfigYAML(cfg *config.Config, s *dbschema.Schema, m *Model, database strin
 	}
 	if cfg.QueryTimeout != "" {
 		add(root, "query_timeout", scalar(cfg.QueryTimeout))
+	}
+	if cfg.OnlyListed {
+		add(root, "only_listed", encode(true, false))
+	}
+	dbs := &yaml.Node{Kind: yaml.MappingNode}
+	for _, p := range parts {
+		add(dbs, p.Name, databaseYAML(cfg.DatabaseSettings(p.Name), p.Schema, p.Model))
+	}
+	add(root, "databases", dbs)
+
+	var buf bytes.Buffer
+	enc := yaml.NewEncoder(&buf)
+	enc.SetIndent(2)
+	if err := enc.Encode(root); err != nil {
+		return nil, err
+	}
+	enc.Close()
+	return buf.Bytes(), nil
+}
+
+func add(parent *yaml.Node, key string, value *yaml.Node) {
+	parent.Content = append(parent.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: key}, value)
+}
+
+func scalar(v string) *yaml.Node { return &yaml.Node{Kind: yaml.ScalarNode, Value: v} }
+
+func encode(v any, flow bool) *yaml.Node {
+	n := &yaml.Node{}
+	if err := n.Encode(v); err != nil {
+		return scalar(fmt.Sprint(v))
+	}
+	if flow {
+		n.Style = yaml.FlowStyle
+	}
+	return n
+}
+
+// databaseYAML is one database's block: its tables, a line per column, and
+// its views.
+func databaseYAML(cfg *config.Database, s *dbschema.Schema, m *Model) *yaml.Node {
+	root := &yaml.Node{Kind: yaml.MappingNode}
+	if cfg.Label != "" {
+		add(root, "label", scalar(cfg.Label))
 	}
 	if cfg.OnlyListed {
 		add(root, "only_listed", encode(true, false))
@@ -397,15 +438,7 @@ func ConfigYAML(cfg *config.Config, s *dbschema.Schema, m *Model, database strin
 	if cfg.Views.Len() > 0 {
 		add(root, "views", encode(cfg.Views, false))
 	}
-
-	var buf bytes.Buffer
-	enc := yaml.NewEncoder(&buf)
-	enc.SetIndent(2)
-	if err := enc.Encode(root); err != nil {
-		return nil, err
-	}
-	enc.Close()
-	return buf.Bytes(), nil
+	return root
 }
 
 // columnFacts is the comment beside a column: what the database says about
@@ -453,32 +486,25 @@ func contains(list []string, s string) bool {
 }
 
 func loginFacts(cfg *config.Config, account string) SetupLogin {
-	switch driver, _, _ := config.SplitDatabaseURL(cfg.Database); {
-	case driver == "sqlite":
-		return SetupLogin{Mode: "none"}
+	asks := cfg.Asks()
+	if asks == nil {
+		asks = []string{}
+	}
+	out := SetupLogin{Asks: asks, Picks: cfg.PicksDatabase()}
+	switch {
+	case cfg.Driver() == "sqlite":
+		out.Mode = "none"
 	case cfg.LoginRequired():
-		return SetupLogin{Mode: "accounts", Account: account}
+		out.Mode, out.Account = "accounts", account
 	default:
-		u, _ := url.Parse(cfg.Database)
-		return SetupLogin{Mode: "fixed", Account: u.User.Username()}
+		out.Mode, out.Account = "fixed", cfg.FixedUsername()
 	}
+	return out
 }
 
-// databaseName is what to call the database on screen: its name, or the
-// file for SQLite.
-func databaseName(driver, rest string) string {
-	if driver == "sqlite" {
-		return filepath.Base(strings.TrimPrefix(rest, "//"))
-	}
-	if u, err := url.Parse(driver + ":" + rest); err == nil {
-		return strings.TrimPrefix(u.Path, "/")
-	}
-	return ""
-}
-
-// redactedDatabase keeps a database URL's shape but swaps its password for
+// RedactedConnect keeps a connect URL's shape but swaps its password for
 // an environment variable, so copied YAML never carries a secret.
-func redactedDatabase(raw string) string {
+func RedactedConnect(raw string) string {
 	u, err := url.Parse(raw)
 	if err != nil || u.User == nil {
 		return raw

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"io"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -50,14 +51,14 @@ func TestSessionSecretFromEnv(t *testing.T) {
 func TestLoadConfig(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.yaml")
-	os.WriteFile(path, []byte("database: sqlite:./a.db\napp_name: Shop\n"), 0o644)
+	os.WriteFile(path, []byte("connect: sqlite:./a.db\nlabel: Shop\n"), 0o644)
 
 	cfg, cfgDir, err := loadConfig(path, "", "")
-	if err != nil || cfg.AppName != "Shop" || cfgDir != dir {
+	if err != nil || cfg.Label != "Shop" || cfgDir != dir {
 		t.Fatalf("file: %+v %q %v", cfg, cfgDir, err)
 	}
 	cfg, _, err = loadConfig(path, "postgres://u:p@h/d", "127.0.0.1:9000")
-	if err != nil || cfg.Database != "postgres://u:p@h/d" || cfg.AppName != "Shop" || cfg.Listen != "127.0.0.1:9000" {
+	if err != nil || cfg.Connect != "postgres://u:p@h/d" || cfg.Label != "Shop" || cfg.Listen != "127.0.0.1:9000" {
 		t.Fatalf("flags over the file: %+v %v", cfg, err)
 	}
 
@@ -66,7 +67,7 @@ func TestLoadConfig(t *testing.T) {
 		t.Errorf("no file, no flag: %v", err)
 	}
 	cfg, cfgDir, err = loadConfig("", "sqlite:./b.db", "")
-	if err != nil || cfg.Database != "sqlite:./b.db" || cfgDir != "" {
+	if err != nil || cfg.Connect != "sqlite:./b.db" || cfgDir != "" {
 		t.Errorf("zero config: %+v %q %v", cfg, cfgDir, err)
 	}
 	if _, _, err := loadConfig("missing.yaml", "", ""); err == nil {
@@ -109,5 +110,30 @@ func TestInitWritesAConfigThatLoads(t *testing.T) {
 	var screen strings.Builder
 	if err := run([]string{"init", "--db", dbURL, "--out", "-"}, nil, &screen, io.Discard); err != nil || !strings.Contains(screen.String(), "tables:") {
 		t.Errorf("--out - writes to the screen: %v", err)
+	}
+}
+
+// With no database in --db, init writes a block per database (or those
+// --only names).
+func TestInitForSeveralDatabases(t *testing.T) {
+	for _, e := range testdb.Engines(t) {
+		if e.Name == "sqlite" {
+			continue
+		}
+		t.Run(e.Name, func(t *testing.T) {
+			testdb.Open(t, e)
+			u, _ := url.Parse(e.URL)
+			u.Path = ""
+			var screen strings.Builder
+			if err := run([]string{"init", "--db", u.String(), "--only", "ua_test", "--out", "-"}, nil, &screen, io.Discard); err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(screen.String(), "databases:\n  ua_test:\n    tables:\n") {
+				t.Errorf("one block for ua_test:\n%s", screen.String())
+			}
+			if err := run([]string{"init", "--db", u.String(), "--only", "nope", "--out", "-"}, nil, io.Discard, io.Discard); err == nil || !strings.Contains(err.Error(), "nope") {
+				t.Errorf("an unknown database: %v", err)
+			}
+		})
 	}
 }

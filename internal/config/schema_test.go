@@ -48,41 +48,46 @@ func asJSON(t *testing.T, src string) any {
 }
 
 const fullExample = `
-app_name: Shop
-database: postgres://localhost:5432/shop
+label: Shop
+connect: postgres://localhost:5432
 listen: ":8080"
 allow_superuser: false
 query: write
 query_timeout: 45s
-only_listed: false
-tables:
-  customers:
-    label: Customers
-    list_columns: [email, outlet_id, status]
-    sort: created_at desc
-    permissions: {delete: false}
-    bulk_edit: [status]
-    related: [{table: orders, via: customer_id, label: Purchases}]
-    columns:
-      notes: {hidden: true}
-      status:
-        type: enum
-        widget: select
-        filter: in
-        options: [active, {value: banned, label: Banned}]
-      outlet_id: {relation: {table: outlets, key: id, display: city}, readonly: false, required: true, label: Outlet}
-  audit_log: {hidden: true}
-views:
-  sales_by_city:
-    label: Sales by city
-    base: orders
-    columns: [id, total, outlets.city]
+only_listed: true
+databases:
+  shop:
+    label: Main shop
+    only_listed: false
+    tables:
+      customers:
+        label: Customers
+        list_columns: [email, outlet_id, status]
+        sort: created_at desc
+        permissions: {delete: false}
+        bulk_edit: [status]
+        related: [{table: orders, via: customer_id, label: Purchases}]
+        columns:
+          notes: {hidden: true}
+          status:
+            type: enum
+            widget: select
+            filter: in
+            options: [active, {value: banned, label: Banned}]
+          outlet_id: {relation: {table: outlets, key: id, display: city}, readonly: false, required: true, label: Outlet}
+      audit_log: {hidden: true}
+    views:
+      sales_by_city:
+        label: Sales by city
+        table: orders
+        columns: [id, total, outlets.city]
+  crm: {}
 `
 
 func TestSchemaAcceptsValidConfigs(t *testing.T) {
 	s := compiledSchema(t)
 	for name, src := range map[string]string{
-		"minimal": "database: sqlite:./app.db\n",
+		"minimal": "connect: sqlite:./app.db\n",
 		"full":    fullExample,
 	} {
 		if err := s.Validate(asJSON(t, src)); err != nil {
@@ -97,14 +102,16 @@ func TestSchemaAcceptsValidConfigs(t *testing.T) {
 func TestSchemaRejectsBadConfigs(t *testing.T) {
 	s := compiledSchema(t)
 	for name, src := range map[string]string{
-		"no database":   "app_name: X\n",
-		"typo":          "database: sqlite:a.db\ntabels: {}\n",
-		"bad driver":    "database: oracle://h/d\n",
-		"bad query":     "database: sqlite:a.db\nquery: everything\n",
-		"bad widget":    "database: sqlite:a.db\ntables: {t: {columns: {c: {widget: slider}}}}\n",
-		"bad sort":      "database: sqlite:a.db\ntables: {t: {sort: a b c}}\n",
-		"view no base":  "database: sqlite:a.db\nviews: {v: {columns: [a]}}\n",
-		"relation bare": "database: sqlite:a.db\ntables: {t: {columns: {c: {relation: {key: id}}}}}\n",
+		"no connect":    "label: X\n",
+		"old database":  "database: sqlite:a.db\n",
+		"typo":          "connect: sqlite:a.db\ndatabses: {}\n",
+		"bad driver":    "connect: oracle://h/d\n",
+		"bad query":     "connect: sqlite:a.db\nquery: everything\n",
+		"bad widget":    "connect: sqlite:a.db\ndatabases: {a: {tables: {t: {columns: {c: {widget: slider}}}}}}\n",
+		"bad sort":      "connect: sqlite:a.db\ndatabases: {a: {tables: {t: {sort: a b c}}}}\n",
+		"view no table": "connect: sqlite:a.db\ndatabases: {a: {views: {v: {columns: [a]}}}}\n",
+		"tables on top": "connect: sqlite:a.db\ntables: {}\n",
+		"relation bare": "connect: sqlite:a.db\ndatabases: {a: {tables: {t: {columns: {c: {relation: {key: id}}}}}}}\n",
 	} {
 		if err := s.Validate(asJSON(t, src)); err == nil {
 			t.Errorf("%s: schema accepted it", name)

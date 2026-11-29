@@ -45,7 +45,8 @@ const e = encodeURIComponent
 
 export const api = {
   session: () => call('GET', 'session'),
-  login: (username, password) => call('POST', 'login', { username, password }),
+  login: (body) => call('POST', 'login', body),
+  databases: () => call('GET', 'databases'),
   logout: () => call('POST', 'logout'),
   schema: () => call('GET', 'schema'),
   setup: () => call('GET', 'setup'),

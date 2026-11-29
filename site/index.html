@@ -122,7 +122,7 @@
       </div>
       <div class="width-1-3 width-50-md width-100-sm margin-bottom-24">
         <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-4">Log in with database accounts</h3>
-        <p class="text-body-2 text-secondary">As in Adminer: the database checks the password, and each account's rights decide what that person sees and may change. Superusers are refused. Plus a SQL scratchpad that stays read-only unless you allow changes.</p>
+        <p class="text-body-2 text-secondary">As in Adminer: the database checks the password, and each account's rights decide what that person sees and may change. Leave the database out of the URL and people pick one. Superusers are refused. Plus a SQL scratchpad that stays read-only unless you allow changes.</p>
       </div>
     </div>
     <div class="flex flex-wrap flex-gutter-16">
@@ -183,16 +183,19 @@
 <pre class="bg-inverse text-inverse rounded-8 padding-20"><code>$ universal-admin init --db postgres://user:pass@localhost/shop
 Wrote config.yaml: 12 tables, 15 links between them.
 
-tables:
-  users:
-    label: Users
-    list_columns: [id, email, created_at, first_name, last_name, phone_number]
-    columns:
-      email: {label: Email} # string, required
-      password_digest: {hidden: true} # looks like a secret, hidden by guess
-      company_id: {label: Company} # int, link to companies, shows name
-      status: {label: Status, type: enum, options: [active, banned]}
-      created_at: {label: Created at} # datetime, filled in on create</code></pre>
+connect: postgres://user:pass@localhost/shop
+databases:
+  shop:
+    tables:
+      users:
+        label: Users
+        list_columns: [id, email, created_at, first_name, last_name, phone_number]
+        columns:
+          email: {label: Email} # string, required
+          password_digest: {hidden: true} # looks like a secret, hidden by guess
+          company_id: {label: Company} # int, link to companies, shows name
+          status: {label: Status, type: enum, options: [active, banned]}
+          created_at: {label: Created at} # datetime, filled in on create</code></pre>
       </div>
     </div>
   </section>

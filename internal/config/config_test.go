@@ -8,95 +8,172 @@ import (
 )
 
 func TestMinimalConfig(t *testing.T) {
-	c, err := Parse([]byte("database: sqlite:./app.db\n"))
+	c, err := Parse([]byte("connect: sqlite:./app.db\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if c.ListenAddr() != "127.0.0.1:8080" {
-		t.Errorf("without users it should only listen locally, got %s", c.ListenAddr())
+		t.Errorf("without logins it should only listen locally, got %s", c.ListenAddr())
+	}
+	if c.AppLabel() != "Universal Admin" || c.DatabaseName() != "app" || c.DatabaseLabel("app") != "app" {
+		t.Errorf("defaults: %q %q", c.AppLabel(), c.DatabaseName())
 	}
 }
 
-func TestDatabaseRequired(t *testing.T) {
-	_, err := Parse([]byte("app_name: X\n"))
-	if err == nil || !strings.Contains(err.Error(), "database is required") {
+func TestConnectRequired(t *testing.T) {
+	_, err := Parse([]byte("label: X\n"))
+	if err == nil || !strings.Contains(err.Error(), "connect is required") {
 		t.Fatalf("got %v", err)
 	}
 }
 
 func TestUnknownFieldRejected(t *testing.T) {
-	_, err := Parse([]byte("database: sqlite:a.db\ntabels: {}\n"))
+	_, err := Parse([]byte("connect: sqlite:a.db\ndatabases: {a: {tabels: {}}}\n"))
 	if err == nil || !strings.Contains(err.Error(), "tabels") {
 		t.Fatalf("a typo in a key should be reported, got %v", err)
+	}
+	_, err = Parse([]byte("connect: sqlite:a.db\ndatabases:\n  a:\n    tables:\n      t:\n        columns:\n          c: {lable: X}\n"))
+	if err == nil || !strings.Contains(err.Error(), "line 7: databases.a.tables.t.columns.c.lable isn't a setting (did you mean label?)") {
+		t.Errorf("a typo deep inside: %v", err)
+	}
+}
+
+// Settings from before the current shape say what they became.
+func TestRenamedSettingsExplained(t *testing.T) {
+	_, err := Parse([]byte("app_name: X\ndatabase: sqlite:a.db\ntables: {}\nviews: {}\n"))
+	for _, want := range []string{"database: renamed connect", "app_name: renamed label", "tables: now goes under its database", "views: now goes under"} {
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("missing %q in %v", want, err)
+		}
+	}
+	_, err = Parse([]byte("connect: sqlite:a.db\ndatabases: {a: {views: {v: {base: orders, columns: [id]}}}}\n"))
+	if err == nil || !strings.Contains(err.Error(), "databases.a.views.v.base: renamed table") {
+		t.Errorf("view base: %v", err)
 	}
 }
 
 func TestEnvExpansion(t *testing.T) {
 	t.Setenv("DB_PASS", "s3cret")
-	c, err := Parse([]byte("database: postgres://admin:${DB_PASS}@localhost/app\n"))
+	c, err := Parse([]byte("connect: postgres://admin:${DB_PASS}@localhost/app\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Database != "postgres://admin:s3cret@localhost/app" {
-		t.Errorf("database = %q", c.Database)
+	if c.Connect != "postgres://admin:s3cret@localhost/app" {
+		t.Errorf("connect = %q", c.Connect)
 	}
 }
 
-func TestLoginMode(t *testing.T) {
-	for url, want := range map[string]bool{
-		"postgres://localhost/app":        true,
-		"mysql://db.internal:3306/shop":   true,
-		"postgres://ana:pw@localhost/app": false,
-		"postgres://ana@localhost/app":    false,
-		"sqlite:./app.db":                 false,
-	} {
-		c := &Config{Database: url}
-		if got := c.LoginRequired(); got != want {
-			t.Errorf("%s: login %v, want %v", url, got, want)
+// Whatever the URL leaves out, the login page asks for.
+func TestConnectURLDecidesTheLogin(t *testing.T) {
+	cases := []struct {
+		url   string
+		asks  string
+		picks bool
+		local bool
+		name  string
+	}{
+		{"postgres://ana:pw@db/shop", "", false, true, "shop"},
+		{"postgres://ana:pw@db", "", true, true, ""},
+		{"postgres://ana@db/shop", "password", false, false, "shop"},
+		{"postgres://db/shop", "username,password", false, false, "shop"},
+		{"mysql://db.internal:3306/shop", "username,password", false, false, "shop"},
+		{"postgres://db", "username,password", true, false, ""},
+		{"postgres://db/", "username,password", true, false, ""},
+		{"postgres://", "server,username,password", true, true, ""},
+		{"postgres:///shop", "server,username,password", false, true, "shop"},
+		{"sqlite:./data/shop.db", "", false, true, "shop"},
+	}
+	for _, tc := range cases {
+		c := &Config{Connect: tc.url}
+		if got := strings.Join(c.Asks(), ","); got != tc.asks {
+			t.Errorf("%s asks %q, want %q", tc.url, got, tc.asks)
+		}
+		if c.PicksDatabase() != tc.picks || c.LocalOnly() != tc.local || c.DatabaseName() != tc.name {
+			t.Errorf("%s: picks %v local %v name %q", tc.url, c.PicksDatabase(), c.LocalOnly(), c.DatabaseName())
 		}
 	}
-	login := &Config{Database: "postgres://localhost/app"}
+}
+
+func TestURLForFillsInTheLogin(t *testing.T) {
+	c := &Config{Connect: "postgres://localhost?sslmode=disable"}
+	if got := c.URLFor(Login{Username: "ana", Password: "p@ss word"}, "shop"); got != "postgres://ana:p%40ss%20word@localhost/shop?sslmode=disable" {
+		t.Errorf("got %s", got)
+	}
+	c = &Config{Connect: "postgres://"}
+	if got := c.URLFor(Login{Server: "db:5433", Username: "ana", Password: "pw"}, "crm"); got != "postgres://ana:pw@db:5433/crm" {
+		t.Errorf("typed server: %s", got)
+	}
+	c = &Config{Connect: "postgres://ana@db/shop"}
+	if got := c.URLFor(Login{Username: "eve", Password: "pw"}, ""); got != "postgres://ana:pw@db/shop" {
+		t.Errorf("the URL's account wins: %s", got)
+	}
+	if CheckServer("db.internal:5432") != nil || CheckServer("evil@x/y") == nil || CheckServer("") == nil {
+		t.Error("server check")
+	}
+}
+
+func TestLoginsListenPublicly(t *testing.T) {
+	login := &Config{Connect: "postgres://localhost/app"}
 	if login.ListenAddr() != ":8080" {
 		t.Errorf("with logins it listens on all interfaces: %s", login.ListenAddr())
-	}
-	if got := login.DatabaseAs("ana", "p@ss word"); got != "postgres://ana:p%40ss%20word@localhost/app" {
-		t.Errorf("DatabaseAs = %s", got)
 	}
 }
 
 func TestQuerySettings(t *testing.T) {
-	c, err := Parse([]byte("database: sqlite:a.db\n"))
+	c, err := Parse([]byte("connect: sqlite:a.db\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if c.QueryMode() != "read" || c.QueryLimit().String() != "30s" {
 		t.Errorf("defaults: %s %s", c.QueryMode(), c.QueryLimit())
 	}
-	if _, err := Parse([]byte("database: sqlite:a.db\nquery: everything\nquery_timeout: soon\n")); err == nil || !strings.Contains(err.Error(), "query:") || !strings.Contains(err.Error(), "query_timeout") {
+	if _, err := Parse([]byte("connect: sqlite:a.db\nquery: everything\nquery_timeout: soon\n")); err == nil || !strings.Contains(err.Error(), "query:") || !strings.Contains(err.Error(), "query_timeout") {
 		t.Errorf("bad query settings: %v", err)
 	}
 }
 
 func TestMissingEnvReported(t *testing.T) {
-	_, err := Parse([]byte("database: postgres://a:${NOPE_NOT_SET}@h/d\n"))
+	_, err := Parse([]byte("connect: postgres://a:${NOPE_NOT_SET}@h/d\n"))
 	if err == nil || !strings.Contains(err.Error(), "NOPE_NOT_SET") {
 		t.Fatalf("got %v", err)
 	}
 }
 
 func TestPublicListenNeedsLogins(t *testing.T) {
-	_, err := Parse([]byte("database: sqlite:a.db\nlisten: 0.0.0.0:8080\n"))
+	_, err := Parse([]byte("connect: sqlite:a.db\nlisten: 0.0.0.0:8080\n"))
 	if err == nil || !strings.Contains(err.Error(), "nobody logs in") {
 		t.Fatalf("got %v", err)
 	}
-	if _, err := Parse([]byte("database: postgres://ana:pw@h/d\nlisten: :8080\n")); err == nil {
+	if _, err := Parse([]byte("connect: postgres://ana:pw@h/d\nlisten: :8080\n")); err == nil {
 		t.Error("a fixed account must not listen publicly")
 	}
-	if _, err := Parse([]byte("database: postgres://h/d\nlisten: :8080\n")); err != nil {
+	if _, err := Parse([]byte("connect: postgres://\nlisten: :8080\n")); err == nil || !strings.Contains(err.Error(), "names no server") {
+		t.Errorf("a typed server must not listen publicly: %v", err)
+	}
+	if _, err := Parse([]byte("connect: postgres://h/d\nlisten: :8080\n")); err != nil {
 		t.Errorf("logins may listen publicly: %v", err)
 	}
-	if _, err := Parse([]byte("database: sqlite:a.db\nlisten: localhost:9000\n")); err != nil {
+	if _, err := Parse([]byte("connect: postgres://h\nlisten: :8080\n")); err != nil {
+		t.Errorf("logins with a picker may listen publicly: %v", err)
+	}
+	if _, err := Parse([]byte("connect: sqlite:a.db\nlisten: localhost:9000\n")); err != nil {
 		t.Fatalf("localhost is fine without logins: %v", err)
+	}
+}
+
+// Settings for a database nobody can open are a mistake worth naming.
+func TestSettingsForAnotherDatabase(t *testing.T) {
+	_, err := Parse([]byte("connect: postgres://h/shop\ndatabases: {shop: {}, crm: {}}\n"))
+	if err == nil || !strings.Contains(err.Error(), "databases.crm: connect names shop") {
+		t.Errorf("got %v", err)
+	}
+	_, err = Parse([]byte("connect: postgres://h/shop\nonly_listed: true\n"))
+	if err == nil || !strings.Contains(err.Error(), "under databases.shop") {
+		t.Errorf("only_listed at the top with one database: %v", err)
+	}
+	c, err := Parse([]byte("connect: postgres://h\nonly_listed: true\ndatabases: {shop: {label: Main shop}, crm: {}}\n"))
+	if err != nil || c.DatabaseLabel("shop") != "Main shop" || c.DatabaseLabel("crm") != "crm" {
+		t.Errorf("several: %v", err)
 	}
 }
 
@@ -132,29 +209,32 @@ func TestRedactHidesPassword(t *testing.T) {
 
 func TestOrderAndOptions(t *testing.T) {
 	src := `
-database: sqlite:a.db
-tables:
-  zebras:
-    label: Zebras
-  apples:
-    columns:
-      status:
-        type: enum
-        options: [active, {value: 2, label: Banned}]
-      role:
-        type: enum
-        options:
-          - {value: 1, label: Admin}
-          - 2
+connect: sqlite:a.db
+databases:
+  a:
+    tables:
+      zebras:
+        label: Zebras
+      apples:
+        columns:
+          status:
+            type: enum
+            options: [active, {value: 2, label: Banned}]
+          role:
+            type: enum
+            options:
+              - {value: 1, label: Admin}
+              - 2
 `
 	c, err := Parse([]byte(src))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Join(c.Tables.Keys, ",") != "zebras,apples" {
-		t.Errorf("order lost: %v", c.Tables.Keys)
+	d := c.DatabaseSettings("a")
+	if strings.Join(d.Tables.Keys, ",") != "zebras,apples" {
+		t.Errorf("order lost: %v", d.Tables.Keys)
 	}
-	apples, _ := c.Tables.Get("apples")
+	apples, _ := d.Tables.Get("apples")
 	status, _ := apples.Columns.Get("status")
 	if status.Options[0].Value != "active" || status.Options[0].Label != "active" {
 		t.Errorf("bare option: %+v", status.Options[0])
@@ -169,7 +249,7 @@ tables:
 }
 
 func TestDuplicateKeyRejected(t *testing.T) {
-	_, err := Parse([]byte("database: sqlite:a.db\ntables:\n  a: {}\n  a: {}\n"))
+	_, err := Parse([]byte("connect: sqlite:a.db\ndatabases:\n  a:\n    tables:\n      t: {}\n      t: {}\n"))
 	if err == nil {
 		t.Fatal("duplicate table should fail")
 	}
@@ -177,23 +257,25 @@ func TestDuplicateKeyRejected(t *testing.T) {
 
 func TestBadColumnSettings(t *testing.T) {
 	src := `
-database: sqlite:a.db
-tables:
-  users:
-    sort: name sideways
-    columns:
-      a: {type: money}
-      b: {widget: slider}
-      c: {filter: fuzzy}
-      d: {relation: {display: name}}
-views:
-  empty: {}
+connect: sqlite:a.db
+databases:
+  a:
+    tables:
+      users:
+        sort: name sideways
+        columns:
+          a: {type: money}
+          b: {widget: slider}
+          c: {filter: fuzzy}
+          d: {relation: {display: name}}
+    views:
+      empty: {}
 `
 	_, err := Parse([]byte(src))
 	if err == nil {
 		t.Fatal("expected errors")
 	}
-	for _, want := range []string{`unknown type "money"`, `unknown widget "slider"`, `unknown filter "fuzzy"`, "relation needs a table", "sort", "views.empty"} {
+	for _, want := range []string{`databases.a.tables.users.columns.a: unknown type "money"`, `unknown widget "slider"`, `unknown filter "fuzzy"`, "relation needs a table", "sort", "databases.a.views.empty"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("missing %q in:\n%v", want, err)
 		}
@@ -202,22 +284,20 @@ views:
 
 func TestMarshalKeepsOrder(t *testing.T) {
 	var c Config
-	c.Database = "sqlite:a.db"
-	c.Tables.Set("b", &Table{Label: "B"})
-	c.Tables.Set("a", &Table{Label: "A"})
+	c.Connect = "sqlite:a.db"
+	d := &Database{}
+	d.Tables.Set("b", &Table{Label: "B"})
+	d.Tables.Set("a", &Table{Label: "A"})
+	c.Databases.Set("a", d)
 	out, err := yaml.Marshal(&c)
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := string(out)
-	if strings.Index(s, "b:") > strings.Index(s, "a:") {
-		t.Errorf("order lost:\n%s", s)
-	}
 	back, err := Parse(out)
 	if err != nil {
-		t.Fatalf("output doesn't parse back: %v\n%s", err, s)
+		t.Fatalf("output doesn't parse back: %v\n%s", err, out)
 	}
-	if strings.Join(back.Tables.Keys, ",") != "b,a" {
-		t.Errorf("round trip: %v", back.Tables.Keys)
+	if strings.Join(back.DatabaseSettings("a").Tables.Keys, ",") != "b,a" {
+		t.Errorf("round trip: %v\n%s", back.DatabaseSettings("a").Tables.Keys, out)
 	}
 }

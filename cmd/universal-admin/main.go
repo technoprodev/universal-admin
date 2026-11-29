@@ -57,7 +57,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	fs := flag.NewFlagSet("universal-admin", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	configPath := fs.String("config", "", "config file (default ./config.yaml when it exists)")
-	dbURL := fs.String("db", "", "database URL, e.g. sqlite:./app.db; overrides the config's database")
+	dbURL := fs.String("db", "", "database URL, e.g. sqlite:./app.db; overrides the config's connect")
 	listen := fs.String("listen", "", "address to serve on, e.g. 127.0.0.1:8080; overrides the config")
 	verbose := fs.Bool("verbose", false, "log every request")
 	fs.Usage = func() {
@@ -117,11 +117,7 @@ Flags:
 	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe() }()
 
-	if accounts.LoginRequired() {
-		fmt.Fprintf(stderr, "Universal Admin %s: people log in with their database accounts\nOpen http://%s\n", version, browseAddr(cfg.ListenAddr()))
-	} else {
-		fmt.Fprintf(stderr, "Universal Admin %s: %d tables, no login (only this machine can reach it)\nOpen http://%s\n", version, len(accounts.Fixed().Store.Model.Tables), browseAddr(cfg.ListenAddr()))
-	}
+	fmt.Fprintf(stderr, "Universal Admin %s: %s\nOpen http://%s\n", version, startLine(cfg, accounts), browseAddr(cfg.ListenAddr()))
 
 	select {
 	case err := <-errc:
@@ -146,8 +142,8 @@ func loadConfig(path, dbURL, listen string) (cfg *config.Config, dir string, err
 	switch {
 	case err == nil:
 		if dbURL != "" {
-			// Parse validates the database, so put the flag's in first.
-			raw = append([]byte("database: "+quoteYAML(dbURL)+"\n"), stripDatabaseLine(raw)...)
+			// Parse validates connect, so put the flag's in first.
+			raw = append([]byte("connect: "+quoteYAML(dbURL)+"\n"), stripConnectLine(raw)...)
 		}
 		cfg, err = config.Parse(raw)
 		if err != nil {
@@ -158,7 +154,7 @@ func loadConfig(path, dbURL, listen string) (cfg *config.Config, dir string, err
 		if dbURL == "" {
 			return nil, "", errors.New("no config.yaml here; pass --db, e.g. universal-admin --db sqlite:./app.db (see --help)")
 		}
-		cfg = &config.Config{Database: dbURL}
+		cfg = &config.Config{Connect: dbURL}
 	default:
 		return nil, "", err
 	}
@@ -171,11 +167,27 @@ func loadConfig(path, dbURL, listen string) (cfg *config.Config, dir string, err
 	return cfg, dir, nil
 }
 
-// stripDatabaseLine drops a top-level database: line, so --db can replace it.
-func stripDatabaseLine(raw []byte) []byte {
+// startLine says in a few words how the admin runs.
+func startLine(cfg *config.Config, accounts *workspace.Manager) string {
+	switch {
+	case cfg.LoginRequired() && cfg.AsksServer():
+		return "people type the server and log in with their database accounts (only this machine can reach it)"
+	case cfg.LoginRequired() && cfg.PicksDatabase():
+		return "people log in with their database accounts, then pick a database"
+	case cfg.LoginRequired():
+		return "people log in with their database accounts"
+	case cfg.PicksDatabase():
+		return "no login, pick a database (only this machine can reach it)"
+	default:
+		return fmt.Sprintf("%d tables, no login (only this machine can reach it)", len(accounts.Fixed().Store.Model.Tables))
+	}
+}
+
+// stripConnectLine drops a top-level connect: line, so --db can replace it.
+func stripConnectLine(raw []byte) []byte {
 	var out []string
 	for _, line := range strings.Split(string(raw), "\n") {
-		if !strings.HasPrefix(line, "database:") {
+		if !strings.HasPrefix(line, "connect:") {
 			out = append(out, line)
 		}
 	}

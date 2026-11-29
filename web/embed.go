@@ -13,6 +13,8 @@ import (
 	"net/http"
 	"path"
 	"strings"
+
+	"github.com/technoprodev/universal-admin/internal/pagebase"
 )
 
 //go:embed all:dist
@@ -41,7 +43,10 @@ func handler(files fs.FS, basePath string) http.Handler {
 			w.Write([]byte("The web app isn't built into this binary. Run `go generate ./web`, then build again. The API is at /api/.\n"))
 		})
 	}
-	page = bytes.Replace(page, []byte(`<base href="/">`), []byte(`<base href="`+html.EscapeString(basePath)+`">`), 1)
+	withBase := func(base string) []byte {
+		return bytes.Replace(page, []byte(`<base href="/">`), []byte(`<base href="`+html.EscapeString(base)+`">`), 1)
+	}
+	defaultPage := withBase(basePath)
 
 	fileServer := http.FileServerFS(files)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -64,6 +69,10 @@ func handler(files fs.FS, basePath string) http.Handler {
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-cache")
-		w.Write(page)
+		if base, ok := pagebase.From(r); ok {
+			w.Write(withBase(base))
+			return
+		}
+		w.Write(defaultPage)
 	})
 }

@@ -26,7 +26,7 @@ It is not a dashboard, a reporting tool, or a place for business logic.
 | Many rows at once | Select rows, then change a status or a link on all of them, or delete them. A refused bulk delete deletes nothing. |
 | Views | Lists that join tables, such as orders with their customer's email and their outlet's city, defined in the config. |
 | Setup page | How the admin is set up, in words: which settings came from your config, which were guessed, which tables and columns are hidden, and the whole setup as YAML to copy. |
-| Login | Adminer's way: people log in with their own database account. The database checks the password, and the account's rights decide what each person sees and may change. Superuser accounts are refused unless the config allows them. |
+| Login | Adminer's way: people log in with their own database account, and pick a database when the config names none. The database checks the password, and the account's rights decide what each person sees and may change. Superuser accounts are refused unless the config allows them. |
 | Query | A SQL scratchpad: Ctrl/Cmd+Enter runs the selection or the statement the cursor is in, the script stays in your browser, results show as a table or download as CSV. Read-only unless the config says `query: write`, and then it asks before changing data. |
 
 ## Quick start
@@ -48,69 +48,75 @@ To shape it, write a config file from your database and edit it:
 ./universal-admin            # reads ./config.yaml
 ```
 
-## Database URLs
+## Connecting
 
 | Database | URL |
 |---|---|
 | SQLite | `sqlite:./app.db` |
-| MySQL, MariaDB | `mysql://user:pass@host:3306/name` |
-| PostgreSQL | `postgres://user:pass@host:5432/name?sslmode=disable` |
+| MySQL, MariaDB | `mysql://host:3306/name` |
+| PostgreSQL | `postgres://host:5432/name?sslmode=disable` |
 
-Leave the account out (`postgres://localhost/shop`) and people log in with their own database accounts, as in Adminer; give staff accounts with only the rights they need. Put one in (`postgres://ana:pw@localhost/shop`) and the admin runs as that account, for your own machine only. SQLite has no accounts, so it's always for your own machine. Without a login it also refuses requests that come through a proxy or tunnel, or that a web page sends under another site name, so nothing can bring the internet in by the back door.
+Whatever the URL leaves out, the login page asks for:
 
-In a config file, `${NAME}` is replaced with an environment variable, so a password can stay out of the file: `database: postgres://admin:${DB_PASSWORD}@db/shop`.
-
-## What it guesses
-
-Every guess is only a default: any setting in the config wins, and the Setup page shows which settings were guessed. The guesses were measured on a real 176-table Rails app.
-
-| It sees | It does | To undo |
+| `connect:` | People see | Open to the network? |
 |---|---|---|
-| A foreign key | A dropdown showing the linked row's name (its `name`, `title`, `email` or first text column), and a tab on the linked record | `type: int` on the column |
-| `user_id` with no foreign key, and a `users` table | The same link, guessed from the name (`parent_id` links to its own table) | `type: int` |
-| `notable_id` next to `notable_type` | Nothing: it points at different tables, so it stays a number | |
-| `created_at`, `updated_at` (also `inserted_at`, `modified_at`) | Filled in by the server on save, read-only in forms | `auto: none` |
-| `*_count` | Read-only: the app keeps that count | `readonly: false` |
-| `password_digest`, `*_token`, `*_secret`, `api_key` | Hidden | `hidden: false` |
-| `schema_migrations`, `ar_internal_metadata`, Laravel's `migrations`, Django's `django_*`... | The table is hidden | `hidden: false` on the table |
-| A table with more than 8 columns | Its list shows the 8 most useful (key, name, email, status, links, created_at); the record page shows all | `list_columns` |
-| `created_at`, `dob`, `api_key` as labels | "Created at", "Date of birth", "API key" | `label` |
+| `postgres://ana:pw@db/shop` | Straight into shop, no login | No |
+| `postgres://ana@db/shop` | A password box | Yes |
+| `postgres://db/shop` | Username and password | Yes |
+| `postgres://db` | Username and password, then a list of databases to pick from | Yes |
+| `postgres://` | The server's address too, as in Adminer | No |
+| `sqlite:./app.db` | Straight in (SQLite has no accounts) | No |
 
-Some things are better set by hand, because the database doesn't hold them. The names of a status column's states are the main one: they live in your app's code, so `init` leaves a hint beside status-like columns.
+People who log in use their own database accounts: the database checks the password, and each account's rights decide what that person sees and may change, so give staff accounts with only the rights they need. When nobody logs in, or people type the server (which would let anyone point the admin at machines inside your network), the admin is for your own machine only: it refuses to listen where other machines can reach it, and refuses requests that come through a proxy or tunnel, or that a web page sends under another site name.
 
-## Configuration
+With several databases, each one's pages live under its own path (`/shop/t/customers`), so links name the database and two tabs can show two databases.
 
-Everything is optional except `database`. Whatever is left out is read from the database at start, so a config only needs what you want different. `universal-admin init` writes one with a line per column, so you edit instead of typing from nothing:
+In a config file, `${NAME}` is replaced with an environment variable, so a password can stay out of the file: `connect: postgres://admin:${DB_PASSWORD}@db/shop`.
+
+Everything is optional except `connect`. Whatever is left out is read from the database at start, so a config only needs what you want different. Settings for a database go under its name in `databases`, even when there is only one (for SQLite, the name is the file's, without `.db`). `universal-admin init` writes a config with a line per column, so you edit instead of typing from nothing:
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/technoprodev/universal-admin/main/internal/config/schema.json
-database: postgres://admin:${DB_PASSWORD}@localhost/shop
-tables:
-  customers:
-    label: Customers
-    list_columns: [id, email, outlet_id, status, created_at]
-    columns:
-      id: {label: ID} # int, read-only
-      email: {label: Email} # string, required
-      outlet_id: {label: Outlet} # int, link to outlets, shows name
-      status: {label: Status, type: enum, options: [active, {value: banned, label: Banned}]}
-      password_digest: {hidden: true} # string, looks like a secret, hidden by guess
-      created_at: {label: Created at} # datetime, filled in on create
+label: Kopi Shop
+connect: postgres://localhost/shop
+databases:
+  shop:
+    tables:
+      customers:
+        label: Customers
+        list_columns: [id, email, outlet_id, status, created_at]
+        columns:
+          id: {label: ID} # int, read-only
+          email: {label: Email} # string, required
+          outlet_id: {label: Outlet} # int, link to outlets, shows name
+          status: {label: Status, type: enum, options: [active, {value: banned, label: Banned}]}
+          password_digest: {hidden: true} # string, looks like a secret, hidden by guess
+          created_at: {label: Created at} # datetime, filled in on create
 ```
 
-The first line lets editors such as VS Code check the file and complete settings as you type; AI tools given the same schema write valid configs too. `universal-admin schema` prints it.
+With no database in `--db` (`postgres://ana:pw@host`), `init` writes a block for every database the account can open, or for the ones `--only shop,crm` names.
 
-### Top level
+The first line lets editors such as VS Code check the file and complete settings as you type; AI tools given the same schema write valid configs too. `universal-admin schema` prints it. A typo anywhere is reported with its line and the setting it was probably meant to be.
+
+### The app
 
 | Setting | Meaning |
 |---|---|
-| `database` | The database URL. Required. |
-| `app_name` | The name in the sidebar and the browser tab. |
+| `connect` | Where the database is; see [Connecting](#connecting). Required. |
+| `label` | The app's name in the sidebar and the browser tab. |
 | `base_path` | The path it is reached at behind a proxy that strips it, such as `/admin/`. Defaults to `/`. |
-| `listen` | Address to serve on. Defaults to `:8080` when people log in, and `127.0.0.1:8080` when nobody does. An address other machines can reach needs logins. |
+| `listen` | Address to serve on. Defaults to `:8080` when people log in, and `127.0.0.1:8080` when the admin is for this machine only. |
 | `allow_superuser` | `true` lets superuser accounts (`postgres`, `root`) log in. Off by default. |
 | `query` | The query page: `read` (default), `write` (may change data, after a confirmation, where the account is allowed to) or `off`. |
 | `query_timeout` | How long a query may run, such as `30s` (default) or `2m`. |
+| `only_listed` | `true` shows only the databases named under `databases` in the database picker. |
+| `databases` | Settings per database, by its name. A database not named here opens with no settings. |
+
+### Per database
+
+| Setting | Meaning |
+|---|---|
+| `label` | Its name in the database picker. |
 | `only_listed` | `true` shows only the tables named under `tables`. |
 | `tables` | Settings per table, by its name in the database. The sidebar follows this order, then the remaining tables. |
 | `views` | Lists across tables, by a name you choose. |
@@ -148,11 +154,11 @@ The first line lets editors such as VS Code check the file and complete settings
 views:
   sales_by_city:
     label: Sales by city
-    base: orders
+    table: orders
     columns: [id, total, customers.email, outlets.city]
 ```
 
-Each row is one row of `base`. A column is either a base column or `table.column` from any table reachable through links. The path is found by itself, and the column is named after the link that reached it ("Outlet city").
+Each row is one row of `table`. A column is either one of its own or `table.column` from any table reachable through links. The path is found by itself, and the column is named after the link that reached it ("Outlet city").
 
 ## Running it on a server
 

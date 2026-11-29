@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"sync"
 	"time"
+
+	"github.com/technoprodev/universal-admin/internal/config"
 )
 
 const (
@@ -33,9 +35,14 @@ type sessions struct {
 }
 
 type credentials struct {
+	Server   string `json:"s,omitempty"` // when people type the server
 	Username string `json:"u"`
 	Password string `json:"p"`
 	Expires  int64  `json:"e"`
+}
+
+func (c credentials) login() config.Login {
+	return config.Login{Server: c.Server, Username: c.Username, Password: c.Password}
 }
 
 func newSessions(secret []byte) *sessions {
@@ -57,8 +64,8 @@ func newSessions(secret []byte) *sessions {
 	return &sessions{aead: aead, now: time.Now, fails: map[string][]time.Time{}}
 }
 
-func (s *sessions) token(username, password string) string {
-	plain, _ := json.Marshal(credentials{username, password, s.now().Add(sessionLength).Unix()})
+func (s *sessions) token(l config.Login) string {
+	plain, _ := json.Marshal(credentials{l.Server, l.Username, l.Password, s.now().Add(sessionLength).Unix()})
 	nonce := make([]byte, s.aead.NonceSize())
 	if _, err := rand.Read(nonce); err != nil {
 		panic(err)

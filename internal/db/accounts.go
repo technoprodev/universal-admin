@@ -83,3 +83,58 @@ func (d *DB) Superuser(ctx context.Context) (bool, error) {
 	}
 	return false, nil
 }
+
+// systemDatabases are the server's own, never offered in the picker.
+var systemDatabases = map[string]bool{"information_schema": true, "performance_schema": true, "mysql": true, "sys": true}
+
+// Databases lists the databases the connected account may open, by name.
+func (d *DB) Databases(ctx context.Context) ([]string, error) {
+	var q string
+	switch d.Driver {
+	case "postgres":
+		q = `SELECT datname FROM pg_database WHERE datallowconn AND NOT datistemplate AND has_database_privilege(datname, 'CONNECT') ORDER BY datname`
+	case "mysql":
+		q = `SHOW DATABASES` // only those the account has some right on
+	default:
+		return nil, nil
+	}
+	rows, err := d.SQL.QueryContext(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []string{}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		if !systemDatabases[name] {
+			out = append(out, name)
+		}
+	}
+	return out, rows.Err()
+}
+
+// ServerDatabase is the database to connect to when only the server
+// matters (checking a login, listing databases): Postgres always needs one.
+func ServerDatabase(driver string) []string {
+	if driver == "postgres" {
+		return []string{"postgres", "template1"}
+	}
+	return []string{""}
+}
+
+// IsNoDatabase tells whether opening failed because the database doesn't
+// exist or the account may not connect to it.
+func IsNoDatabase(err error) bool {
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) {
+		return pg.Code == "3D000" || (pg.Code == "42501" && strings.Contains(pg.Message, "CONNECT"))
+	}
+	var my *mysql.MySQLError
+	if errors.As(err, &my) {
+		return my.Number == 1049 || my.Number == 1044
+	}
+	return false
+}

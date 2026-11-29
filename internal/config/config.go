@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"net/url"
 	"os"
 	"regexp"
 	"strings"
@@ -20,15 +19,15 @@ import (
 )
 
 type Config struct {
-	AppName string `yaml:"app_name,omitempty"`
-	// Database is where the database is. With an account in it
-	// (postgres://ana:pw@host/shop) the admin runs as that account, for
-	// this machine only; without one (postgres://host/shop) people log in
-	// with their own database accounts, as in Adminer. SQLite has no
-	// accounts, so it is always this machine only.
-	Database string `yaml:"database"`
+	// Label is the app's name, in the sidebar and the browser tab.
+	Label string `yaml:"label,omitempty"`
+	// Connect is where the database is. Whatever it leaves out, the login
+	// page asks for (see Asks): postgres://ana:pw@host/shop opens straight
+	// in, postgres://host/shop asks for an account, postgres://host also
+	// lets people pick a database, postgres:// asks for the server too.
+	Connect string `yaml:"connect"`
 	// Listen is the address to serve on. Defaults to :8080 with logins and
-	// 127.0.0.1:8080 without.
+	// 127.0.0.1:8080 for this machine only.
 	Listen string `yaml:"listen,omitempty"`
 	// BasePath is the path the admin is reached at, when a proxy serves it
 	// under one (/admin/) and strips it before passing requests on.
@@ -40,6 +39,17 @@ type Config struct {
 	Query string `yaml:"query,omitempty"`
 	// QueryTimeout stops a query that runs longer, e.g. "30s" (the default).
 	QueryTimeout string `yaml:"query_timeout,omitempty"`
+	// OnlyListed limits the database picker to the databases named under
+	// Databases.
+	OnlyListed bool `yaml:"only_listed,omitempty"`
+	// Databases holds the settings of each database, by its name, even when
+	// there is only one. A database not named here opens with no settings.
+	Databases Ordered[*Database] `yaml:"databases,omitempty"`
+}
+
+// Database is everything about one database.
+type Database struct {
+	Label string `yaml:"label,omitempty"` // its name in the database picker
 	// OnlyListed hides every table not named under Tables.
 	OnlyListed bool            `yaml:"only_listed,omitempty"`
 	Tables     Ordered[*Table] `yaml:"tables,omitempty"`
@@ -101,11 +111,11 @@ type Permissions struct {
 }
 
 // View is a page that joins several tables into one list, e.g. orders with
-// their customer's name and outlet's city. Columns are "table.column" paths,
-// reached through relations from Base.
+// their customer's name and outlet's city: one row per row of Table.
+// Columns are Table's own, or "table.column" paths reached through links.
 type View struct {
 	Label   string   `yaml:"label,omitempty"`
-	Base    string   `yaml:"base"`
+	Table   string   `yaml:"table"`
 	Columns []string `yaml:"columns"`
 }
 
@@ -166,6 +176,12 @@ func Parse(raw []byte) (*Config, error) {
 		return nil, fmt.Errorf("environment variables not set: %s", strings.Join(missing, ", "))
 	}
 
+	if err := renamed(text); err != nil {
+		return nil, err
+	}
+	if errs := unknownKeys(text); len(errs) > 0 {
+		return nil, fmt.Errorf("config: %w", errors.Join(errs...))
+	}
 	var c Config
 	dec := yaml.NewDecoder(strings.NewReader(text))
 	dec.KnownFields(true)
@@ -178,20 +194,52 @@ func Parse(raw []byte) (*Config, error) {
 	return &c, nil
 }
 
+// renamed explains settings from before the config took its current shape
+// (2026-11-29), instead of a bare "field not found".
+func renamed(text string) error {
+	var top map[string]any
+	if yaml.Unmarshal([]byte(text), &top) != nil {
+		return nil // the real decoder reports it
+	}
+	var errs []error
+	if _, ok := top["database"]; ok {
+		errs = append(errs, errors.New("database: renamed connect"))
+	}
+	if _, ok := top["app_name"]; ok {
+		errs = append(errs, errors.New("app_name: renamed label"))
+	}
+	for _, k := range []string{"tables", "views"} {
+		if _, ok := top[k]; ok {
+			errs = append(errs, fmt.Errorf("%s: now goes under its database, as databases: {shop: {%s: ...}}", k, k))
+		}
+	}
+	dbs, _ := top["databases"].(map[string]any)
+	for name, d := range dbs {
+		db, _ := d.(map[string]any)
+		views, _ := db["views"].(map[string]any)
+		for vname, v := range views {
+			if vm, _ := v.(map[string]any); vm != nil && vm["base"] != nil {
+				errs = append(errs, fmt.Errorf("databases.%s.views.%s.base: renamed table", name, vname))
+			}
+		}
+	}
+	return errors.Join(errs...)
+}
+
 // Validate checks what can be checked without the database. Names of tables
 // and columns are checked later, against the real schema.
 func (c *Config) Validate() error {
 	var errs []error
-	if c.Database == "" {
-		errs = append(errs, errors.New("database is required, e.g. database: sqlite:./app.db"))
-	} else if _, _, err := SplitDatabaseURL(c.Database); err != nil {
+	if c.Connect == "" {
+		errs = append(errs, errors.New("connect is required, e.g. connect: sqlite:./app.db or connect: postgres://localhost/shop"))
+	} else if err := c.checkConnect(); err != nil {
 		errs = append(errs, err)
 	}
 	if c.BasePath != "" && (!strings.HasPrefix(c.BasePath, "/") || !strings.HasSuffix(c.BasePath, "/")) {
 		errs = append(errs, fmt.Errorf("base_path: %q should start and end with /, e.g. /admin/", c.BasePath))
 	}
-	if c.Database != "" && !c.LoginRequired() && c.Listen != "" && !isLoopback(c.Listen) {
-		errs = append(errs, fmt.Errorf("listen: %s is reachable from other machines, but nobody logs in: leave the account out of the database URL (postgres://host/db) so people log in with their own database accounts", c.Listen))
+	if c.Connect != "" && c.checkConnect() == nil && c.LocalOnly() && c.Listen != "" && !isLoopback(c.Listen) {
+		errs = append(errs, fmt.Errorf("listen: %s is reachable from other machines, but %s", c.Listen, c.LocalReason()))
 	}
 	if c.Query != "" && !contains(QueryModes, c.Query) {
 		errs = append(errs, fmt.Errorf("query: unknown %q (one of %s)", c.Query, strings.Join(QueryModes, ", ")))
@@ -201,45 +249,69 @@ func (c *Config) Validate() error {
 			errs = append(errs, fmt.Errorf("query_timeout: %q should be a duration such as 30s or 2m", c.QueryTimeout))
 		}
 	}
-	for _, name := range c.Tables.Keys {
-		t := c.Tables.Values[name]
+	if c.Connect != "" && c.checkConnect() == nil && !c.PicksDatabase() {
+		named := c.DatabaseName()
+		if c.OnlyListed {
+			errs = append(errs, fmt.Errorf("only_listed: at the top it limits the database picker, but connect names one database; to show only some tables, put it under databases.%s", named))
+		}
+		for _, name := range c.Databases.Keys {
+			if name != named {
+				errs = append(errs, fmt.Errorf("databases.%s: connect names %s, so %s is never opened", name, named, name))
+			}
+		}
+	}
+	for _, name := range c.Databases.Keys {
+		errs = append(errs, c.Databases.Values[name].validate("databases."+name)...)
+	}
+	return errors.Join(errs...)
+}
+
+func (d *Database) validate(where string) []error {
+	if d == nil {
+		return nil
+	}
+	var errs []error
+	for _, name := range d.Tables.Keys {
+		t := d.Tables.Values[name]
 		if t == nil {
 			continue
 		}
+		at := where + ".tables." + name
 		for _, col := range t.Columns.Keys {
 			cc := t.Columns.Values[col]
 			if cc == nil {
 				continue
 			}
+			cw := at + ".columns." + col
 			if cc.Type != "" && !validKind(cc.Type) {
-				errs = append(errs, fmt.Errorf("tables.%s.columns.%s: unknown type %q", name, col, cc.Type))
+				errs = append(errs, fmt.Errorf("%s: unknown type %q", cw, cc.Type))
 			}
 			if cc.Widget != "" && !contains(Widgets, cc.Widget) {
-				errs = append(errs, fmt.Errorf("tables.%s.columns.%s: unknown widget %q (one of %s)", name, col, cc.Widget, strings.Join(Widgets, ", ")))
+				errs = append(errs, fmt.Errorf("%s: unknown widget %q (one of %s)", cw, cc.Widget, strings.Join(Widgets, ", ")))
 			}
 			if cc.Filter != "" && !contains(Filters, cc.Filter) {
-				errs = append(errs, fmt.Errorf("tables.%s.columns.%s: unknown filter %q (one of %s)", name, col, cc.Filter, strings.Join(Filters, ", ")))
+				errs = append(errs, fmt.Errorf("%s: unknown filter %q (one of %s)", cw, cc.Filter, strings.Join(Filters, ", ")))
 			}
 			if cc.Auto != "" && !contains(Autos, cc.Auto) {
-				errs = append(errs, fmt.Errorf("tables.%s.columns.%s: unknown auto %q (one of %s)", name, col, cc.Auto, strings.Join(Autos, ", ")))
+				errs = append(errs, fmt.Errorf("%s: unknown auto %q (one of %s)", cw, cc.Auto, strings.Join(Autos, ", ")))
 			}
 			if cc.Relation != nil && cc.Relation.Table == "" {
-				errs = append(errs, fmt.Errorf("tables.%s.columns.%s: relation needs a table", name, col))
+				errs = append(errs, fmt.Errorf("%s: relation needs a table", cw))
 			}
 		}
 		if t.Sort != "" {
 			if _, _, err := ParseSort(t.Sort); err != nil {
-				errs = append(errs, fmt.Errorf("tables.%s.sort: %w", name, err))
+				errs = append(errs, fmt.Errorf("%s.sort: %w", at, err))
 			}
 		}
 	}
-	for _, name := range c.Views.Keys {
-		v := c.Views.Values[name]
-		if v == nil || v.Base == "" || len(v.Columns) == 0 {
-			errs = append(errs, fmt.Errorf("views.%s: base and columns are required", name))
+	for _, name := range d.Views.Keys {
+		v := d.Views.Values[name]
+		if v == nil || v.Table == "" || len(v.Columns) == 0 {
+			errs = append(errs, fmt.Errorf("%s.views.%s: table and columns are required", where, name))
 		}
 	}
-	return errors.Join(errs...)
+	return errs
 }
 
 // ListenAddr is the address to serve on, after defaults.
@@ -247,21 +319,34 @@ func (c *Config) ListenAddr() string {
 	if c.Listen != "" {
 		return c.Listen
 	}
-	if !c.LoginRequired() {
+	if c.LocalOnly() {
 		return "127.0.0.1:8080"
 	}
 	return ":8080"
 }
 
-// LoginRequired says whether people log in with database accounts: when the
-// database URL names no account, and the database has accounts at all.
-func (c *Config) LoginRequired() bool {
-	driver, _, err := SplitDatabaseURL(c.Database)
-	if err != nil || driver == "sqlite" {
-		return false
+// AppLabel is the app's name, after the default.
+func (c *Config) AppLabel() string {
+	if c.Label != "" {
+		return c.Label
 	}
-	u, err := url.Parse(c.Database)
-	return err == nil && (u.User == nil || u.User.Username() == "")
+	return "Universal Admin"
+}
+
+// DatabaseSettings is the config of one database; empty when it has none.
+func (c *Config) DatabaseSettings(name string) *Database {
+	if d, ok := c.Databases.Get(name); ok && d != nil {
+		return d
+	}
+	return &Database{}
+}
+
+// DatabaseLabel is a database's name on screen.
+func (c *Config) DatabaseLabel(name string) string {
+	if d := c.DatabaseSettings(name); d.Label != "" {
+		return d.Label
+	}
+	return name
 }
 
 // QueryModes are the settings of the query page.
@@ -283,16 +368,6 @@ func (c *Config) QueryLimit() time.Duration {
 	return 30 * time.Second
 }
 
-// DatabaseAs is the database URL with an account put in, for a login.
-func (c *Config) DatabaseAs(username, password string) string {
-	u, err := url.Parse(c.Database)
-	if err != nil {
-		return c.Database
-	}
-	u.User = url.UserPassword(username, password)
-	return u.String()
-}
-
 // Drivers are the database URL schemes Universal Admin understands.
 var Drivers = []string{"sqlite", "mysql", "postgres"}
 
@@ -301,14 +376,14 @@ var Drivers = []string{"sqlite", "mysql", "postgres"}
 func SplitDatabaseURL(u string) (driver, rest string, err error) {
 	scheme, rest, ok := strings.Cut(u, ":")
 	if !ok {
-		return "", "", fmt.Errorf("database: %q needs a driver prefix, e.g. sqlite:./app.db or postgres://user:pass@host/db", redact(u))
+		return "", "", fmt.Errorf("connect: %q needs a driver prefix, e.g. sqlite:./app.db or postgres://user:pass@host/db", redact(u))
 	}
 	scheme = strings.ToLower(scheme)
 	if scheme == "postgresql" {
 		scheme = "postgres"
 	}
 	if !contains(Drivers, scheme) {
-		return "", "", fmt.Errorf("database: unknown driver %q (one of %s)", scheme, strings.Join(Drivers, ", "))
+		return "", "", fmt.Errorf("connect: unknown driver %q (one of %s)", scheme, strings.Join(Drivers, ", "))
 	}
 	return scheme, rest, nil
 }

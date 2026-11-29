@@ -1,11 +1,14 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api.js'
-import { state, loadSchema } from '../state.js'
+import { state, loadSchema, picking } from '../state.js'
 
 const route = useRoute()
 const router = useRouter()
+// The page asks only for what the config's connect URL leaves out.
+const asks = computed(() => state.session?.asks || ['username', 'password'])
+const server = ref('')
 const username = ref('')
 const password = ref('')
 const error = ref('')
@@ -15,8 +18,12 @@ async function submit() {
   busy.value = true
   error.value = ''
   try {
-    const res = await api.login(username.value, password.value)
+    const body = { password: password.value }
+    if (asks.value.includes('server')) body.server = server.value
+    if (asks.value.includes('username')) body.username = username.value
+    const res = await api.login(body)
     state.session.user = res.user
+    if (picking()) return router.replace('/')
     await loadSchema()
     const next = typeof route.query.next === 'string' && route.query.next.startsWith('/') ? route.query.next : '/'
     router.replace(next)
@@ -34,10 +41,16 @@ async function submit() {
     <form class="bg-raised border border-subtle rounded-12 padding-32 padding-24-xs width-100" style="max-width: 380px" @submit.prevent="submit">
       <h1 class="h4 font-weight-700 text-primary margin-bottom-4">{{ state.session?.app_name }}</h1>
       <p class="text-body-2 text-secondary margin-bottom-24">Log in with your database account. What you see follows its rights in the database.</p>
-      <label for="login-user" class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Username</label>
-      <input id="login-user" v-model="username" class="field margin-bottom-16" autocomplete="username" autofocus required>
+      <template v-if="asks.includes('server')">
+        <label for="login-server" class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Server</label>
+        <input id="login-server" v-model="server" class="field margin-bottom-16" placeholder="localhost or db.internal:5432" autocapitalize="off" spellcheck="false" autofocus required>
+      </template>
+      <template v-if="asks.includes('username')">
+        <label for="login-user" class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Username</label>
+        <input id="login-user" v-model="username" class="field margin-bottom-16" autocomplete="username" autocapitalize="off" :autofocus="!asks.includes('server')" required>
+      </template>
       <label for="login-pass" class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Password</label>
-      <input id="login-pass" v-model="password" class="field" type="password" autocomplete="current-password" required :aria-invalid="error ? 'true' : null" aria-describedby="login-error">
+      <input id="login-pass" v-model="password" class="field" type="password" autocomplete="current-password" :autofocus="asks.length === 1" required :aria-invalid="error ? 'true' : null" aria-describedby="login-error">
       <span id="login-error" class="error-message" v-if="error">{{ error }}</span>
       <button type="submit" class="button width-100 margin-top-24 bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600" :disabled="busy">
         {{ busy ? 'Logging in...' : 'Log in' }}

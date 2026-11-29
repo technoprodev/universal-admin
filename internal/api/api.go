@@ -28,11 +28,13 @@ import (
 	"mime"
 	"net"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/technoprodev/universal-admin/internal/config"
+	"github.com/technoprodev/universal-admin/internal/pagebase"
 	"github.com/technoprodev/universal-admin/internal/store"
 	"github.com/technoprodev/universal-admin/internal/workspace"
 )
@@ -58,6 +60,7 @@ func New(cfg *config.Config, accounts *workspace.Manager, web http.Handler, secr
 	open("GET /api/session", s.session)
 	open("POST /api/login", s.login)
 	open("POST /api/logout", s.logout)
+	open("GET /api/databases", s.databases)
 	guarded("GET /api/schema", s.schema)
 	guarded("GET /api/setup", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, ws(r).Setup) })
 	guarded("POST /api/tables/{table}/list", s.list)
@@ -97,6 +100,18 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				http.Error(w, msg, http.StatusForbidden)
 			}
 			return
+		}
+	}
+	if s.cfg.PicksDatabase() {
+		// Each database lives under its own path, /shop/..., so links name it
+		// and two tabs can show two databases. The app is served with that
+		// path as its base, so its own links and API calls stay inside.
+		if name, rest, ok := databasePath(r.URL.Path); ok {
+			r = r.WithContext(context.WithValue(r.Context(), databaseKey{}, name))
+			u := *r.URL
+			u.Path, u.RawPath = rest, ""
+			r.URL = &u
+			r = pagebase.With(r, s.root()+url.PathEscape(name)+"/")
 		}
 	}
 	if strings.HasPrefix(r.URL.Path, "/api/") && r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -146,13 +161,44 @@ func notFromThisMachine(r *http.Request) string {
 
 type workspaceKey struct{}
 
+type databaseKey struct{}
+
+// databasePath splits /shop/t/customers into shop and /t/customers. The
+// app's own paths at the top (the API, the login page, its files) aren't
+// databases.
+func databasePath(p string) (name, rest string, ok bool) {
+	seg, rest, _ := strings.Cut(strings.TrimPrefix(p, "/"), "/")
+	if seg == "" || seg == "api" || seg == "login" || seg == "assets" || strings.Contains(seg, ".") {
+		return "", "", false
+	}
+	return seg, "/" + rest, true
+}
+
+// database is the database a request is for: from its path when people
+// pick, or the one the config names.
+func (s *Server) database(r *http.Request) string {
+	if !s.cfg.PicksDatabase() {
+		return s.cfg.DatabaseName()
+	}
+	name, _ := r.Context().Value(databaseKey{}).(string)
+	return name
+}
+
+// root is the app's own path: base_path, or /.
+func (s *Server) root() string {
+	if s.cfg.BasePath != "" {
+		return s.cfg.BasePath
+	}
+	return "/"
+}
+
 // ws is the workspace of the request's account, set by requireLogin.
 func ws(r *http.Request) *workspace.Workspace {
 	return r.Context().Value(workspaceKey{}).(*workspace.Workspace)
 }
 
-// requireLogin finds the workspace of the logged-in database account (or
-// the one fixed workspace) and hands it to next.
+// requireLogin finds the workspace of the logged-in account in the
+// request's database (or the one fixed workspace) and hands it to next.
 func (s *Server) requireLogin(next http.HandlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var c credentials
@@ -163,27 +209,36 @@ func (s *Server) requireLogin(next http.HandlerFunc) http.Handler {
 				return
 			}
 		}
-		wsp, err := s.accounts.For(r.Context(), c.Username, c.Password)
-		switch {
-		case errors.Is(err, workspace.ErrBadLogin) || errors.Is(err, workspace.ErrSuperuser):
-			// The password changed since, or the account lost its login.
-			s.sessions.setCookie(w, r, "", -1)
-			writeError(w, http.StatusUnauthorized, "log in again", nil)
+		database := s.database(r)
+		if database == "" {
+			writeError(w, http.StatusBadRequest, "pick a database first", nil)
 			return
-		case err != nil:
-			s.log.Error("opening the database", "err", err)
-			writeError(w, http.StatusServiceUnavailable, "can't reach the database: "+err.Error(), nil)
+		}
+		wsp, err := s.accounts.For(r.Context(), c.login(), database)
+		if !s.loginStillGood(w, r, err) {
 			return
 		}
 		next(w, r.WithContext(context.WithValue(r.Context(), workspaceKey{}, wsp)))
 	})
 }
 
-func (s *Server) appName() string {
-	if s.cfg.AppName != "" {
-		return s.cfg.AppName
+// loginStillGood answers for an error from opening the database, and says
+// whether to carry on.
+func (s *Server) loginStillGood(w http.ResponseWriter, r *http.Request, err error) bool {
+	switch {
+	case err == nil:
+		return true
+	case errors.Is(err, workspace.ErrBadLogin) || errors.Is(err, workspace.ErrSuperuser):
+		// The password changed since, or the account lost its login.
+		s.sessions.setCookie(w, r, "", -1)
+		writeError(w, http.StatusUnauthorized, "log in again", nil)
+	case errors.Is(err, workspace.ErrNoDatabase):
+		writeError(w, http.StatusNotFound, err.Error(), nil)
+	default:
+		s.log.Error("opening the database", "err", err)
+		writeError(w, http.StatusServiceUnavailable, "can't reach the database: "+err.Error(), nil)
 	}
-	return "Universal Admin"
+	return false
 }
 
 func (s *Server) session(w http.ResponseWriter, r *http.Request) {
@@ -191,51 +246,88 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) {
 	if c, ok := s.sessions.read(r); ok && s.accounts.LoginRequired() {
 		user = c.Username
 	}
+	var database any
+	if name := s.database(r); name != "" && s.accounts.Allowed(name) {
+		database = workspace.Choice{Name: name, Label: s.cfg.DatabaseLabel(name)}
+	}
+	asks := s.cfg.Asks()
+	if asks == nil {
+		asks = []string{}
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"login_required": s.accounts.LoginRequired(),
+		"asks":           asks,
 		"user":           user,
-		"app_name":       s.appName(),
+		"app_name":       s.cfg.AppLabel(),
 		"query":          s.cfg.QueryMode(),
+		"picks":          s.cfg.PicksDatabase(),
+		"database":       database,
+		"root":           s.root(),
 	})
 }
 
-// login checks a database account with the database itself: the database
+// databases lists the databases the logged-in account may pick.
+func (s *Server) databases(w http.ResponseWriter, r *http.Request) {
+	var c credentials
+	if s.accounts.LoginRequired() {
+		var ok bool
+		if c, ok = s.sessions.read(r); !ok {
+			writeError(w, http.StatusUnauthorized, "log in first", nil)
+			return
+		}
+	}
+	list, err := s.accounts.Databases(r.Context(), c.login())
+	if !s.loginStillGood(w, r, err) {
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"databases": list})
+}
+
+// login checks a database account with the database server itself: it
 // knows its passwords, and its rights decide what the account sees.
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	if !s.accounts.LoginRequired() {
-		writeError(w, http.StatusBadRequest, "nobody logs in here: the config's database URL names the account", nil)
+		writeError(w, http.StatusBadRequest, "nobody logs in here: the config's connect URL holds the account", nil)
 		return
 	}
-	var body struct {
-		Username string `json:"username"`
-		Password string `json:"password"`
-	}
+	var body config.Login
 	if !s.decode(w, r, &body) {
 		return
 	}
-	if s.sessions.waiting(body.Username) {
+	who := body.Username
+	if u := s.cfg.FixedUsername(); u != "" {
+		who = u
+	}
+	if s.cfg.AsksServer() {
+		who = body.Server + "/" + who
+	}
+	if s.sessions.waiting(who) {
 		writeError(w, http.StatusTooManyRequests, "too many wrong passwords for this account: try again in a few minutes", nil)
 		return
 	}
-	_, err := s.accounts.For(r.Context(), body.Username, body.Password)
+	login, err := s.accounts.Check(r.Context(), body)
+	var badServer *workspace.BadServerError
 	switch {
+	case errors.As(err, &badServer):
+		writeError(w, http.StatusBadRequest, err.Error(), nil)
+		return
 	case errors.Is(err, workspace.ErrBadLogin):
-		s.sessions.failed(body.Username)
-		s.log.Warn("failed login", "account", body.Username, "remote", r.RemoteAddr)
+		s.sessions.failed(who)
+		s.log.Warn("failed login", "account", who, "remote", r.RemoteAddr)
 		writeError(w, http.StatusUnauthorized, "wrong username or password", nil)
 		return
 	case errors.Is(err, workspace.ErrSuperuser):
-		s.log.Warn("superuser login refused", "account", body.Username, "remote", r.RemoteAddr)
+		s.log.Warn("superuser login refused", "account", who, "remote", r.RemoteAddr)
 		writeError(w, http.StatusForbidden, err.Error(), nil)
 		return
 	case err != nil:
-		s.log.Error("login", "account", body.Username, "err", err)
+		s.log.Error("login", "account", who, "err", err)
 		writeError(w, http.StatusServiceUnavailable, "can't reach the database: "+err.Error(), nil)
 		return
 	}
-	s.sessions.succeeded(body.Username)
-	s.sessions.setCookie(w, r, s.sessions.token(body.Username, body.Password), int(sessionLength.Seconds()))
-	writeJSON(w, http.StatusOK, map[string]any{"user": body.Username})
+	s.sessions.succeeded(who)
+	s.sessions.setCookie(w, r, s.sessions.token(login), int(sessionLength.Seconds()))
+	writeJSON(w, http.StatusOK, map[string]any{"user": login.Username})
 }
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
