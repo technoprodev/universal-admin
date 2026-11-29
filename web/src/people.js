@@ -16,20 +16,29 @@ export function list(names) {
 }
 
 // rightsLines says what an account may do in this database, one line per
-// kind of right, plus a line for each table it reaches only column by column.
-export function rightsLines(account, labelOf = (t) => t, labelOfColumn = (t, c) => c) {
+// set of tables, plus a line for each table it reaches only column by
+// column. Rights on the same tables share a line ("Can view and edit
+// Customers"); rights on all of allTables say "every table".
+export function rightsLines(account, labelOf = (t) => t, labelOfColumn = (t, c) => c, allTables = []) {
   if (account.superuser) return ['Can do everything, in every database, and manage accounts.']
   const lines = []
+  const byTables = new Map() // "every" or the tables' names joined -> [verbs, tables]
   for (const [key, words] of VERBS) {
-    if (account.every[key]) {
-      lines.push(`Can ${words} every table`)
-      continue
-    }
-    const tables = Object.entries(account.tables)
+    const names = Object.entries(account.tables)
       .filter(([, r]) => r[key])
-      .map(([t]) => labelOf(t))
-      .sort((a, b) => a.localeCompare(b))
-    if (tables.length) lines.push(`Can ${words} ${list(tables)}`)
+      .map(([t]) => t)
+      .sort()
+    const every = account.every[key] || (allTables.length > 0 && allTables.every((t) => names.includes(t)))
+    if (!every && !names.length) continue
+    const id = every ? 'every' : names.join(',')
+    if (!byTables.has(id)) byTables.set(id, [[], every ? null : names])
+    byTables.get(id)[0].push(words)
+  }
+  for (const [verbs, names] of byTables.values()) {
+    const what = names ? list(names.map(labelOf).sort((a, b) => a.localeCompare(b))) : 'every table'
+    // "view, add to and edit" reads oddly: the last verb keeps its preposition only.
+    const plain = verbs.map((v, i) => (i < verbs.length - 1 ? v.split(' ')[0] : v))
+    lines.push(`Can ${list(plain)} ${what}`)
   }
   for (const [table, cols] of Object.entries(account.columns || {}).sort(([a], [b]) => a.localeCompare(b))) {
     for (const [key, words] of VERBS) {

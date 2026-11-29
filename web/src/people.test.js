@@ -26,6 +26,13 @@ test("an account's rights read as plain sentences", () => {
   ])
 })
 
+test('rights on the same tables share a line, and all tables read as every table', () => {
+  const all = { view: true, add: true, edit: true, delete: true }
+  const owner = acct({ tables: { orders: r(all), customers: r(all), outlets: r({ view: true }) } })
+  expect(rightsLines(owner, (t) => t, undefined, ['orders', 'customers', 'outlets'])).toEqual(['Can view every table', 'Can add, edit and delete from customers and orders'])
+  expect(rightsLines(acct({ tables: { orders: r(all) } }), (t) => t, undefined, ['orders'])).toEqual(['Can view, add, edit and delete from every table'])
+})
+
 test('the whole database, superusers, and nothing at all', () => {
   expect(rightsLines(acct({ every: r({ view: true }), manages: true }))).toEqual(['Can view every table', 'Can create accounts and give rights'])
   expect(rightsLines(acct({ superuser: true }))).toEqual(['Can do everything, in every database, and manage accounts.'])

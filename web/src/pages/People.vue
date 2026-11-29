@@ -138,7 +138,7 @@ function makePassword() {
                   <span v-if="a.name === me" class="text-body-4 text-muted">you</span>
                 </div>
                 <ul class="ul-unstyled margin-0 text-body-2 text-secondary">
-                  <li v-for="line in rightsLines(a, labelOf, labelOfColumn)" :key="line">{{ line }}</li>
+                  <li v-for="line in rightsLines(a, labelOf, labelOfColumn, tables.map((t) => t.name))" :key="line">{{ line }}</li>
                 </ul>
                 <ul v-if="a.elsewhere.length" class="ul-unstyled margin-0 margin-top-4 text-body-3 text-muted">
                   <li v-for="e in a.elsewhere" :key="e">{{ e }} <span class="text-body-4">(set elsewhere)</span></li>
