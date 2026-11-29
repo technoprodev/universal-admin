@@ -5,8 +5,10 @@ import { state, databaseHref } from '../state.js'
 import Icon from '../components/Icon.vue'
 
 // Right after logging in, when the config names no database: the databases
-// the account may open. Each lives under its own path (/shop/), so opening
-// one is a full page load with that path as the app's base.
+// the account may open, always shown, even when there is only one (naming
+// the database in connect is how to skip the picker). Each lives under its
+// own path (/shop/), so opening one is a full page load with that path as
+// the app's base.
 const databases = ref(null)
 const error = ref('')
 
@@ -14,7 +16,6 @@ onMounted(async () => {
   try {
     const res = await api.databases()
     databases.value = res.databases
-    if (res.databases.length === 1) location.replace(databaseHref(res.databases[0].name))
   } catch (e) {
     error.value = e.message
   }
