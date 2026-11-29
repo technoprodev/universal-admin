@@ -48,6 +48,12 @@ test('every table, record, link and tab opens a real page', async ({ page }) => 
     await followLinks(record)
   }
 
+  await page.goto('#/setup')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Setup')
+  const setup = await (await page.request.get('api/setup')).json()
+  await expect(page.locator('main details')).toHaveCount(1 + setup.tables.length) // the YAML, then every table, hidden ones too
+  await expectRealPage(page, 'the Setup page')
+
   for (const v of schema.views) {
     await page.goto(`#/v/${v.name}`)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(v.label)

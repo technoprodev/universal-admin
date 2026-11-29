@@ -42,7 +42,7 @@ const rowLink = (row) => (child.value.primary_key ? `/t/${child.value.name}/r/${
     </div>
     <p v-if="error" class="text-body-2 text-red-dark-1">{{ error }}</p>
     <template v-else-if="result">
-      <DataTable :columns="columns" :rows="result.rows" :sortable="false" :row-link="rowLink" :label="related.label">
+      <DataTable :columns="columns" :rows="result.rows" :sortable="false" :row-link="rowLink" :primary-key="child.primary_key" :display="child.display" :label="related.label">
         <template #empty><div class="padding-24 text-center text-body-2 text-secondary">None yet.</div></template>
       </DataTable>
       <Pager v-if="result.total > PER_PAGE" :page="result.page" :per-page="result.per_page" :total="result.total" @page="page = $event" />

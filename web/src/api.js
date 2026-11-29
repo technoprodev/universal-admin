@@ -47,6 +47,7 @@ export const api = {
   login: (username, password) => call('POST', 'login', { username, password }),
   logout: () => call('POST', 'logout'),
   schema: () => call('GET', 'schema'),
+  setup: () => call('GET', 'setup'),
   list: (table, params) => call('POST', `tables/${e(table)}/list`, params),
   get: (table, id) => call('GET', `tables/${e(table)}/rows/${e(id)}`),
   create: (table, data) => call('POST', `tables/${e(table)}/rows`, data),

@@ -49,6 +49,34 @@ test('search and filters narrow the list, and live in the URL', async ({ page })
   expect(errors).toEqual([])
 })
 
+test('the sort menu orders the list and says how in words', async ({ page }) => {
+  const errors = watch(page)
+  await login(page)
+  await page.goto('#/t/customers')
+  await expect(page.getByRole('button', { name: /^Sort: ID, high to low/ })).toBeVisible()
+  await page.getByRole('button', { name: /^Sort:/ }).click()
+  await page.getByRole('button', { name: 'Email, A to Z' }).click()
+  await expect(page).toHaveURL(/s=email/)
+  await expect(page.locator('tbody tr').first()).toContainText('ana@x.com')
+  await expect(page.getByRole('button', { name: /^Sort: Email, A to Z/ })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('the Setup page reads the config and offers it as YAML', async ({ page }) => {
+  const errors = watch(page)
+  await login(page)
+  await page.goto('#/setup')
+  await expect(page.getByText('SQLite', { exact: true })).toBeVisible()
+  await expect(page.getByText('1 user', { exact: true })).toBeVisible()
+  await page.locator('summary', { hasText: 'Customers' }).click()
+  // Status's choices come from e2e/config.yaml, so they carry the mark.
+  await expect(page.getByText('options: config')).toBeVisible()
+  await page.locator('summary', { hasText: 'as a config file' }).click()
+  await expect(page.locator('pre')).toContainText('database: sqlite:./.e2e/shop.db')
+  await expect(page.locator('pre')).not.toContainText('$2a$')
+  expect(errors).toEqual([])
+})
+
 test('create, change and delete a customer', async ({ page }) => {
   const errors = watch(page, ['/rows'])
   await login(page)

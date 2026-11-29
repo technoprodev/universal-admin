@@ -133,38 +133,44 @@ onBeforeRouteLeave(() => {
 <template>
   <p v-if="!t" class="text-body-2 text-secondary">There's no table called "{{ props.table }}". <router-link to="/" class="a">Back to the start</router-link></p>
   <div v-else class="container-960" style="margin-left: 0">
-    <router-link :to="`/t/${t.name}`" class="a a-color-reset inline-flex flex-items-center flex-gap-4 text-body-3 text-secondary hover-text-primary margin-bottom-12">
-      <Icon name="back" :size="16" /> {{ t.label }}
-    </router-link>
+    <div class="flex flex-items-center flex-gap-8 text-body-3 text-muted margin-bottom-4">
+      <router-link :to="`/t/${t.name}`" class="a a-color-reset inline-flex flex-items-center flex-gap-4 text-secondary hover-text-primary">
+        <Icon name="back" :size="14" /> {{ t.label }}
+      </router-link>
+      <template v-if="!creating && t.primary_key">
+        <span aria-hidden="true">/</span>
+        <code>{{ t.primary_key }} {{ props.id }}</code>
+      </template>
+    </div>
 
     <div v-if="loadError" class="bg-red-light-1 text-red-dark-1 border border-subtle rounded-8 padding-x-16 padding-y-12 text-body-2">{{ loadError }}</div>
 
     <template v-else-if="creating || row">
-      <div class="flex flex-items-center flex-justify-between flex-gap-12 flex-wrap margin-bottom-20">
-        <h1 class="h4 font-weight-700 text-primary text-ellipsis min-width-0">{{ title }}</h1>
-        <button v-if="!creating && t.permissions.delete" type="button" class="button bg-raised border-subtle text-red-dark-1 hover-bg-surface flex flex-items-center flex-gap-8 padding-x-16" @click="remove">
-          <Icon name="trash" :size="18" /> Delete
+      <div class="flex flex-items-center flex-justify-between flex-gap-12 flex-wrap margin-bottom-16">
+        <h1 class="h5 font-weight-700 text-primary text-ellipsis min-width-0">{{ title }}</h1>
+        <button v-if="!creating && t.permissions.delete" type="button" class="button button-sm bg-raised border-subtle text-red-dark-1 hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12" @click="remove">
+          <Icon name="trash" :size="16" /> Delete
         </button>
       </div>
 
-      <form class="bg-raised border border-subtle rounded-8 padding-24 padding-16-xs" @submit.prevent="save">
-        <div class="flex flex-wrap flex-gutter-16">
-          <div v-for="c in fields" :key="c.name" :class="c.widget === 'textarea' || c.widget === 'json' ? 'width-100' : 'width-50 width-100-sm'" class="margin-bottom-16">
+      <form class="bg-raised border border-subtle rounded-8 padding-20 padding-16-xs" @submit.prevent="save">
+        <div class="flex flex-wrap flex-gutter-12">
+          <div v-for="c in fields" :key="c.name" :class="c.widget === 'textarea' || c.widget === 'json' ? 'width-100' : 'width-50 width-100-sm'" class="margin-bottom-12">
             <label :for="'in-' + c.name" class="block text-body-3 font-weight-600 text-primary margin-bottom-4">
               {{ c.label }}<span v-if="c.required && !c.readonly" class="text-red-dark-1" aria-hidden="true"> *</span>
             </label>
             <FieldInput :id="'in-' + c.name" :table="t.name" :column="editable ? c : { ...c, readonly: true }" v-model="form[c.name]" :error="errors[c.name]" />
           </div>
         </div>
-        <div v-if="editable" class="flex flex-items-center flex-gap-12 border-top border-subtle padding-top-16">
-          <button type="submit" class="button bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 padding-x-24" :disabled="saving">
+        <div v-if="editable" class="flex flex-items-center flex-gap-12 border-top border-subtle padding-top-12">
+          <button type="submit" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 padding-x-20" :disabled="saving">
             {{ saving ? 'Saving...' : creating ? 'Create' : 'Save' }}
           </button>
           <span v-if="!creating && changed.length" class="text-body-3 text-muted">{{ changed.length }} unsaved {{ changed.length === 1 ? 'change' : 'changes' }}</span>
         </div>
       </form>
 
-      <section v-if="!creating && t.related.length" class="margin-top-32">
+      <section v-if="!creating && t.related.length" class="margin-top-24">
         <div class="tabs">
           <div class="flex flex-gap-24 border-bottom border-subtle overflow-x-auto">
             <label v-for="(r, i) in t.related" :key="r.table + r.via" class="tab padding-y-8 text-body-2 font-weight-600 text-nowrap">

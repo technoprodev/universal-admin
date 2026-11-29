@@ -59,46 +59,59 @@ async function logout() {
   <div v-else class="flex bg-base" style="min-height: 100vh">
     <aside id="nav" ref="nav" popover class="drawer bg-raised border-right border-subtle">
       <div class="flex flex-column" style="height: 100%">
-        <div class="padding-x-20 padding-y-16 border-bottom border-subtle">
-          <router-link to="/" class="a a-color-reset h6 font-weight-700 text-primary">{{ appName }}</router-link>
+        <div class="padding-x-16 padding-y-12 border-bottom border-subtle">
+          <router-link to="/" class="a a-color-reset flex flex-items-center flex-gap-8 text-primary">
+            <span class="inline-flex flex-items-center flex-justify-center shrink-0 size-28px rounded-4 bg-primary-1 text-white font-weight-700 text-body-2" aria-hidden="true">{{ appName.slice(0, 1).toUpperCase() }}</span>
+            <span class="font-weight-700 text-nowrap text-ellipsis">{{ appName }}</span>
+          </router-link>
         </div>
         <div v-if="(state.schema?.tables.length || 0) > 8" class="padding-x-12 padding-top-12">
           <input v-model="navFilter" class="field field-sm" type="search" placeholder="Find a table" aria-label="Find a table">
         </div>
-        <nav class="grow-1 overflow-y-auto padding-12" aria-label="Tables">
+        <nav class="grow-1 overflow-y-auto padding-8" aria-label="Tables">
           <template v-if="views.length">
-            <div class="text-body-4 font-weight-600 text-uppercase letter-spacing-1 text-muted padding-x-12 padding-y-8">Views</div>
+            <div class="flex flex-justify-between text-body-4 font-weight-600 text-uppercase letter-spacing-1 text-muted padding-x-8 padding-y-8"><span>Views</span><span>{{ views.length }}</span></div>
             <router-link
               v-for="v in views"
               :key="'v-' + v.name"
               :to="`/v/${v.name}`"
               :aria-current="current('v', v.name) ? 'page' : null"
-              :class="current('v', v.name) ? 'bg-primary-light-1 text-primary-3' : 'text-secondary hover-bg-surface'"
-              class="a a-color-reset flex flex-items-center flex-gap-12 padding-y-8 padding-x-12 rounded-4 text-body-2"
+              :class="current('v', v.name) ? 'bg-primary-light-1 text-primary-1 font-weight-600' : 'text-secondary hover-bg-surface'"
+              class="a a-color-reset flex flex-items-center flex-gap-8 padding-y-4 padding-x-8 rounded-4 text-body-2"
             >
               <Icon name="view" :size="16" />
               <span class="grow-1 text-nowrap text-ellipsis">{{ v.label }}</span>
             </router-link>
-            <div class="text-body-4 font-weight-600 text-uppercase letter-spacing-1 text-muted padding-x-12 padding-top-16 padding-bottom-8">Tables</div>
           </template>
+          <div class="flex flex-justify-between text-body-4 font-weight-600 text-uppercase letter-spacing-1 text-muted padding-x-8 padding-bottom-8" :class="views.length ? 'padding-top-16' : 'padding-top-4'"><span>Tables</span><span>{{ state.schema?.tables.length || 0 }}</span></div>
           <router-link
             v-for="t in tables"
             :key="t.name"
             :to="`/t/${t.name}`"
             :aria-current="current('t', t.name) ? 'page' : null"
-            :class="current('t', t.name) ? 'bg-primary-light-1 text-primary-3' : 'text-secondary hover-bg-surface'"
-            class="a a-color-reset flex flex-items-center flex-gap-12 padding-y-8 padding-x-12 rounded-4 text-body-2"
+            :class="current('t', t.name) ? 'bg-primary-light-1 text-primary-1 font-weight-600' : 'text-secondary hover-bg-surface'"
+            class="a a-color-reset flex flex-items-center flex-gap-8 padding-y-4 padding-x-8 rounded-4 text-body-2"
           >
             <Icon name="table" :size="16" />
             <span class="grow-1 text-nowrap text-ellipsis">{{ t.label }}</span>
           </router-link>
-          <p v-if="!tables.length" class="text-body-3 text-muted padding-x-12 padding-y-8">No tables match.</p>
+          <p v-if="!tables.length" class="text-body-3 text-muted padding-x-8 padding-y-8">No tables match.</p>
         </nav>
-        <div v-if="state.session?.user" class="flex flex-items-center flex-gap-8 padding-x-20 padding-y-12 border-top border-subtle">
-          <span class="grow-1 text-body-3 text-secondary text-nowrap text-ellipsis">{{ state.session.user }}</span>
-          <button type="button" class="button button-sm bg-transparent border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4" @click="logout">
-            <Icon name="logout" :size="16" /> Log out
-          </button>
+        <div class="flex flex-column flex-gap-4 padding-8 border-top border-subtle">
+          <router-link
+            to="/setup"
+            :aria-current="route.path === '/setup' ? 'page' : null"
+            :class="route.path === '/setup' ? 'bg-primary-light-1 text-primary-1 font-weight-600' : 'text-secondary hover-bg-surface'"
+            class="a a-color-reset flex flex-items-center flex-gap-8 padding-y-4 padding-x-8 rounded-4 text-body-2"
+          >
+            <Icon name="setup" :size="16" /> Setup
+          </router-link>
+          <div v-if="state.session?.user" class="flex flex-items-center flex-gap-8 padding-x-8 padding-y-4">
+            <span class="grow-1 text-body-3 text-muted text-nowrap text-ellipsis">{{ state.session.user }}</span>
+            <button type="button" class="inline-flex flex-items-center flex-gap-4 bg-transparent border-none padding-0 cursor-pointer text-body-3 text-secondary hover-text-primary" @click="logout">
+              <Icon name="logout" :size="14" /> Log out
+            </button>
+          </div>
         </div>
       </div>
     </aside>
@@ -110,7 +123,7 @@ async function logout() {
         </button>
         <span class="font-weight-700 text-primary text-nowrap text-ellipsis">{{ appName }}</span>
       </div>
-      <div class="padding-x-32 padding-y-24 padding-x-16-sm padding-y-16-sm">
+      <div class="padding-x-24 padding-y-20 padding-x-16-sm padding-y-16-sm">
         <router-view :key="route.path" />
       </div>
     </main>
