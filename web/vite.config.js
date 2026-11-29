@@ -24,4 +24,9 @@ export default defineConfig({
   server: {
     proxy: { '/api': 'http://127.0.0.1:8080' },
   },
+  // `npm test`: the app's own tests, no server (src/**/*.test.js).
+  test: {
+    environment: 'happy-dom',
+    include: ['src/**/*.test.js'],
+  },
 })

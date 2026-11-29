@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "vite build",
     "check": "alloy-check src/ --css src/app.css",
-    "e2e": "npm run build && playwright test"
+    "e2e": "npm run build && playwright test",
+    "test": "vitest run"
   },
   "dependencies": {
     "@alloyhtml/css": "1.0.14",
@@ -16,6 +17,10 @@
   "devDependencies": {
     "@playwright/test": "1.65.1",
     "@vitejs/plugin-vue": "6.0.11",
-    "vite": "8.4.0"
+    "@vue/test-utils": "2.6.0",
+    "ajv": "8.20.0",
+    "happy-dom": "21.0.4",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
   }
 }

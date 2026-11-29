@@ -46,8 +46,14 @@ func (c *client) do(method, path, body string) reply {
 		c.t.Fatal(err)
 	}
 	defer res.Body.Close()
+	raw, err := io.ReadAll(res.Body)
+	if err != nil {
+		c.t.Fatal(err)
+	}
+	// Every exchange in these tests is held to the API contract.
+	checkContract(c.t, method, strings.SplitN(path, "?", 2)[0], body, res.StatusCode, raw)
 	var out map[string]any
-	json.NewDecoder(res.Body).Decode(&out)
+	json.Unmarshal(raw, &out)
 	return reply{res.StatusCode, out}
 }
 

@@ -1,0 +1,37 @@
+import { describe, test, expect } from 'vitest'
+import { readSort, writeSort, readFilters, activeFilters, optionLabel, shortText } from './format.js'
+import { statusColumn, roleColumn } from './test/fixtures.js'
+
+describe('list state in the URL', () => {
+  test('sort round-trips through ?s=', () => {
+    expect(readSort('-joined_on')).toEqual({ column: 'joined_on', desc: true })
+    expect(readSort('email')).toEqual({ column: 'email', desc: false })
+    expect(readSort(undefined)).toBe(null)
+    expect(writeSort({ column: 'joined_on', desc: true })).toBe('-joined_on')
+    expect(writeSort(null)).toBe(undefined)
+  })
+
+  test('filters survive a broken or hand-edited URL', () => {
+    expect(readFilters('{"status":["active"]}')).toEqual({ status: ['active'] })
+    expect(readFilters('not json')).toEqual({})
+    expect(readFilters('[1,2]')).toEqual({})
+    expect(readFilters(undefined)).toEqual({})
+  })
+
+  test('empty filters are dropped before they reach the URL', () => {
+    const f = activeFilters({ email: '', status: [], age: { min: '', max: undefined }, outlet_id: [null], vip: false, joined_on: { min: '2024-01-01' } })
+    expect(f).toEqual({ outlet_id: [null], vip: false, joined_on: { min: '2024-01-01' } })
+  })
+})
+
+test('enum values read as their labels, whatever their type', () => {
+  expect(optionLabel(statusColumn, 'banned')).toBe('Banned')
+  expect(optionLabel(roleColumn, 1)).toBe('Admin')
+  expect(optionLabel(roleColumn, '2')).toBe('Staff')
+  expect(optionLabel(roleColumn, 9)).toBe('9')
+})
+
+test('long text is cut with an ellipsis', () => {
+  expect(shortText('a'.repeat(200), 10)).toBe('aaaaaaaaa…')
+  expect(shortText('short')).toBe('short')
+})

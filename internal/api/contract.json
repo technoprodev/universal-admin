@@ -1,0 +1,240 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/technoprodev/universal-admin/api-contract.json",
+  "title": "Universal Admin API contract",
+  "description": "Every request body and response of /api, one definition each. The Go tests check every real response against it, and the web app's tests check their fake responses against it, so both sides agree without a server running. Endpoints are listed at the top of internal/api/api.go.",
+  "$defs": {
+    "scalar": {
+      "description": "A column value. Ints are numbers, decimals are strings (no float rounding), dates are \"2006-01-02\", datetimes \"2006-01-02 15:04:05\", booleans are booleans, JSON columns are strings.",
+      "type": ["string", "number", "boolean", "null"]
+    },
+    "error": {
+      "description": "Any status 400 and above.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["error"],
+      "properties": {
+        "error": { "type": "string", "minLength": 1 },
+        "fields": { "type": "object", "description": "Column name to what is wrong with it, for showing beside the input.", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "session": {
+      "description": "GET /api/session",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["login_required", "user", "app_name"],
+      "properties": {
+        "login_required": { "type": "boolean" },
+        "user": { "type": ["string", "null"] },
+        "app_name": { "type": "string" }
+      }
+    },
+    "loginRequest": {
+      "description": "POST /api/login body",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["username", "password"],
+      "properties": { "username": { "type": "string" }, "password": { "type": "string" } }
+    },
+    "loginResult": {
+      "description": "POST /api/login and POST /api/logout",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["user"],
+      "properties": { "user": { "type": ["string", "null"] } }
+    },
+    "model": {
+      "description": "GET /api/schema: everything the app renders, resolved from the config and the database.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["app_name", "tables", "views"],
+      "properties": {
+        "app_name": { "type": "string" },
+        "tables": { "type": "array", "items": { "$ref": "#/$defs/table" } },
+        "views": { "type": "array", "items": { "$ref": "#/$defs/view" } }
+      }
+    },
+    "table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "label", "primary_key", "display", "columns", "list_columns", "sort", "permissions", "bulk_edit", "related"],
+      "properties": {
+        "name": { "type": "string" },
+        "label": { "type": "string" },
+        "primary_key": { "type": "string", "description": "Empty when the table has no single-column key: its rows can't be opened, changed or deleted." },
+        "display": { "type": "string", "description": "The column that names a row." },
+        "columns": { "type": "array", "items": { "$ref": "#/$defs/column" } },
+        "list_columns": { "type": "array", "items": { "type": "string" } },
+        "sort": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["column", "desc"],
+          "properties": { "column": { "type": "string" }, "desc": { "type": "boolean" } }
+        },
+        "permissions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["create", "read", "update", "delete"],
+          "properties": { "create": { "type": "boolean" }, "read": { "type": "boolean" }, "update": { "type": "boolean" }, "delete": { "type": "boolean" } }
+        },
+        "bulk_edit": { "type": "array", "items": { "type": "string" } },
+        "related": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["table", "via", "label"],
+            "properties": { "table": { "type": "string" }, "via": { "type": "string" }, "label": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "column": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "label", "type", "widget", "filter", "required", "readonly", "nullable"],
+      "properties": {
+        "name": { "type": "string" },
+        "label": { "type": "string" },
+        "type": { "enum": ["string", "text", "int", "decimal", "bool", "date", "datetime", "time", "enum", "json", "binary", "relation"] },
+        "widget": { "enum": ["text", "textarea", "number", "toggle", "date", "datetime", "time", "select", "relation", "json", "none"] },
+        "filter": { "enum": ["contains", "range", "in", "equals", "none"] },
+        "required": { "type": "boolean" },
+        "readonly": { "type": "boolean" },
+        "nullable": { "type": "boolean" },
+        "options": { "type": "array", "items": { "$ref": "#/$defs/option" } },
+        "relation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["table", "key", "display"],
+          "properties": { "table": { "type": "string", "minLength": 1 }, "key": { "type": "string", "minLength": 1 }, "display": { "type": "string", "minLength": 1 } }
+        }
+      }
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "label"],
+      "properties": { "value": { "type": ["string", "number", "boolean"] }, "label": { "type": "string" } }
+    },
+    "view": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "label", "base", "columns"],
+      "properties": {
+        "name": { "type": "string" },
+        "label": { "type": "string" },
+        "base": { "type": "string" },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "label", "table", "column", "path", "type"],
+            "properties": {
+              "key": { "type": "string", "description": "As written in the config: total, or outlets.city. Rows of the view use it as the value's key." },
+              "label": { "type": "string" },
+              "table": { "type": "string" },
+              "column": { "type": "string" },
+              "path": { "type": "array", "items": { "type": "string" }, "description": "Relation columns walked from the base, as table.column." },
+              "type": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "listRequest": {
+      "description": "POST /api/tables/{table}/list and /api/views/{view}/list body. Everything is optional. Views take search and sort only.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "page": { "type": "integer", "minimum": 1 },
+        "per_page": { "type": "integer", "minimum": 1, "maximum": 500 },
+        "sort": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["column"],
+          "properties": { "column": { "type": "string" }, "desc": { "type": "boolean" } }
+        },
+        "search": { "type": "string" },
+        "filters": {
+          "type": "object",
+          "description": "Column name to a filter value, by the column's filter: contains \"text\", range {min, max}, equals value, in [values, null for none].",
+          "additionalProperties": {
+            "oneOf": [
+              { "$ref": "#/$defs/scalar" },
+              { "type": "array", "items": { "$ref": "#/$defs/scalar" } },
+              { "type": "object", "additionalProperties": false, "properties": { "min": { "$ref": "#/$defs/scalar" }, "max": { "$ref": "#/$defs/scalar" } } }
+            ]
+          }
+        },
+        "parent": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["column", "value"],
+          "properties": { "column": { "type": "string" }, "value": { "$ref": "#/$defs/scalar" } }
+        }
+      }
+    },
+    "row": {
+      "description": "GET, POST and PATCH of a row, and each row of a list.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["values"],
+      "properties": {
+        "id": { "$ref": "#/$defs/scalar", "description": "The primary key's value; left out for tables without one." },
+        "values": { "type": "object", "additionalProperties": { "$ref": "#/$defs/scalar" } },
+        "labels": { "type": "object", "description": "Relation column to the linked row's name.", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "listResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rows", "total", "page", "per_page"],
+      "properties": {
+        "rows": { "type": "array", "items": { "$ref": "#/$defs/row" } },
+        "total": { "type": "integer", "minimum": 0 },
+        "page": { "type": "integer", "minimum": 1 },
+        "per_page": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "rowData": {
+      "description": "POST /api/tables/{table}/rows and PATCH .../rows/{id} body: column name to new value.",
+      "type": "object",
+      "additionalProperties": { "type": ["string", "number", "boolean", "null", "object", "array"] }
+    },
+    "deleteResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deleted"],
+      "properties": { "deleted": { "const": 1 } }
+    },
+    "bulkRequest": {
+      "description": "POST /api/tables/{table}/bulk body: set values on the rows, or delete them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ids"],
+      "properties": {
+        "ids": { "type": "array", "minItems": 1, "maxItems": 1000, "items": { "$ref": "#/$defs/scalar" } },
+        "set": { "$ref": "#/$defs/rowData" },
+        "delete": { "type": "boolean" }
+      }
+    },
+    "bulkResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["affected"],
+      "properties": { "affected": { "type": "integer", "minimum": 0 } }
+    },
+    "optionsResult": {
+      "description": "GET /api/tables/{table}/columns/{column}/options",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["options", "more"],
+      "properties": {
+        "options": { "type": "array", "items": { "$ref": "#/$defs/option" } },
+        "more": { "type": "boolean", "description": "There are more matches than returned: search to narrow down." }
+      }
+    }
+  }
+}
