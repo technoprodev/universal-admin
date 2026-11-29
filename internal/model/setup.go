@@ -1,6 +1,8 @@
 package model
 
 import (
+	"bytes"
+	"fmt"
 	"net/url"
 	"path/filepath"
 	"strings"
@@ -12,8 +14,8 @@ import (
 )
 
 // Setup describes the configuration in effect for people to read: every
-// table and column, hidden ones too, and which settings the config file set
-// (the rest were detected from the database or defaulted).
+// table and column, hidden ones too, which settings the config file set,
+// and which were guessed from names (the rest were detected or defaulted).
 type Setup struct {
 	Database   SetupDatabase `json:"database"`
 	Users      int           `json:"users"`
@@ -32,7 +34,7 @@ type SetupTable struct {
 	Name        string        `json:"name"`
 	Label       string        `json:"label"`
 	Hidden      bool          `json:"hidden"`
-	HiddenBy    string        `json:"hidden_by"` // "", "config" or "only_listed"
+	HiddenBy    string        `json:"hidden_by"` // "", "config", "only_listed" or "guess"
 	PrimaryKey  string        `json:"primary_key"`
 	Permissions Permissions   `json:"permissions"`
 	ListColumns []string      `json:"list_columns"`
@@ -41,6 +43,7 @@ type SetupTable struct {
 	Related     []Related     `json:"related"`
 	Columns     []SetupColumn `json:"columns"`
 	Config      []string      `json:"config"`
+	Guessed     []string      `json:"guessed"`
 }
 
 type SetupColumn struct {
@@ -53,9 +56,11 @@ type SetupColumn struct {
 	Required bool             `json:"required"`
 	Readonly bool             `json:"readonly"`
 	Hidden   bool             `json:"hidden"`
+	Auto     string           `json:"auto,omitempty"`
 	Options  []config.Option  `json:"options,omitempty"`
 	Relation *config.Relation `json:"relation,omitempty"`
 	Config   []string         `json:"config"`
+	Guessed  []string         `json:"guessed"`
 }
 
 // Explain builds the Setup for a resolved model.
@@ -65,36 +70,70 @@ func Explain(cfg *config.Config, s *dbschema.Schema, m *Model) *Setup {
 		Database:   SetupDatabase{Driver: driver, Name: databaseName(driver, rest)},
 		Users:      len(cfg.Users),
 		OnlyListed: cfg.OnlyListed,
-		Tables:     explainSetupOrder(cfg, s, m),
+		Tables:     []SetupTable{},
 		Views:      m.Views,
 	}
-	// Users are left out of the copy: their password hashes stay on the server.
-	eff := EffectiveConfig(cfg, s, m, redactedDatabase(cfg.Database))
-	eff.Users = nil
-	if raw, err := yaml.Marshal(eff); err == nil {
+	for _, name := range allTables(s, m) {
+		out.Tables = append(out.Tables, explainTable(cfg, s.Table(name), m.Table(name), m.HiddenTables[name]))
+	}
+	// The copy leaves out the users: their password hashes stay on the server.
+	if raw, err := ConfigYAML(cfg, s, m, redactedDatabase(cfg.Database), false); err == nil {
 		out.YAML = string(raw)
 	}
 	return out
 }
 
-func explainTable(cfg *config.Config, dt *dbschema.Table, t *Table) SetupTable {
-	tc, listed := cfg.Tables.Get(dt.Name)
+// allTables is every table: shown ones in sidebar order, then hidden ones
+// in database order.
+func allTables(s *dbschema.Schema, m *Model) []string {
+	var out []string
+	for _, t := range m.Tables {
+		out = append(out, t.Name)
+	}
+	for _, t := range s.Tables {
+		if m.Table(t.Name) == nil {
+			out = append(out, t.Name)
+		}
+	}
+	return out
+}
+
+func columnConfig(cc *config.Column) []string {
+	out := []string{}
+	if cc == nil {
+		return out
+	}
+	set := func(name string, isSet bool) {
+		if isSet {
+			out = append(out, name)
+		}
+	}
+	set("label", cc.Label != "")
+	set("hidden", cc.Hidden != nil)
+	set("type", cc.Type != "")
+	set("widget", cc.Widget != "")
+	set("filter", cc.Filter != "")
+	set("required", cc.Required != nil)
+	set("readonly", cc.Readonly != nil)
+	set("options", len(cc.Options) > 0)
+	set("relation", cc.Relation != nil)
+	set("auto", cc.Auto != "")
+	return out
+}
+
+func explainTable(cfg *config.Config, dt *dbschema.Table, t *Table, hiddenBy string) SetupTable {
+	tc, _ := cfg.Tables.Get(dt.Name)
 	if tc == nil {
 		tc = &config.Table{}
 	}
-	st := SetupTable{
-		Name:       dt.Name,
-		PrimaryKey: dt.SinglePrimaryKey(),
-		Columns:    []SetupColumn{},
-		Config:     []string{},
-	}
+	st := SetupTable{Name: dt.Name, PrimaryKey: dt.SinglePrimaryKey(), Columns: []SetupColumn{}, Config: []string{}, Guessed: []string{}}
 	set := func(name string, isSet bool) {
 		if isSet {
 			st.Config = append(st.Config, name)
 		}
 	}
 	set("label", tc.Label != "")
-	set("hidden", tc.Hidden)
+	set("hidden", tc.Hidden != nil)
 	set("list_columns", len(tc.ListColumns) > 0)
 	set("sort", tc.Sort != "")
 	set("permissions", tc.Permissions != nil)
@@ -102,10 +141,9 @@ func explainTable(cfg *config.Config, dt *dbschema.Table, t *Table) SetupTable {
 	set("related", tc.Related != nil)
 
 	if t == nil {
-		st.Hidden = true
-		st.HiddenBy = "config"
-		if !listed && cfg.OnlyListed {
-			st.HiddenBy = "only_listed"
+		st.Hidden, st.HiddenBy = true, hiddenBy
+		if hiddenBy == "guess" {
+			st.Guessed = append(st.Guessed, "hidden")
 		}
 		st.Label = tc.Label
 		if st.Label == "" {
@@ -115,42 +153,29 @@ func explainTable(cfg *config.Config, dt *dbschema.Table, t *Table) SetupTable {
 		for _, dc := range dt.Columns {
 			st.Columns = append(st.Columns, SetupColumn{
 				Name: dc.Name, Label: Humanize(dc.Name), DBType: dc.SQLType, Type: string(dc.Kind),
-				Widget: defaultWidget[string(dc.Kind)], Filter: defaultFilter[string(dc.Kind)], Config: []string{},
+				Widget: defaultWidget[string(dc.Kind)], Filter: defaultFilter[string(dc.Kind)], Config: []string{}, Guessed: []string{},
 			})
 		}
 		return st
 	}
 
 	st.Label, st.Permissions, st.ListColumns, st.Sort, st.BulkEdit, st.Related = t.Label, t.Permissions, t.ListColumns, t.Sort, t.BulkEdit, t.Related
+	st.Guessed = append(st.Guessed, t.Guessed...)
 	for _, dc := range dt.Columns {
 		cc, _ := tc.Columns.Get(dc.Name)
-		if cc == nil {
-			cc = &config.Column{}
-		}
-		sc := SetupColumn{Name: dc.Name, DBType: dc.SQLType, Config: []string{}}
-		mark := func(name string, isSet bool) {
-			if isSet {
-				sc.Config = append(sc.Config, name)
-			}
-		}
-		mark("label", cc.Label != "")
-		mark("hidden", cc.Hidden)
-		mark("type", cc.Type != "")
-		mark("widget", cc.Widget != "")
-		mark("filter", cc.Filter != "")
-		mark("required", cc.Required != nil)
-		mark("readonly", cc.Readonly != nil)
-		mark("options", len(cc.Options) > 0)
-		mark("relation", cc.Relation != nil)
-
+		sc := SetupColumn{Name: dc.Name, DBType: dc.SQLType, Config: columnConfig(cc), Guessed: []string{}}
 		if c := t.Column(dc.Name); c != nil {
 			sc.Label, sc.Type, sc.Widget, sc.Filter = c.Label, c.Type, c.Widget, c.Filter
-			sc.Required, sc.Readonly, sc.Options, sc.Relation = c.Required, c.Readonly, c.Options, c.Relation
+			sc.Required, sc.Readonly, sc.Auto, sc.Options, sc.Relation = c.Required, c.Readonly, c.Auto, c.Options, c.Relation
+			sc.Guessed = append(sc.Guessed, c.Guessed...)
 		} else {
 			sc.Hidden = true
-			sc.Label = cc.Label
-			if sc.Label == "" {
-				sc.Label = Humanize(dc.Name)
+			if t.HiddenColumns[dc.Name] == "guess" {
+				sc.Guessed = append(sc.Guessed, "hidden")
+			}
+			sc.Label = Humanize(dc.Name)
+			if cc != nil && cc.Label != "" {
+				sc.Label = cc.Label
 			}
 			sc.Type = string(dc.Kind)
 			sc.Widget, sc.Filter = "none", "none"
@@ -160,92 +185,208 @@ func explainTable(cfg *config.Config, dt *dbschema.Table, t *Table) SetupTable {
 	return st
 }
 
-// EffectiveConfig writes out the configuration in effect as a config file:
-// every table and column with what was detected or set, so it can be
-// edited instead of written from nothing. database goes in as given.
-func EffectiveConfig(cfg *config.Config, s *dbschema.Schema, m *Model, database string) *config.Config {
-	out := &config.Config{
-		AppName:    m.AppName,
-		Database:   database,
-		Listen:     cfg.Listen,
-		Users:      cfg.Users,
-		OnlyListed: cfg.OnlyListed,
-		Views:      cfg.Views,
+// ConfigYAML writes the configuration in effect as a config file people
+// can edit: one line per column with its label and anything set or guessed,
+// and what was found in the database as a comment beside it. Loaded back,
+// it gives exactly the same admin. database goes in as given; users only
+// when asked, since their password hashes are secrets.
+func ConfigYAML(cfg *config.Config, s *dbschema.Schema, m *Model, database string, users bool) ([]byte, error) {
+	root := &yaml.Node{Kind: yaml.MappingNode}
+	add := func(parent *yaml.Node, key string, value *yaml.Node) {
+		parent.Content = append(parent.Content, &yaml.Node{Kind: yaml.ScalarNode, Value: key}, value)
 	}
-	if out.AppName == "Universal Admin" && cfg.AppName == "" {
-		out.AppName = ""
-	}
-	yes, no := true, false
-	boolPtr := func(b bool) *bool {
-		if b {
-			return &yes
+	scalar := func(v string) *yaml.Node { return &yaml.Node{Kind: yaml.ScalarNode, Value: v} }
+	encode := func(v any, flow bool) *yaml.Node {
+		n := &yaml.Node{}
+		if err := n.Encode(v); err != nil {
+			return scalar(fmt.Sprint(v))
 		}
-		return &no
+		if flow {
+			n.Style = yaml.FlowStyle
+		}
+		return n
 	}
 
-	for _, st := range explainSetupOrder(cfg, s, m) {
-		t := m.Table(st.Name)
-		tc := &config.Table{Label: st.Label}
-		if st.Hidden {
-			if st.HiddenBy == "config" {
-				tc.Hidden = true
-				out.Tables.Set(st.Name, tc)
+	if cfg.AppName != "" {
+		add(root, "app_name", scalar(cfg.AppName))
+	}
+	add(root, "database", scalar(database))
+	if cfg.Listen != "" {
+		add(root, "listen", scalar(cfg.Listen))
+	}
+	if users && len(cfg.Users) > 0 {
+		add(root, "users", encode(cfg.Users, false))
+	}
+	if cfg.OnlyListed {
+		add(root, "only_listed", encode(true, false))
+	}
+
+	tables := &yaml.Node{Kind: yaml.MappingNode}
+	for _, name := range allTables(s, m) {
+		dt, t := s.Table(name), m.Table(name)
+		tc, _ := cfg.Tables.Get(name)
+		if tc == nil {
+			tc = &config.Table{}
+		}
+		if t == nil {
+			switch m.HiddenTables[name] {
+			case "only_listed":
+				continue // only_listed hides it already
+			case "guess":
+				v := encode(map[string]bool{"hidden": true}, true)
+				v.LineComment = frameworkTable(name) + " bookkeeping, hidden by guess"
+				add(tables, name, v)
+			default:
+				add(tables, name, encode(map[string]bool{"hidden": true}, true))
 			}
-			continue // only_listed hides it already
+			continue
 		}
-		tc.ListColumns = t.ListColumns
-		if t.Sort.Column != "" {
-			tc.Sort = t.Sort.Column
-			if t.Sort.Desc {
-				tc.Sort += " desc"
+
+		tn := &yaml.Node{Kind: yaml.MappingNode}
+		add(tn, "label", scalar(t.Label))
+		if len(tc.ListColumns) > 0 || contains(t.Guessed, "list_columns") {
+			v := encode(t.ListColumns, true)
+			if len(tc.ListColumns) == 0 {
+				v.LineComment = fmt.Sprintf("picked from %d columns; the record page shows them all", len(t.Columns))
 			}
+			add(tn, "list_columns", v)
 		}
-		tc.Permissions = &config.Permissions{Create: boolPtr(t.Permissions.Create), Read: boolPtr(t.Permissions.Read), Update: boolPtr(t.Permissions.Update), Delete: boolPtr(t.Permissions.Delete)}
-		if len(t.BulkEdit) > 0 {
-			tc.BulkEdit = t.BulkEdit
+		if tc.Sort != "" {
+			add(tn, "sort", scalar(tc.Sort))
 		}
-		if len(t.Related) > 0 {
-			for _, r := range t.Related {
-				tc.Related = append(tc.Related, config.Related{Table: r.Table, Via: r.Via, Label: r.Label})
+		if tc.Permissions != nil {
+			add(tn, "permissions", encode(tc.Permissions, true))
+		}
+		if len(tc.BulkEdit) > 0 {
+			add(tn, "bulk_edit", encode(tc.BulkEdit, true))
+		}
+		if tc.Related != nil {
+			rel := &yaml.Node{Kind: yaml.SequenceNode}
+			for _, r := range tc.Related {
+				rel.Content = append(rel.Content, encode(r, true))
 			}
+			add(tn, "related", rel)
 		}
-		for _, sc := range st.Columns {
-			if sc.Hidden {
-				tc.Columns.Set(sc.Name, &config.Column{Hidden: true})
+
+		cols := &yaml.Node{Kind: yaml.MappingNode}
+		for _, dc := range dt.Columns {
+			cc, _ := tc.Columns.Get(dc.Name)
+			if cc == nil {
+				cc = &config.Column{}
+			}
+			c := t.Column(dc.Name)
+			v := &yaml.Node{Kind: yaml.MappingNode, Style: yaml.FlowStyle}
+			if c == nil { // hidden
+				if cc.Label != "" {
+					add(v, "label", scalar(cc.Label))
+				}
+				add(v, "hidden", encode(true, false))
+				v.LineComment = string(dc.Kind)
+				if t.HiddenColumns[dc.Name] == "guess" {
+					v.LineComment += ", looks like a secret, hidden by guess"
+				}
+				add(cols, dc.Name, v)
 				continue
 			}
-			c := &config.Column{Label: sc.Label, Type: sc.Type, Required: boolPtr(sc.Required), Readonly: boolPtr(sc.Readonly), Relation: sc.Relation}
-			if sc.Relation != nil {
-				c.Type = "" // a relation says so itself
+			add(v, "label", scalar(c.Label))
+			if cc.Type != "" {
+				add(v, "type", scalar(cc.Type))
 			}
-			if sc.Type == "enum" {
-				c.Options = sc.Options
+			if cc.Widget != "" {
+				add(v, "widget", scalar(cc.Widget))
 			}
-			if cc, ok := cfg.Tables.Get(st.Name); ok && cc != nil {
-				if orig, ok := cc.Columns.Get(sc.Name); ok && orig != nil {
-					c.Widget, c.Filter = orig.Widget, orig.Filter
-				}
+			if cc.Filter != "" {
+				add(v, "filter", scalar(cc.Filter))
 			}
-			tc.Columns.Set(sc.Name, c)
+			if cc.Required != nil {
+				add(v, "required", encode(*cc.Required, false))
+			}
+			if cc.Readonly != nil {
+				add(v, "readonly", encode(*cc.Readonly, false))
+			}
+			if cc.Auto != "" {
+				add(v, "auto", scalar(cc.Auto))
+			}
+			if len(cc.Options) > 0 {
+				add(v, "options", encode(cc.Options, true))
+			}
+			if cc.Relation != nil {
+				add(v, "relation", encode(cc.Relation, true))
+			} else if contains(c.Guessed, "relation") {
+				add(v, "relation", encode(map[string]string{"table": c.Relation.Table}, true))
+			}
+			v.LineComment = columnFacts(dt, dc, c)
+			add(cols, dc.Name, v)
 		}
-		out.Tables.Set(st.Name, tc)
+		add(tn, "columns", cols)
+		if len(t.Related) > 0 && tc.Related == nil {
+			// Tabs follow the links, so they stay automatic: listed for reading.
+			var tabs []string
+			for _, r := range t.Related {
+				tabs = append(tabs, r.Label)
+			}
+			tn.Content[len(tn.Content)-2].HeadComment = "Tabs on a record, from links in other tables: " + strings.Join(tabs, ", ") + ".\nTo choose them yourself, add related: [{table: ..., via: ...}]."
+		}
+		add(tables, name, tn)
 	}
-	return out
+	add(root, "tables", tables)
+
+	if cfg.Views.Len() > 0 {
+		add(root, "views", encode(cfg.Views, false))
+	}
+
+	var buf bytes.Buffer
+	enc := yaml.NewEncoder(&buf)
+	enc.SetIndent(2)
+	if err := enc.Encode(root); err != nil {
+		return nil, err
+	}
+	enc.Close()
+	return buf.Bytes(), nil
 }
 
-// explainSetupOrder explains every table: shown ones in sidebar order, then
-// hidden ones in database order.
-func explainSetupOrder(cfg *config.Config, s *dbschema.Schema, m *Model) []SetupTable {
-	out := []SetupTable{}
-	for _, t := range m.Tables {
-		out = append(out, explainTable(cfg, s.Table(t.Name), t))
+// columnFacts is the comment beside a column: what the database says about
+// it and what was guessed, in a few words.
+func columnFacts(dt *dbschema.Table, dc *dbschema.Column, c *Column) string {
+	facts := []string{string(dc.Kind)}
+	switch {
+	case c.Relation != nil && contains(c.Guessed, "relation"):
+		facts = append(facts, "link guessed from the name, shows "+c.Relation.Display)
+	case c.Relation != nil:
+		facts = append(facts, "link to "+c.Relation.Table+", shows "+c.Relation.Display)
+	case polymorphic(dt, dc.Name):
+		facts = append(facts, "points at different tables (with its _type), shown as is")
 	}
-	for _, dt := range s.Tables {
-		if m.Table(dt.Name) == nil {
-			out = append(out, explainTable(cfg, dt, nil))
+	switch c.Auto {
+	case "created":
+		facts = append(facts, "filled in on create")
+	case "updated":
+		facts = append(facts, "filled in on every save")
+	}
+	if contains(c.Guessed, "readonly") {
+		facts = append(facts, "a counter, read-only")
+	} else if c.Readonly && c.Auto == "" {
+		facts = append(facts, "read-only")
+	}
+	if c.Required {
+		facts = append(facts, "required")
+	}
+	if len(dc.EnumValues) > 0 {
+		facts = append(facts, "choices: "+strings.Join(dc.EnumValues, ", "))
+	} else if c.Type != "enum" && c.Relation == nil && statusLike(dc.Name) && (dc.Kind == dbschema.KindInt || dc.Kind == dbschema.KindString) {
+		// The names of the states live in the app's code, not the database.
+		facts = append(facts, "if it's a fixed list, add type: enum and options")
+	}
+	return strings.Join(facts, ", ")
+}
+
+func contains(list []string, s string) bool {
+	for _, v := range list {
+		if v == s {
+			return true
 		}
 	}
-	return out
+	return false
 }
 
 // databaseName is what to call the database on screen: its name, or the

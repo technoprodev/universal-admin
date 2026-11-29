@@ -401,3 +401,42 @@ func TestView(t *testing.T) {
 		}
 	})
 }
+
+// Rails-shaped columns (see testdb): the store fills created_at and
+// updated_at itself, so a form never has to.
+func TestTimestampsFillThemselves(t *testing.T) {
+	each(t, func(t *testing.T, s *store.Store) {
+		r, err := s.Create(ctx, "tags", map[string]any{"name": "bulk"})
+		if err != nil {
+			t.Fatalf("creating without timestamps: %v", err)
+		}
+		created, _ := r.Values["created_at"].(string)
+		if len(created) < 19 || created != r.Values["updated_at"] {
+			t.Fatalf("timestamps: %v / %v", r.Values["created_at"], r.Values["updated_at"])
+		}
+		old, err := s.Get(ctx, "tags", "1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, err = s.Update(ctx, "tags", "1", map[string]any{"name": "wholesale2", "created_at": "1999-01-01 00:00:00"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.Values["created_at"] != old.Values["created_at"] {
+			t.Errorf("created_at is readonly: %v -> %v", old.Values["created_at"], r.Values["created_at"])
+		}
+		if r.Values["updated_at"] == old.Values["updated_at"] {
+			t.Error("a save moves updated_at")
+		}
+		if _, shown := r.Values["api_token"]; shown {
+			t.Error("api_token looks like a secret and stays hidden")
+		}
+		child, err := s.Get(ctx, "tags", "2")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if child.Labels["parent_id"] != "wholesale2" {
+			t.Errorf("parent_id is a link guessed from its name: %v", child.Labels)
+		}
+	})
+}

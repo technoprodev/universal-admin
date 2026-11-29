@@ -75,6 +75,9 @@ func statements(script string) []string {
 //	customers 1 ana@x.com (outlet 1, Gold, active), 2 budi@x.com (outlet 2, Bronze, banned), 3 cici@x.com (no outlet, active)
 //	orders 1 by ana 100.50, 2 by ana 20.00 referred by budi, 3 by budi 5.25
 //	tags + customer_tags (many-to-many, composite key), audit_log (no key)
+//	tags is Rails-shaped: created_at/updated_at NOT NULL with no default,
+//	a counter (uses_count), a secret (api_token) and parent_id without a
+//	foreign key; schema_migrations is a framework's bookkeeping table
 const drop = `
 DROP TABLE IF EXISTS customer_tags;
 DROP TABLE IF EXISTS tags;
@@ -83,6 +86,7 @@ DROP TABLE IF EXISTS customers;
 DROP TABLE IF EXISTS memberships;
 DROP TABLE IF EXISTS outlets;
 DROP TABLE IF EXISTS audit_log;
+DROP TABLE IF EXISTS schema_migrations;
 `
 
 const rows = `
@@ -93,7 +97,10 @@ INSERT INTO customers (id, email, outlet_id, membership_id, status, vip, notes, 
   (2, 'budi@x.com', 2, 1, 'banned', FALSE, NULL, '2024-03-02'),
   (3, 'cici@x.com', NULL, NULL, 'active', FALSE, NULL, '2024-06-30');
 INSERT INTO orders (id, customer_id, referrer_id, total) VALUES (1, 1, NULL, 100.50), (2, 1, 2, 20.00), (3, 2, NULL, 5.25);
-INSERT INTO tags (id, name) VALUES (1, 'wholesale'), (2, 'online');
+INSERT INTO tags (id, name, parent_id, uses_count, api_token, created_at, updated_at) VALUES
+  (1, 'wholesale', NULL, 2, 'tok-1', '2024-01-01 10:00:00', '2024-01-01 10:00:00'),
+  (2, 'online', 1, 1, 'tok-2', '2024-01-02 10:00:00', '2024-01-02 10:00:00');
+INSERT INTO schema_migrations (version) VALUES ('20240101000000');
 INSERT INTO customer_tags (customer_id, tag_id) VALUES (1, 1), (1, 2), (2, 2);
 INSERT INTO audit_log (message) VALUES ('started');
 `
@@ -119,7 +126,8 @@ CREATE TABLE orders (
   referrer_id INTEGER REFERENCES customers(id),
   total DECIMAL(10,2) NOT NULL
 );
-CREATE TABLE tags (id INTEGER PRIMARY KEY, name VARCHAR(50) NOT NULL);
+CREATE TABLE tags (id INTEGER PRIMARY KEY, name VARCHAR(50) NOT NULL, parent_id INTEGER, uses_count INTEGER NOT NULL DEFAULT 0, api_token VARCHAR(64), created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL);
+CREATE TABLE schema_migrations (version VARCHAR(255) PRIMARY KEY);
 CREATE TABLE customer_tags (
   customer_id INTEGER NOT NULL REFERENCES customers(id),
   tag_id INTEGER NOT NULL REFERENCES tags(id),
@@ -152,7 +160,8 @@ CREATE TABLE orders (
   FOREIGN KEY (customer_id) REFERENCES customers(id),
   FOREIGN KEY (referrer_id) REFERENCES customers(id)
 );
-CREATE TABLE tags (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(50) NOT NULL);
+CREATE TABLE tags (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(50) NOT NULL, parent_id INT NULL, uses_count INT NOT NULL DEFAULT 0, api_token VARCHAR(64) NULL, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL);
+CREATE TABLE schema_migrations (version VARCHAR(255) PRIMARY KEY);
 CREATE TABLE customer_tags (
   customer_id INT NOT NULL,
   tag_id INT NOT NULL,
@@ -185,7 +194,8 @@ CREATE TABLE orders (
   referrer_id INTEGER REFERENCES customers(id),
   total NUMERIC(10,2) NOT NULL
 );
-CREATE TABLE tags (id SERIAL PRIMARY KEY, name VARCHAR(50) NOT NULL);
+CREATE TABLE tags (id SERIAL PRIMARY KEY, name VARCHAR(50) NOT NULL, parent_id INTEGER, uses_count INTEGER NOT NULL DEFAULT 0, api_token VARCHAR(64), created_at TIMESTAMP NOT NULL, updated_at TIMESTAMP NOT NULL);
+CREATE TABLE schema_migrations (version VARCHAR(255) PRIMARY KEY);
 CREATE TABLE customer_tags (
   customer_id INTEGER NOT NULL REFERENCES customers(id),
   tag_id INTEGER NOT NULL REFERENCES tags(id),

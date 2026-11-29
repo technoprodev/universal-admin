@@ -36,8 +36,10 @@ type User struct {
 }
 
 type Table struct {
-	Label       string           `yaml:"label,omitempty"`
-	Hidden      bool             `yaml:"hidden,omitempty"`
+	Label string `yaml:"label,omitempty"`
+	// Hidden leaves the table out. Unset, framework tables such as
+	// schema_migrations are hidden by guess; false shows them anyway.
+	Hidden      *bool            `yaml:"hidden,omitempty"`
 	Columns     Ordered[*Column] `yaml:"columns,omitempty"`
 	ListColumns []string         `yaml:"list_columns,omitempty"`
 	Sort        string           `yaml:"sort,omitempty"` // "column" or "column desc"
@@ -49,8 +51,10 @@ type Table struct {
 }
 
 type Column struct {
-	Label    string    `yaml:"label,omitempty"`
-	Hidden   bool      `yaml:"hidden,omitempty"`
+	Label string `yaml:"label,omitempty"`
+	// Hidden leaves the column out. Unset, columns that look like secrets
+	// (password_digest, reset_password_token) are hidden by guess.
+	Hidden   *bool     `yaml:"hidden,omitempty"`
 	Readonly *bool     `yaml:"readonly,omitempty"`
 	Required *bool     `yaml:"required,omitempty"`
 	Type     string    `yaml:"type,omitempty"`   // data kind, overrides the database's
@@ -58,6 +62,9 @@ type Column struct {
 	Filter   string    `yaml:"filter,omitempty"` // how the list filters it
 	Options  []Option  `yaml:"options,omitempty"`
 	Relation *Relation `yaml:"relation,omitempty"`
+	// Auto fills the column on save: "created" on insert, "updated" on every
+	// write, "none" never. Unset, created_at and updated_at are guessed.
+	Auto string `yaml:"auto,omitempty"`
 }
 
 // Relation points a column at a row in another table. Key defaults to that
@@ -204,6 +211,9 @@ func (c *Config) Validate() error {
 			if cc.Filter != "" && !contains(Filters, cc.Filter) {
 				errs = append(errs, fmt.Errorf("tables.%s.columns.%s: unknown filter %q (one of %s)", name, col, cc.Filter, strings.Join(Filters, ", ")))
 			}
+			if cc.Auto != "" && !contains(Autos, cc.Auto) {
+				errs = append(errs, fmt.Errorf("tables.%s.columns.%s: unknown auto %q (one of %s)", name, col, cc.Auto, strings.Join(Autos, ", ")))
+			}
 			if cc.Relation != nil && cc.Relation.Table == "" {
 				errs = append(errs, fmt.Errorf("tables.%s.columns.%s: relation needs a table", name, col))
 			}
@@ -270,6 +280,9 @@ func ParseSort(s string) (column string, desc bool, err error) {
 
 // Widgets are the form inputs a column can use.
 var Widgets = []string{"text", "textarea", "number", "toggle", "date", "datetime", "time", "select", "relation", "json", "none"}
+
+// Autos are the ways a column can fill itself on save.
+var Autos = []string{"created", "updated", "none"}
 
 // Filters are the ways a list can filter a column.
 var Filters = []string{"contains", "range", "in", "equals", "none"}

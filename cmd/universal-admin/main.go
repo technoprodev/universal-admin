@@ -46,6 +46,8 @@ func main() {
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		switch args[0] {
+		case "init":
+			return runInit(args[1:], stdout, stderr)
 		case "hash-password":
 			return hashPassword(stdin, stdout, stderr)
 		case "schema":
@@ -72,6 +74,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 
 Usage:
   universal-admin [flags]          serve the admin
+  universal-admin init --db URL    write a config file with everything found in the database
   universal-admin hash-password    make a password_hash for the users list
   universal-admin schema           print the config file's JSON Schema
   universal-admin version

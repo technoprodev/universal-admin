@@ -194,7 +194,7 @@ func TestSchemaMatchesGoTypes(t *testing.T) {
 		sort.Strings(s)
 		return s
 	}
-	for prop, goList := range map[string][]string{"type": Types, "widget": Widgets, "filter": Filters} {
+	for prop, goList := range map[string][]string{"type": Types, "widget": Widgets, "filter": Filters, "auto": Autos} {
 		if !reflect.DeepEqual(enums("column", prop), sorted(goList)) {
 			t.Errorf("column.%s: schema %v, Go %v", prop, enums("column", prop), sorted(goList))
 		}

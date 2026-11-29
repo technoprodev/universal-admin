@@ -41,8 +41,11 @@ function sortWords(t) {
   return `${columnLabel(t, t.sort.column)}, ${t.sort.desc ? 'descending' : 'ascending'}`
 }
 
+const guessWords = { hidden: 'looks like a secret', relation: 'link from the name', readonly: 'a counter', auto: 'fills itself' }
+
 function notes(c) {
   const out = []
+  if (c.auto) out.push(c.auto === 'created' ? 'Filled in on create' : 'Filled in on every save')
   if (c.relation) out.push(`Link to ${c.relation.table}, shows ${c.relation.display}`)
   if (c.options?.length) out.push('Choices: ' + c.options.map((o) => optionLabel(c, o.value)).join(', '))
   if (c.required) out.push('Required')
@@ -68,7 +71,9 @@ async function copyYAML() {
     <p class="text-body-3 text-muted margin-bottom-16">
       How this admin is set up. To change it, edit <code>config.yaml</code> and restart. Settings marked
       <ConfigMark />
-      come from that file; the rest were found in the database or are defaults.
+      come from that file, and
+      <ConfigMark text="guessed" muted />
+      were guessed from names (a password_digest is hidden, created_at fills itself); the rest were found in the database or are defaults.
     </p>
 
     <div v-if="error" class="bg-red-light-1 text-red-dark-1 border border-subtle rounded-8 padding-x-16 padding-y-12 text-body-2">{{ error }}</div>
@@ -115,7 +120,7 @@ async function copyYAML() {
         <summary class="flex flex-items-center flex-wrap flex-gap-8 padding-x-16 padding-y-12 cursor-pointer">
           <span class="text-body-2 font-weight-600" :class="t.hidden ? 'text-muted' : 'text-primary'">{{ t.label }}</span>
           <code class="text-muted">{{ t.name }}</code>
-          <span v-if="t.hidden" class="inline-flex flex-items-center height-24px padding-x-8 rounded-4 text-body-3 bg-sunken text-secondary">{{ t.hidden_by === 'only_listed' ? 'Hidden: not listed' : 'Hidden by config' }}</span>
+          <span v-if="t.hidden" class="inline-flex flex-items-center height-24px padding-x-8 rounded-4 text-body-3 bg-sunken text-secondary">{{ { only_listed: 'Hidden: not listed', guess: "Hidden: a framework's bookkeeping" }[t.hidden_by] || 'Hidden by config' }}</span>
           <span class="grow-1"></span>
           <span class="text-body-3 text-muted">{{ t.columns.length }} columns<template v-if="t.related.length"> · {{ t.related.length }} linked</template></span>
         </summary>
@@ -173,7 +178,8 @@ async function copyYAML() {
                   </td>
                   <td>
                     <div v-for="n in notes(c)" :key="n">{{ n }}</div>
-                    <ConfigMark v-for="s in c.config.filter((s) => ['relation', 'options', 'required', 'readonly'].includes(s))" :key="s" :text="s + ': config'" class="margin-right-4" />
+                    <ConfigMark v-for="s in c.config.filter((s) => ['relation', 'options', 'required', 'readonly', 'auto'].includes(s))" :key="s" :text="s + ': config'" class="margin-right-4" />
+                    <ConfigMark v-for="g in c.guessed" :key="'g' + g" :text="'guessed: ' + (guessWords[g] || g)" muted class="margin-right-4" />
                   </td>
                 </tr>
               </tbody>

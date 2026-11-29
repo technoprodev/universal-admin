@@ -22,7 +22,7 @@ func TestSchemaReadsTheShop(t *testing.T) {
 			for _, tb := range s.Tables {
 				names = append(names, tb.Name)
 			}
-			if got := strings.Join(names, ","); got != "audit_log,customer_tags,customers,memberships,orders,outlets,tags" {
+			if got := strings.Join(names, ","); got != "audit_log,customer_tags,customers,memberships,orders,outlets,schema_migrations,tags" {
 				t.Fatalf("tables = %s", got)
 			}
 

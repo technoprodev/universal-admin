@@ -16,6 +16,9 @@ type Model struct {
 	AppName string   `json:"app_name"`
 	Tables  []*Table `json:"tables"`
 	Views   []*View  `json:"views"`
+	// HiddenTables says why each table not in Tables is hidden: "config",
+	// "only_listed" or "guess". For the Setup page; the app never sees it.
+	HiddenTables map[string]string `json:"-"`
 }
 
 type Table struct {
@@ -29,6 +32,10 @@ type Table struct {
 	Permissions Permissions `json:"permissions"`
 	BulkEdit    []string    `json:"bulk_edit"`
 	Related     []Related   `json:"related"`
+	// Guessed lists the settings guessed from names, and HiddenColumns why
+	// each hidden column is hidden ("config" or "guess"). Setup page only.
+	Guessed       []string          `json:"-"`
+	HiddenColumns map[string]string `json:"-"`
 }
 
 type Column struct {
@@ -42,6 +49,11 @@ type Column struct {
 	Nullable bool             `json:"nullable"`
 	Options  []config.Option  `json:"options,omitempty"`
 	Relation *config.Relation `json:"relation,omitempty"`
+	// Auto is "created" or "updated" for a timestamp the server fills on
+	// save; such a column is readonly in forms.
+	Auto string `json:"auto,omitempty"`
+	// Guessed lists the settings guessed from names. Setup page only.
+	Guessed []string `json:"-"`
 }
 
 type Sort struct {
@@ -117,6 +129,7 @@ type resolver struct {
 	// visible holds the tables that end up in the model; relations to any
 	// other table fall back to a plain value.
 	visible map[string]bool
+	hidden  map[string]string
 }
 
 func (r *resolver) fail(format string, a ...any) {
@@ -125,7 +138,8 @@ func (r *resolver) fail(format string, a ...any) {
 
 func (r *resolver) run() *Model {
 	// Empty lists are [] rather than null in JSON, so the UI needs no checks.
-	m := &Model{AppName: r.cfg.AppName, Tables: []*Table{}, Views: []*View{}}
+	m := &Model{AppName: r.cfg.AppName, Tables: []*Table{}, Views: []*View{}, HiddenTables: map[string]string{}}
+	r.hidden = m.HiddenTables
 	if m.AppName == "" {
 		m.AppName = "Universal Admin"
 	}
@@ -163,16 +177,25 @@ func (r *resolver) tableOrder() []string {
 			r.fail("tables.%s: no such table in the database", name)
 			continue
 		}
-		if t := r.cfg.Tables.Values[name]; t != nil && t.Hidden {
-			continue
+		tc := r.cfg.Tables.Values[name]
+		switch {
+		case tc != nil && tc.Hidden != nil && *tc.Hidden:
+			r.hidden[name] = "config"
+		case (tc == nil || tc.Hidden == nil) && frameworkTable(name) != "":
+			r.hidden[name] = "guess"
+		default:
+			out = append(out, name)
 		}
-		out = append(out, name)
 	}
-	if !r.cfg.OnlyListed {
-		for _, t := range r.s.Tables {
-			if !listed[t.Name] {
-				out = append(out, t.Name)
-			}
+	for _, t := range r.s.Tables {
+		switch {
+		case listed[t.Name]:
+		case r.cfg.OnlyListed:
+			r.hidden[t.Name] = "only_listed"
+		case frameworkTable(t.Name) != "":
+			r.hidden[t.Name] = "guess"
+		default:
+			out = append(out, t.Name)
 		}
 	}
 	return out
@@ -189,12 +212,13 @@ func (r *resolver) table(dt *dbschema.Table) *Table {
 	tc := r.tableConfig(dt.Name)
 	where := "tables." + dt.Name
 	t := &Table{
-		Name:       dt.Name,
-		Label:      tc.Label,
-		PrimaryKey: dt.SinglePrimaryKey(),
-		Display:    displayColumn(dt),
-		Columns:    []*Column{},
-		BulkEdit:   []string{},
+		Name:          dt.Name,
+		Label:         tc.Label,
+		PrimaryKey:    dt.SinglePrimaryKey(),
+		Display:       displayColumn(dt),
+		Columns:       []*Column{},
+		BulkEdit:      []string{},
+		HiddenColumns: map[string]string{},
 	}
 	if t.Label == "" {
 		t.Label = Humanize(dt.Name)
@@ -207,7 +231,12 @@ func (r *resolver) table(dt *dbschema.Table) *Table {
 	}
 	for _, dc := range dt.Columns {
 		cc, _ := tc.Columns.Get(dc.Name)
-		if cc != nil && cc.Hidden {
+		switch {
+		case cc != nil && cc.Hidden != nil && *cc.Hidden:
+			t.HiddenColumns[dc.Name] = "config"
+			continue
+		case (cc == nil || cc.Hidden == nil) && secretColumn(dc.Name, dc.Kind) && dc.Name != t.PrimaryKey:
+			t.HiddenColumns[dc.Name] = "guess"
 			continue
 		}
 		if c := r.column(where+".columns."+dc.Name, dt, dc, cc, t.PrimaryKey); c != nil {
@@ -225,6 +254,10 @@ func (r *resolver) table(dt *dbschema.Table) *Table {
 			if c.Type != "text" && c.Type != "json" && c.Type != "binary" {
 				t.ListColumns = append(t.ListColumns, c.Name)
 			}
+		}
+		if len(t.ListColumns) > maxListColumns {
+			t.ListColumns = guessListColumns(dt, t)
+			t.Guessed = append(t.Guessed, "list_columns")
 		}
 	}
 
@@ -269,6 +302,25 @@ func (r *resolver) column(where string, dt *dbschema.Table, dc *dbschema.Column,
 		Readonly: dc.AutoIncrement || (dc.Name == pk && dc.HasDefault),
 		Required: !dc.Nullable && !dc.HasDefault && !dc.AutoIncrement,
 	}
+	guess := func(setting string) { c.Guessed = append(c.Guessed, setting) }
+
+	// Timestamps the app fills (Rails, Laravel, Django...): the server fills
+	// them on save, so a form neither asks for them nor lets them be typed.
+	switch {
+	case cc.Auto == "none":
+	case cc.Auto != "":
+		c.Auto = cc.Auto
+	default:
+		if c.Auto = autoColumn(dc.Name, dc.Kind); c.Auto != "" {
+			guess("auto")
+		}
+	}
+	if c.Auto != "" {
+		c.Readonly, c.Required = true, false
+	} else if counterColumn(dc.Name, dc.Kind) && cc.Readonly == nil {
+		c.Readonly = true
+		guess("readonly")
+	}
 	if cc.Readonly != nil {
 		c.Readonly = *cc.Readonly
 	}
@@ -276,7 +328,11 @@ func (r *resolver) column(where string, dt *dbschema.Table, dc *dbschema.Column,
 		c.Required = *cc.Required
 	}
 
-	c.Relation = r.relation(where, dt, dc, cc)
+	var guessedLink bool
+	c.Relation, guessedLink = r.relation(where, dt, dc, cc)
+	if guessedLink {
+		guess("relation")
+	}
 	switch {
 	case c.Relation != nil:
 		c.Type = "relation"
@@ -319,48 +375,53 @@ func (r *resolver) column(where string, dt *dbschema.Table, dc *dbschema.Column,
 }
 
 // relation resolves a column's relation from the config, else from a real
-// foreign key. It returns nil when the target table isn't shown, so the column
-// shows its raw value instead of leaking a hidden table through a join.
-func (r *resolver) relation(where string, dt *dbschema.Table, dc *dbschema.Column, cc *config.Column) *config.Relation {
-	var rel config.Relation
+// foreign key, else by its name (user_id points at users). It returns nil
+// when the target table isn't shown, so the column shows its raw value
+// instead of leaking a hidden table through a join. guessed is true when
+// the name was all it had to go on.
+func (r *resolver) relation(where string, dt *dbschema.Table, dc *dbschema.Column, cc *config.Column) (rel *config.Relation, guessed bool) {
+	var out config.Relation
 	switch {
 	case cc.Relation != nil:
-		rel = *cc.Relation
+		out = *cc.Relation
 	case cc.Type == "" || cc.Type == "relation":
-		fk := dt.ForeignKey(dc.Name)
-		if fk == nil {
-			return nil
+		if fk := dt.ForeignKey(dc.Name); fk != nil {
+			out = config.Relation{Table: fk.RefTable, Key: fk.RefColumn}
+		} else if target := guessTarget(r.s, dt, dc); target != "" && cc.Type == "" {
+			out = config.Relation{Table: target}
+			guessed = true
+		} else {
+			return nil, false
 		}
-		rel = config.Relation{Table: fk.RefTable, Key: fk.RefColumn}
 	default:
-		return nil // the config set another type on purpose
+		return nil, false // the config set another type on purpose
 	}
 
-	target := r.s.Table(rel.Table)
+	target := r.s.Table(out.Table)
 	if target == nil {
-		r.fail("%s.relation: no such table %q", where, rel.Table)
-		return nil
+		r.fail("%s.relation: no such table %q", where, out.Table)
+		return nil, false
 	}
-	if rel.Key == "" {
-		rel.Key = target.SinglePrimaryKey()
-		if rel.Key == "" {
-			r.fail("%s.relation: %s has no single primary key, so set relation.key", where, rel.Table)
-			return nil
+	if out.Key == "" {
+		out.Key = target.SinglePrimaryKey()
+		if out.Key == "" {
+			r.fail("%s.relation: %s has no single primary key, so set relation.key", where, out.Table)
+			return nil, false
 		}
-	} else if target.Column(rel.Key) == nil {
-		r.fail("%s.relation.key: %s has no column %q", where, rel.Table, rel.Key)
-		return nil
+	} else if target.Column(out.Key) == nil {
+		r.fail("%s.relation.key: %s has no column %q", where, out.Table, out.Key)
+		return nil, false
 	}
-	if rel.Display == "" {
-		rel.Display = displayColumn(target)
-	} else if target.Column(rel.Display) == nil {
-		r.fail("%s.relation.display: %s has no column %q", where, rel.Table, rel.Display)
-		return nil
+	if out.Display == "" {
+		out.Display = displayColumn(target)
+	} else if target.Column(out.Display) == nil {
+		r.fail("%s.relation.display: %s has no column %q", where, out.Table, out.Display)
+		return nil, false
 	}
-	if !r.visible[rel.Table] {
-		return nil
+	if !r.visible[out.Table] {
+		return nil, false
 	}
-	return &rel
+	return &out, guessed
 }
 
 func (r *resolver) related(m *Model, t *Table) []Related {
@@ -551,7 +612,10 @@ func displayColumn(t *dbschema.Table) string {
 	}
 	pk := t.SinglePrimaryKey()
 	for _, c := range t.Columns {
-		if c.Kind == dbschema.KindString && c.Name != pk && t.ForeignKey(c.Name) == nil {
+		// Not a type column: a polymorphic *_type or Rails' STI "type" holds
+		// class names (Outlet::Membership), which name no row.
+		if c.Kind == dbschema.KindString && c.Name != pk && t.ForeignKey(c.Name) == nil &&
+			c.Name != "type" && !polymorphic(t, c.Name) && !secretColumn(c.Name, c.Kind) {
 			return c.Name
 		}
 	}
@@ -583,12 +647,22 @@ func Humanize(name string) string {
 	}
 	words := strings.Split(s, " ")
 	for i, w := range words {
-		if acronym[w] {
+		switch {
+		case acronym[w]:
 			words[i] = strings.ToUpper(w)
+		case spelled[w] != "":
+			words[i] = spelled[w]
 		}
 	}
-	words[0] = strings.ToUpper(words[0][:1]) + words[0][1:]
-	return strings.Join(words, " ")
+	s = strings.Join(words, " ")
+	return strings.ToUpper(s[:1]) + s[1:]
 }
 
-var acronym = map[string]bool{"id": true, "url": true, "ip": true, "api": true, "sku": true, "uuid": true}
+var acronym = map[string]bool{
+	"id": true, "url": true, "ip": true, "api": true, "sku": true, "uuid": true, "sso": true, "otp": true, "sms": true,
+	"pdf": true, "csv": true, "json": true, "html": true, "vip": true, "faq": true, "seo": true, "utm": true, "gps": true,
+	"vat": true, "qr": true, "saml": true, "nps": true, "cta": true, "kpi": true, "os": true, "ui": true,
+}
+
+// spelled are words written differently from their letters.
+var spelled = map[string]string{"dob": "date of birth", "oauth": "OAuth", "ios": "iOS", "ip_address": "IP address"}

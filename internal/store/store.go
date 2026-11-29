@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/technoprodev/universal-admin/internal/db"
 	"github.com/technoprodev/universal-admin/internal/dbschema"
@@ -573,6 +574,20 @@ func (s *Store) prepare(ctx context.Context, t *model.Table, data map[string]any
 	}
 	if len(cols) == 0 && !creating {
 		return nil, nil, invalid("nothing to change")
+	}
+	// Timestamps the app would fill (created_at, updated_at): fill them here,
+	// in UTC as Rails and most frameworks store them.
+	now := time.Now().UTC()
+	for _, c := range t.Columns {
+		_, sent := data[c.Name] // readonly: false lets a form set it itself
+		if (c.Auto == "updated" || (creating && c.Auto == "created")) && !(sent && !c.Readonly) {
+			cols = append(cols, c.Name)
+			if s.kind(t.Name, c.Name) == dbschema.KindDate {
+				vals = append(vals, now.Format("2006-01-02"))
+			} else {
+				vals = append(vals, now.Format("2006-01-02 15:04:05"))
+			}
+		}
 	}
 	return cols, vals, nil
 }

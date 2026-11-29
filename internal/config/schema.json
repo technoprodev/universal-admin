@@ -45,7 +45,7 @@
       "additionalProperties": false,
       "properties": {
         "label": { "type": "string", "description": "Name shown in the sidebar. Defaults to the table name, made readable." },
-        "hidden": { "type": "boolean", "description": "Leave the table out entirely: no page, no API, no relations pointing to it." },
+        "hidden": { "type": "boolean", "description": "Leave the table out entirely: no page, no API, no relations pointing to it. Framework tables (schema_migrations, ar_internal_metadata...) are hidden unless this is false." },
         "columns": {
           "type": "object",
           "description": "Settings per column, keyed by the column's name in the database.",
@@ -86,7 +86,7 @@
       "additionalProperties": false,
       "properties": {
         "label": { "type": "string" },
-        "hidden": { "type": "boolean", "description": "Never read or written through the admin." },
+        "hidden": { "type": "boolean", "description": "Never read or written through the admin. Columns that look like secrets (password_digest, *_token) are hidden unless this is false." },
         "readonly": { "type": "boolean", "description": "Shown but never written. Defaults to true for auto-increment keys." },
         "required": { "type": "boolean", "description": "Defaults to true when the column is NOT NULL with no default." },
         "type": {
@@ -118,6 +118,10 @@
               }
             ]
           }
+        },
+        "auto": {
+          "enum": ["created", "updated", "none"],
+          "description": "Fill the column on save: created on insert, updated on every write, none never. created_at and updated_at (and inserted_at, modified_at) are filled unless this is none."
         },
         "relation": {
           "type": "object",

@@ -1,10 +1,15 @@
 package main
 
 import (
+	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/technoprodev/universal-admin/internal/db"
+	"github.com/technoprodev/universal-admin/internal/testdb"
 )
 
 func TestSessionSecretIsMadeOnceAndKept(t *testing.T) {
@@ -66,5 +71,43 @@ func TestLoadConfig(t *testing.T) {
 	}
 	if _, _, err := loadConfig("missing.yaml", "", ""); err == nil {
 		t.Error("a named file that's missing should fail")
+	}
+}
+
+func TestInitWritesAConfigThatLoads(t *testing.T) {
+	dir := t.TempDir()
+	dbURL := "sqlite:" + filepath.Join(dir, "shop.db")
+	d, err := db.Open(context.Background(), dbURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := testdb.Load(context.Background(), d); err != nil {
+		t.Fatal(err)
+	}
+	d.Close()
+
+	out := filepath.Join(dir, "config.yaml")
+	var stderr strings.Builder
+	if err := run([]string{"init", "--db", dbURL, "--out", out}, nil, io.Discard, &stderr); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(stderr.String(), "7 tables") {
+		t.Errorf("summary: %s", stderr.String())
+	}
+	raw, _ := os.ReadFile(out)
+	for _, want := range []string{"# yaml-language-server: $schema=", "schema_migrations: {hidden: true}", "api_token: {hidden: true}", "created_at: {label: Created at} # datetime, filled in on create"} {
+		if !strings.Contains(string(raw), want) {
+			t.Errorf("missing %q in:\n%s", want, raw)
+		}
+	}
+	if _, _, err := loadConfig(out, "", ""); err != nil {
+		t.Errorf("the written config doesn't load: %v", err)
+	}
+	if err := run([]string{"init", "--db", dbURL, "--out", out}, nil, io.Discard, io.Discard); err == nil || !strings.Contains(err.Error(), "--force") {
+		t.Errorf("an existing file must not be replaced silently: %v", err)
+	}
+	var screen strings.Builder
+	if err := run([]string{"init", "--db", dbURL, "--out", "-"}, nil, &screen, io.Discard); err != nil || !strings.Contains(screen.String(), "tables:") {
+		t.Errorf("--out - writes to the screen: %v", err)
 	}
 }

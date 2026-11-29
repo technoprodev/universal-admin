@@ -30,12 +30,12 @@
     "setupTable": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "label", "hidden", "hidden_by", "primary_key", "permissions", "list_columns", "sort", "bulk_edit", "related", "columns", "config"],
+      "required": ["name", "label", "hidden", "hidden_by", "primary_key", "permissions", "list_columns", "sort", "bulk_edit", "related", "columns", "config", "guessed"],
       "properties": {
         "name": { "type": "string" },
         "label": { "type": "string" },
         "hidden": { "type": "boolean" },
-        "hidden_by": { "enum": ["", "config", "only_listed"], "description": "Why it is hidden: hidden: true in the config, or only_listed without it." },
+        "hidden_by": { "enum": ["", "config", "only_listed", "guess"], "description": "Why it is hidden: hidden: true in the config, only_listed without it, or guessed as a framework's bookkeeping table." },
         "primary_key": { "type": "string" },
         "permissions": { "$ref": "#/$defs/table/properties/permissions" },
         "list_columns": { "type": "array", "items": { "type": "string" } },
@@ -43,13 +43,14 @@
         "bulk_edit": { "type": "array", "items": { "type": "string" } },
         "related": { "$ref": "#/$defs/table/properties/related" },
         "columns": { "type": "array", "items": { "$ref": "#/$defs/setupColumn" } },
-        "config": { "$ref": "#/$defs/fromConfig" }
+        "config": { "$ref": "#/$defs/fromConfig" },
+        "guessed": { "$ref": "#/$defs/guessed" }
       }
     },
     "setupColumn": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "label", "db_type", "type", "widget", "filter", "required", "readonly", "hidden", "config"],
+      "required": ["name", "label", "db_type", "type", "widget", "filter", "required", "readonly", "hidden", "config", "guessed"],
       "properties": {
         "name": { "type": "string" },
         "label": { "type": "string" },
@@ -60,10 +61,18 @@
         "required": { "type": "boolean" },
         "readonly": { "type": "boolean" },
         "hidden": { "type": "boolean" },
+        "auto": { "$ref": "#/$defs/column/properties/auto" },
         "options": { "type": "array", "items": { "$ref": "#/$defs/option" } },
         "relation": { "$ref": "#/$defs/column/properties/relation" },
-        "config": { "$ref": "#/$defs/fromConfig" }
+        "config": { "$ref": "#/$defs/fromConfig" },
+        "guessed": { "$ref": "#/$defs/guessed" }
       }
+    },
+    "guessed": {
+      "description": "Names of the settings guessed from names rather than read from the database or the config, e.g. [\"hidden\"] for a password_digest column, [\"relation\"] for a user_id without a foreign key.",
+      "type": "array",
+      "items": { "type": "string" },
+      "uniqueItems": true
     },
     "fromConfig": {
       "description": "Names of the settings the config file set here, e.g. [\"label\", \"relation\"].",
@@ -166,6 +175,7 @@
         "readonly": { "type": "boolean" },
         "nullable": { "type": "boolean" },
         "options": { "type": "array", "items": { "$ref": "#/$defs/option" } },
+        "auto": { "enum": ["created", "updated"], "description": "A timestamp the server fills on save (created_at, updated_at): readonly in forms." },
         "relation": {
           "type": "object",
           "additionalProperties": false,
