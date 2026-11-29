@@ -2,6 +2,7 @@ package model
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"path/filepath"
@@ -73,8 +74,15 @@ func Explain(cfg *config.Config, s *dbschema.Schema, m *Model) *Setup {
 		Tables:     []SetupTable{},
 		Views:      m.Views,
 	}
+	// What the admin would be with no config: a setting is "from the config"
+	// only when it changes that, so a file written by init (which spells out
+	// every label and guess) doesn't mark everything.
+	base, _ := Resolve(&config.Config{Database: cfg.Database}, s)
+	if base == nil {
+		base = &Model{HiddenTables: map[string]string{}}
+	}
 	for _, name := range allTables(s, m) {
-		out.Tables = append(out.Tables, explainTable(cfg, s.Table(name), m.Table(name), m.HiddenTables[name]))
+		out.Tables = append(out.Tables, explainTable(cfg, s.Table(name), m.Table(name), m.HiddenTables[name], base))
 	}
 	// The copy leaves out the users: their password hashes stay on the server.
 	if raw, err := ConfigYAML(cfg, s, m, redactedDatabase(cfg.Database), false); err == nil {
@@ -98,52 +106,80 @@ func allTables(s *dbschema.Schema, m *Model) []string {
 	return out
 }
 
-func columnConfig(cc *config.Column) []string {
-	out := []string{}
-	if cc == nil {
-		return out
-	}
-	set := func(name string, isSet bool) {
-		if isSet {
-			out = append(out, name)
-		}
-	}
-	set("label", cc.Label != "")
-	set("hidden", cc.Hidden != nil)
-	set("type", cc.Type != "")
-	set("widget", cc.Widget != "")
-	set("filter", cc.Filter != "")
-	set("required", cc.Required != nil)
-	set("readonly", cc.Readonly != nil)
-	set("options", len(cc.Options) > 0)
-	set("relation", cc.Relation != nil)
-	set("auto", cc.Auto != "")
-	return out
+// same tells whether two settings came out the same.
+func same(a, b any) bool {
+	ja, _ := json.Marshal(a)
+	jb, _ := json.Marshal(b)
+	return string(ja) == string(jb)
 }
 
-func explainTable(cfg *config.Config, dt *dbschema.Table, t *Table, hiddenBy string) SetupTable {
+// columnProvenance says which settings of a column the config changed, and
+// which guesses stand (guessed with no config, and still the same).
+func columnProvenance(cc *config.Column, c, bc *Column, hidden, baseHidden bool, hiddenByGuess bool) (fromConfig, guessed []string) {
+	fromConfig, guessed = []string{}, []string{}
+	if cc == nil {
+		cc = &config.Column{}
+	}
+	if cc.Hidden != nil && hidden != baseHidden {
+		fromConfig = append(fromConfig, "hidden")
+	}
+	if hidden {
+		if hiddenByGuess || (baseHidden && cc.Hidden != nil) {
+			guessed = append(guessed, "hidden")
+		}
+		return
+	}
+	if bc == nil {
+		bc = &Column{}
+	}
+	set := func(name string, isSet bool, a, b any) {
+		if isSet && !same(a, b) {
+			fromConfig = append(fromConfig, name)
+		}
+	}
+	set("label", cc.Label != "", c.Label, bc.Label)
+	set("type", cc.Type != "", c.Type, bc.Type)
+	set("widget", cc.Widget != "", c.Widget, bc.Widget)
+	set("filter", cc.Filter != "", c.Filter, bc.Filter)
+	set("required", cc.Required != nil, c.Required, bc.Required)
+	set("readonly", cc.Readonly != nil, c.Readonly, bc.Readonly)
+	set("options", len(cc.Options) > 0, c.Options, bc.Options)
+	set("relation", cc.Relation != nil, c.Relation, bc.Relation)
+	set("auto", cc.Auto != "", c.Auto, bc.Auto)
+	for _, g := range bc.Guessed {
+		var a, b any
+		switch g {
+		case "relation":
+			a, b = c.Relation, bc.Relation
+		case "readonly":
+			a, b = c.Readonly, bc.Readonly
+		case "auto":
+			a, b = c.Auto, bc.Auto
+		}
+		if same(a, b) {
+			guessed = append(guessed, g)
+		}
+	}
+	return
+}
+
+func explainTable(cfg *config.Config, dt *dbschema.Table, t *Table, hiddenBy string, base *Model) SetupTable {
 	tc, _ := cfg.Tables.Get(dt.Name)
 	if tc == nil {
 		tc = &config.Table{}
 	}
+	bt := base.Table(dt.Name)
 	st := SetupTable{Name: dt.Name, PrimaryKey: dt.SinglePrimaryKey(), Columns: []SetupColumn{}, Config: []string{}, Guessed: []string{}}
-	set := func(name string, isSet bool) {
-		if isSet {
-			st.Config = append(st.Config, name)
-		}
+	if tc.Hidden != nil && (t == nil) != (bt == nil) {
+		st.Config = append(st.Config, "hidden")
 	}
-	set("label", tc.Label != "")
-	set("hidden", tc.Hidden != nil)
-	set("list_columns", len(tc.ListColumns) > 0)
-	set("sort", tc.Sort != "")
-	set("permissions", tc.Permissions != nil)
-	set("bulk_edit", len(tc.BulkEdit) > 0)
-	set("related", tc.Related != nil)
 
 	if t == nil {
 		st.Hidden, st.HiddenBy = true, hiddenBy
-		if hiddenBy == "guess" {
+		if hiddenBy == "guess" || (hiddenBy == "config" && base.HiddenTables[dt.Name] == "guess") {
+			st.HiddenBy = "guess"
 			st.Guessed = append(st.Guessed, "hidden")
+			st.Config = []string{}
 		}
 		st.Label = tc.Label
 		if st.Label == "" {
@@ -160,19 +196,34 @@ func explainTable(cfg *config.Config, dt *dbschema.Table, t *Table, hiddenBy str
 	}
 
 	st.Label, st.Permissions, st.ListColumns, st.Sort, st.BulkEdit, st.Related = t.Label, t.Permissions, t.ListColumns, t.Sort, t.BulkEdit, t.Related
-	st.Guessed = append(st.Guessed, t.Guessed...)
+	if bt == nil {
+		bt = &Table{}
+	}
+	set := func(name string, isSet bool, a, b any) {
+		if isSet && !same(a, b) {
+			st.Config = append(st.Config, name)
+		}
+	}
+	set("label", tc.Label != "", t.Label, bt.Label)
+	set("list_columns", len(tc.ListColumns) > 0, t.ListColumns, bt.ListColumns)
+	set("sort", tc.Sort != "", t.Sort, bt.Sort)
+	set("permissions", tc.Permissions != nil, t.Permissions, bt.Permissions)
+	set("bulk_edit", len(tc.BulkEdit) > 0, t.BulkEdit, bt.BulkEdit)
+	set("related", tc.Related != nil, t.Related, bt.Related)
+	if contains(bt.Guessed, "list_columns") && same(t.ListColumns, bt.ListColumns) {
+		st.Guessed = append(st.Guessed, "list_columns")
+	}
 	for _, dc := range dt.Columns {
 		cc, _ := tc.Columns.Get(dc.Name)
-		sc := SetupColumn{Name: dc.Name, DBType: dc.SQLType, Config: columnConfig(cc), Guessed: []string{}}
-		if c := t.Column(dc.Name); c != nil {
+		c, bc := t.Column(dc.Name), bt.Column(dc.Name)
+		sc := SetupColumn{Name: dc.Name, DBType: dc.SQLType}
+		_, baseHidden := bt.HiddenColumns[dc.Name]
+		sc.Config, sc.Guessed = columnProvenance(cc, c, bc, c == nil, baseHidden, t.HiddenColumns[dc.Name] == "guess")
+		if c != nil {
 			sc.Label, sc.Type, sc.Widget, sc.Filter = c.Label, c.Type, c.Widget, c.Filter
 			sc.Required, sc.Readonly, sc.Auto, sc.Options, sc.Relation = c.Required, c.Readonly, c.Auto, c.Options, c.Relation
-			sc.Guessed = append(sc.Guessed, c.Guessed...)
 		} else {
 			sc.Hidden = true
-			if t.HiddenColumns[dc.Name] == "guess" {
-				sc.Guessed = append(sc.Guessed, "hidden")
-			}
 			sc.Label = Humanize(dc.Name)
 			if cc != nil && cc.Label != "" {
 				sc.Label = cc.Label

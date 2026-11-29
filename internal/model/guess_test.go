@@ -4,8 +4,50 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/technoprodev/universal-admin/internal/config"
 	"github.com/technoprodev/universal-admin/internal/dbschema"
 )
+
+// A config written by init spells out every label and guess. Read back, the
+// Setup page must still say nothing was changed by hand, and keep the guesses.
+func TestInitConfigMarksNothingAsSetByHand(t *testing.T) {
+	empty := parse(t, "")
+	m, err := Resolve(empty, railsy())
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := ConfigYAML(empty, railsy(), m, "sqlite:test.db", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	written, err := config.Parse(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m2, err := Resolve(written, railsy())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := Explain(written, railsy(), m2)
+	for _, st := range s.Tables {
+		if len(st.Config) > 0 {
+			t.Errorf("%s: marked as set by hand: %v", st.Name, st.Config)
+		}
+		for _, sc := range st.Columns {
+			if len(sc.Config) > 0 {
+				t.Errorf("%s.%s: marked as set by hand: %v", st.Name, sc.Name, sc.Config)
+			}
+		}
+	}
+	users := setupTable(s, "users")
+	if !contains(users.Guessed, "list_columns") || !contains(setupColumn(users, "company_id").Guessed, "relation") ||
+		!contains(setupColumn(users, "password_digest").Guessed, "hidden") || !contains(setupColumn(users, "created_at").Guessed, "auto") {
+		t.Errorf("the guesses were lost: %+v", users)
+	}
+	if st := setupTable(s, "schema_migrations"); st.HiddenBy != "guess" {
+		t.Errorf("schema_migrations hidden by %q", st.HiddenBy)
+	}
+}
 
 func TestSecretColumns(t *testing.T) {
 	str := dbschema.KindString

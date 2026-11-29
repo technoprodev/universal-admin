@@ -5,10 +5,11 @@ import { toast } from '../state.js'
 import { optionLabel } from '../format.js'
 import Icon from '../components/Icon.vue'
 import ConfigMark from '../components/ConfigMark.vue'
+import PageHeader from '../components/PageHeader.vue'
 
 // How this admin is set up, in words, for reading only: the config file is
-// the one place to change it. Settings the file set carry a "config" mark;
-// the rest were found in the database or are defaults.
+// the one place to change it. First the facts and a short summary, then
+// every table, then the whole setup as YAML for whoever edits the file.
 const setup = ref(null)
 const error = ref('')
 api.setup().then(
@@ -19,12 +20,43 @@ api.setup().then(
 const shown = computed(() => setup.value?.tables.filter((t) => !t.hidden) || [])
 const hidden = computed(() => setup.value?.tables.filter((t) => t.hidden) || [])
 const driverName = { sqlite: 'SQLite', mysql: 'MySQL', postgres: 'PostgreSQL' }
+const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`
+
+// The summary: what the admin does with this database, in sentences.
+const summary = computed(() => {
+  const s = setup.value
+  if (!s) return []
+  const cols = shown.value.flatMap((t) => t.columns)
+  const links = cols.filter((c) => c.relation)
+  const guessedLinks = links.filter((c) => c.guessed.includes('relation'))
+  const secrets = shown.value.flatMap((t) => t.columns.filter((c) => c.hidden && c.guessed.includes('hidden')))
+  const stamps = cols.filter((c) => c.auto)
+  const counters = cols.filter((c) => c.guessed.includes('readonly'))
+  const fromConfig = s.tables.reduce((n, t) => n + t.config.length + t.columns.reduce((m, c) => m + c.config.length, 0), 0)
+  const out = []
+  out.push(
+    `${plural(shown.value.length, 'table is', 'tables are')} shown` +
+      (hidden.value.length ? `; ${plural(hidden.value.length, 'is', 'are')} hidden (${hidden.value.map((t) => t.name).join(', ')}).` : '.'),
+  )
+  if (links.length) {
+    out.push(
+      `${plural(links.length, 'column links', 'columns link')} to another table` +
+        (guessedLinks.length ? `: ${(links.length - guessedLinks.length).toLocaleString()} by the database's own keys, ${guessedLinks.length.toLocaleString()} guessed from the column name.` : ', all by the database’s own keys.'),
+    )
+  }
+  if (stamps.length) out.push(`${plural(stamps.length, 'timestamp', 'timestamps')} (created_at, updated_at) ${stamps.length === 1 ? 'fills itself' : 'fill themselves'} in on save.`)
+  if (counters.length) out.push(`${plural(counters.length, 'counter is', 'counters are')} read-only, since the app keeps them.`)
+  if (secrets.length) out.push(`${plural(secrets.length, 'column that looks', 'columns that look')} secret ${secrets.length === 1 ? 'is' : 'are'} hidden.`)
+  out.push(fromConfig ? `Your config file sets ${plural(fromConfig, 'thing', 'things')}; everything else was found in the database or guessed.` : 'Your config file changes nothing yet: everything here was found in the database or guessed.')
+  return out
+})
 
 const widgetWords = {
   text: 'Text', textarea: 'Long text', number: 'Number', toggle: 'Switch', date: 'Date', datetime: 'Date and time',
   time: 'Time', select: 'Dropdown', relation: 'Search and pick', json: 'JSON text', none: 'Not editable',
 }
 const filterWords = { contains: 'Contains text', range: 'From–to', in: 'Pick several', equals: 'Is exactly', none: 'No filter' }
+const guessWords = { hidden: 'looks secret', relation: 'link from the name', readonly: 'a counter', auto: 'fills itself' }
 
 function permissionWords(p) {
   const can = [p.create && 'add', p.read && 'view', p.update && 'change', p.delete && 'delete'].filter(Boolean)
@@ -41,7 +73,17 @@ function sortWords(t) {
   return `${columnLabel(t, t.sort.column)}, ${t.sort.desc ? 'descending' : 'ascending'}`
 }
 
-const guessWords = { hidden: 'looks like a secret', relation: 'link from the name', readonly: 'a counter', auto: 'fills itself' }
+// A table's columns in one line: "Email, First name, Last name and 38 more".
+function columnPreview(t) {
+  const names = t.columns.filter((c) => !c.hidden).map((c) => c.label)
+  return names.length > 5 ? `${names.slice(0, 5).join(', ')} and ${names.length - 5} more` : names.join(', ')
+}
+
+function marks(t) {
+  const config = t.config.length + t.columns.reduce((n, c) => n + c.config.length, 0)
+  const guessed = t.guessed.length + t.columns.reduce((n, c) => n + c.guessed.length, 0)
+  return { config, guessed }
+}
 
 function notes(c) {
   const out = []
@@ -49,7 +91,7 @@ function notes(c) {
   if (c.relation) out.push(`Link to ${c.relation.table}, shows ${c.relation.display}`)
   if (c.options?.length) out.push('Choices: ' + c.options.map((o) => optionLabel(c, o.value)).join(', '))
   if (c.required) out.push('Required')
-  if (c.readonly) out.push('Read-only')
+  if (c.readonly && !c.auto) out.push('Read-only')
   return out
 }
 
@@ -66,80 +108,81 @@ async function copyYAML() {
 </script>
 
 <template>
-  <div class="container-960" style="margin-left: 0">
-    <h1 class="h5 font-weight-700 text-primary">Setup</h1>
-    <p class="text-body-3 text-muted margin-bottom-16">
-      How this admin is set up. To change it, edit <code>config.yaml</code> and restart. Settings marked
-      <ConfigMark />
-      come from that file, and
-      <ConfigMark text="guessed" muted />
-      were guessed from names (a password_digest is hidden, created_at fills itself); the rest were found in the database or are defaults.
-    </p>
+  <div style="max-width: 960px">
+    <PageHeader title="Setup">How this admin is set up, from your config file and your database. To change it, edit <code>config.yaml</code> and restart.</PageHeader>
 
     <div v-if="error" class="bg-red-light-1 text-red-dark-1 border border-subtle rounded-8 padding-x-16 padding-y-12 text-body-2">{{ error }}</div>
     <p v-else-if="!setup" class="text-body-2 text-muted">Loading...</p>
 
     <template v-else>
-      <div class="flex flex-wrap bg-raised border border-subtle rounded-8 margin-bottom-16">
-        <div class="width-25 width-50-sm padding-16">
-          <div class="text-body-3 text-muted margin-bottom-4">Database</div>
-          <div class="text-body-2 font-weight-600 text-primary">{{ driverName[setup.database.driver] }}</div>
-          <code class="text-muted">{{ setup.database.name }}</code>
+      <div class="flex flex-wrap bg-raised border border-subtle rounded-8 margin-bottom-24">
+        <div class="width-1-3 width-100-sm padding-16">
+          <div class="text-body-3 font-weight-600 text-muted margin-bottom-8">Database</div>
+          <dl class="text-body-2 margin-0">
+            <div class="flex flex-gap-8"><dt class="text-muted" style="width: 48px">Type</dt><dd class="margin-0 font-weight-600 text-primary">{{ driverName[setup.database.driver] }}</dd></div>
+            <div class="flex flex-gap-8 min-width-0"><dt class="text-muted shrink-0" style="width: 48px">Name</dt><dd class="margin-0 font-weight-600 text-primary text-ellipsis min-width-0">{{ setup.database.name }}</dd></div>
+          </dl>
         </div>
-        <div class="width-25 width-50-sm padding-16">
-          <div class="text-body-3 text-muted margin-bottom-4">Login</div>
-          <div class="text-body-2 font-weight-600 text-primary">{{ setup.users ? `${setup.users} ${setup.users === 1 ? 'user' : 'users'}` : 'No login' }}</div>
-          <div class="text-body-3 text-muted">{{ setup.users ? 'Listed in the config' : 'Only this machine can open it' }}</div>
+        <div class="width-1-3 width-100-sm padding-16">
+          <div class="text-body-3 font-weight-600 text-muted margin-bottom-8">Who can log in</div>
+          <div class="text-body-2 font-weight-600 text-primary">{{ setup.users ? plural(setup.users, 'person', 'people') : 'No login' }}</div>
+          <div class="text-body-3 text-muted">{{ setup.users ? "Accounts for this admin, listed in the config file. Your app's own users can't log in here." : 'Only this machine can open it.' }}</div>
         </div>
-        <div class="width-25 width-50-sm padding-16">
-          <div class="text-body-3 text-muted margin-bottom-4">Tables</div>
-          <div class="text-body-2 font-weight-600 text-primary">{{ shown.length }} shown</div>
-          <div class="text-body-3 text-muted">{{ hidden.length }} hidden{{ setup.only_listed ? ', only listed ones show' : '' }}</div>
-        </div>
-        <div class="width-25 width-50-sm padding-16">
-          <div class="text-body-3 text-muted margin-bottom-4">Views</div>
-          <div class="text-body-2 font-weight-600 text-primary">{{ setup.views.length }}</div>
-          <div class="text-body-3 text-muted">Lists across tables</div>
+        <div class="width-1-3 width-100-sm padding-16">
+          <div class="text-body-3 font-weight-600 text-muted margin-bottom-8">Tables</div>
+          <div class="text-body-2 font-weight-600 text-primary">{{ plural(shown.length, 'shown', 'shown') }}</div>
+          <div class="text-body-3 text-muted">{{ hidden.length }} hidden<template v-if="setup.views.length"> · {{ plural(setup.views.length, 'view', 'views') }}</template></div>
         </div>
       </div>
 
-      <details class="bg-raised border border-subtle rounded-8 margin-bottom-24">
-        <summary class="flex flex-items-center flex-gap-12 padding-x-16 padding-y-12 cursor-pointer">
-          <Icon name="copy" :size="16" />
-          <span class="grow-1 text-body-2 font-weight-600 text-primary">The whole setup as a config file</span>
-          <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" @click.prevent="copyYAML">Copy as YAML</button>
-        </summary>
-        <div class="border-top border-subtle padding-16">
-          <p class="text-body-3 text-muted margin-bottom-8">Everything in effect, written out: edit it instead of starting from nothing. The database password and the users' password hashes are left out.</p>
-          <pre data-mono class="bg-sunken rounded-4 padding-12 text-primary">{{ setup.yaml }}</pre>
-        </div>
-      </details>
+      <h2 class="text-body-1 font-weight-700 text-primary margin-bottom-8">In short</h2>
+      <ul class="text-body-2 text-secondary margin-bottom-24" style="padding-left: 20px">
+        <li v-for="line in summary" :key="line" class="margin-bottom-4">{{ line }}</li>
+      </ul>
 
-      <h2 class="text-body-1 font-weight-700 text-primary margin-bottom-8">Tables</h2>
+      <h2 class="text-body-1 font-weight-700 text-primary margin-bottom-4">Tables</h2>
+      <p class="text-body-3 text-muted margin-bottom-12">
+        Open one to see its columns. Inside,
+        <ConfigMark />
+        marks what your config file set, and
+        <ConfigMark text="guessed" muted />
+        what was guessed from column names, such as a created_at that fills itself in.
+      </p>
       <details v-for="t in [...shown, ...hidden]" :key="t.name" class="bg-raised border border-subtle rounded-8 margin-bottom-8">
-        <summary class="flex flex-items-center flex-wrap flex-gap-8 padding-x-16 padding-y-12 cursor-pointer">
-          <span class="text-body-2 font-weight-600" :class="t.hidden ? 'text-muted' : 'text-primary'">{{ t.label }}</span>
-          <code class="text-muted">{{ t.name }}</code>
-          <span v-if="t.hidden" class="inline-flex flex-items-center height-24px padding-x-8 rounded-4 text-body-3 bg-sunken text-secondary">{{ { only_listed: 'Hidden: not listed', guess: "Hidden: a framework's bookkeeping" }[t.hidden_by] || 'Hidden by config' }}</span>
-          <span class="grow-1"></span>
-          <span class="text-body-3 text-muted">{{ t.columns.length }} columns<template v-if="t.related.length"> · {{ t.related.length }} linked</template></span>
+        <summary class="padding-x-16 padding-y-12 cursor-pointer">
+          <div class="flex flex-items-center flex-gap-12">
+            <span class="grow-1 min-width-0 text-body-2 font-weight-600 text-ellipsis" :class="t.hidden ? 'text-muted' : 'text-primary'">{{ t.label }}</span>
+            <span class="shrink-0 text-nowrap text-body-3 text-muted">{{ plural(t.columns.length, 'column', 'columns') }}<template v-if="t.related.length"> · {{ t.related.length }} linked</template></span>
+            <Icon name="down" :size="16" class="rotate-when-open shrink-0 text-muted" />
+          </div>
+          <div class="flex flex-items-center flex-gap-8 margin-top-4">
+            <span v-if="t.hidden" class="grow-1 min-width-0 text-body-3 text-muted text-ellipsis">{{ { only_listed: 'Hidden: not listed in the config', guess: "Hidden: a framework's bookkeeping table" }[t.hidden_by] || 'Hidden by the config' }}</span>
+            <span v-else class="grow-1 min-width-0 text-body-3 text-muted text-ellipsis">{{ columnPreview(t) }}</span>
+            <ConfigMark v-if="marks(t).config" :text="marks(t).config + ' config'" class="shrink-0" />
+            <ConfigMark v-if="marks(t).guessed" :text="marks(t).guessed + ' guessed'" muted class="shrink-0" />
+          </div>
         </summary>
 
         <div class="border-top border-subtle padding-16">
-          <dl v-if="!t.hidden" class="flex flex-wrap text-body-2 margin-bottom-12">
-            <template v-for="row in [
-              ['Rights', permissionWords(t.permissions), 'permissions'],
-              ['Sorted by', sortWords(t), 'sort'],
-              ['List shows', t.list_columns.map((n) => columnLabel(t, n)).join(', '), 'list_columns'],
-              ['Change many at once', t.bulk_edit.length ? t.bulk_edit.map((n) => columnLabel(t, n)).join(', ') : 'Not set up', 'bulk_edit'],
-              ['Linked tabs', t.related.length ? t.related.map((r) => r.label).join(', ') : 'None', 'related'],
-              ['Row key', t.primary_key || 'None: rows can be viewed and added, not changed', ''],
-            ]" :key="row[0]">
-              <dt class="width-25 width-100-sm text-muted padding-y-4">{{ row[0] }}</dt>
-              <dd class="width-75 width-100-sm text-primary padding-y-4 margin-0">
-                {{ row[1] }}
-                <ConfigMark v-if="row[2] && from(t, row[2])" class="margin-left-4" />
-              </dd>
+          <dl class="flex flex-wrap text-body-2 margin-0 margin-bottom-12">
+            <dt class="width-25 width-100-sm text-muted padding-y-4">In the database</dt>
+            <dd class="width-75 width-100-sm text-primary padding-y-4 margin-0 min-width-0"><code class="text-ellipsis block">{{ t.name }}</code></dd>
+            <template v-if="!t.hidden">
+              <template v-for="row in [
+                ['Rights', permissionWords(t.permissions), 'permissions'],
+                ['Sorted by', sortWords(t), 'sort'],
+                ['List shows', t.list_columns.map((n) => columnLabel(t, n)).join(', '), 'list_columns'],
+                ['Change many at once', t.bulk_edit.length ? t.bulk_edit.map((n) => columnLabel(t, n)).join(', ') : 'Not set up', 'bulk_edit'],
+                ['Linked tabs', t.related.length ? t.related.map((r) => r.label).join(', ') : 'None', 'related'],
+                ['Row key', t.primary_key || 'None: rows can be viewed and added, not changed', ''],
+              ]" :key="row[0]">
+                <dt class="width-25 width-100-sm text-muted padding-y-4">{{ row[0] }}</dt>
+                <dd class="width-75 width-100-sm text-primary padding-y-4 margin-0">
+                  {{ row[1] }}
+                  <ConfigMark v-if="row[2] && from(t, row[2])" class="margin-left-4" />
+                  <ConfigMark v-else-if="row[2] && t.guessed.includes(row[2])" text="guessed" muted class="margin-left-4" />
+                </dd>
+              </template>
             </template>
           </dl>
 
@@ -192,15 +235,26 @@ async function copyYAML() {
         <h2 class="text-body-1 font-weight-700 text-primary margin-top-24 margin-bottom-8">Views</h2>
         <div v-for="v in setup.views" :key="v.name" class="bg-raised border border-subtle rounded-8 padding-x-16 padding-y-12 margin-bottom-8">
           <div class="flex flex-items-center flex-gap-8">
-            <span class="text-body-2 font-weight-600 text-primary">{{ v.label }}</span>
-            <code class="text-muted">{{ v.name }}</code>
-            <ConfigMark />
+            <span class="grow-1 min-width-0 text-body-2 font-weight-600 text-primary text-ellipsis">{{ v.label }}</span>
+            <ConfigMark class="shrink-0" />
           </div>
-          <p class="text-body-3 text-muted">
-            One row per <strong class="text-secondary">{{ v.base }}</strong>, showing {{ v.columns.map((c) => c.label).join(', ') }}
-          </p>
+          <p class="text-body-3 text-muted">One row per {{ v.base }}, showing {{ v.columns.map((c) => c.label).join(', ') }}</p>
         </div>
       </template>
+
+      <h2 class="text-body-1 font-weight-700 text-primary margin-top-24 margin-bottom-4">As a config file</h2>
+      <p class="text-body-3 text-muted margin-bottom-12">Everything above, written out the way <code>config.yaml</code> takes it: copy it and edit, instead of starting from nothing. The database password and the users' password hashes are left out.</p>
+      <details class="bg-raised border border-subtle rounded-8">
+        <summary class="flex flex-items-center flex-gap-12 padding-x-16 padding-y-12 cursor-pointer">
+          <Icon name="copy" :size="16" class="shrink-0" />
+          <span class="grow-1 min-width-0 text-body-2 font-weight-600 text-primary text-ellipsis">Show the YAML</span>
+          <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12 shrink-0" @click.prevent="copyYAML">Copy</button>
+          <Icon name="down" :size="16" class="rotate-when-open shrink-0 text-muted" />
+        </summary>
+        <div class="border-top border-subtle padding-16">
+          <pre data-mono class="bg-sunken rounded-4 padding-12 text-primary">{{ setup.yaml }}</pre>
+        </div>
+      </details>
     </template>
   </div>
 </template>
