@@ -1,495 +1,198 @@
 # Universal Admin
 
-A config-driven admin panel. Define your tables and columns in `config.php`, and get a complete admin UI instantly. No boilerplate, no framework, no repetitive CRUD code.
-
-**The problem:** You need an admin interface. Database tools (Adminer, phpMyAdmin) are too raw for end users. Custom admin panels take days and produce repetitive code. Universal Admin sits in the middle: define a schema once, get a fully functional UI with filtering, pagination, FK resolution, and bulk operations.
-
-**Who it's for:**
-- Internal tools where non-technical staff manage data
-- Startup MVPs that need an admin panel in hours, not days
-- Client projects needing a quick content management interface
-- Side projects where you're tired of rebuilding the same admin UI
-
-**What it is and isn't:**
-- It IS a config-driven admin panel with a real UI, safe validated API, and zero repetitive code
-- It IS NOT a dashboard, analytics tool, ORM, or replacement for complex business logic workflows
-
----
-
-## Requirements
-
-| Component  | Minimum | Notes |
-|------------|---------|-------|
-| PHP        | 7.4     | |
-| Node.js    | 18      | For development only |
-| MySQL      | 5.7     | Only if using `type: mysql` |
-| PostgreSQL | 10      | Only if using `type: pgsql` |
-| SQLite     | 3       | Only if using `type: sqlite` |
-
-One PHP extension per driver you use:
-
-| Driver     | Extension    | Install (Ubuntu/Debian)        |
-|------------|--------------|--------------------------------|
-| MySQL      | `pdo_mysql`  | `sudo apt install php-mysql`   |
-| PostgreSQL | `pdo_pgsql`  | `sudo apt install php-pgsql`   |
-| SQLite     | `pdo_sqlite` | `sudo apt install php-sqlite3` |
-
-```bash
-php -m | grep -i pdo   # check what's loaded
-```
-
----
-
-## Deploy
-
-Download the latest release, drop these three files into any folder your web server can reach:
+An admin panel for your database in one file. Point it at SQLite, MySQL or PostgreSQL and you get lists, search, filters, forms, links between tables and changes to many rows at once, in a calm web UI that works on a phone. Nothing to install: no PHP, no web server, no Node, no second database.
 
 ```
-dist/
-├── index.html
-├── api.php
-└── config.php    # you create this, see Configuration
+universal-admin --db postgres://user:pass@localhost/shop
 ```
 
-No build step, no npm, no `.htaccess`. PHP serves everything from the same folder. Routing uses hashes (`#/table/users`) so the server never needs to know about frontend routes.
+Open the address it prints, and every table is there.
 
----
+## Why it exists
 
-## Repo Structure
+Database tools like Adminer and phpMyAdmin show tables the way the database sees them: ids instead of names, every column at once, one table at a time. That's right for a developer and wrong for the people who run the business. Building a custom admin panel fixes that but takes days, and the result is the same repetitive code every time.
 
-```
-universal-admin/
-├── src/                   # Vue 3 frontend source
-│   ├── main.js
-│   ├── App.vue
-│   └── components/
-├── api/                   # PHP backend source
-│   ├── api.php
-│   ├── core.php
-│   └── db/
-│       └── db.php
-├── tests/                 # test suite (never deploy)
-│   ├── test.php
-│   ├── run-tests.sh       # ./tests/run-tests.sh [sqlite|mysql|pgsql]
-│   └── docker-compose.yml # spins up MySQL and PostgreSQL for testing
-├── scripts/               # build helpers
-│   ├── copy-php.js        # copies PHP source to dist/ for dev
-│   └── build-php.js       # merges PHP source into single dist/api.php
-├── config.example.php     # copy to dist/config.php and edit
-├── dist/                  # gitignored, build output, deploy this folder
-│   ├── index.html         # Vite build output
-│   ├── api.php            # merged single-file PHP, built from api/ on build
-│   └── config.php         # user-managed, never touched by build scripts
-├── index.html             # Vite entry point
-├── vite.config.js
-├── package.json
-└── README.md
-```
+Universal Admin sits in between. It reads your database's structure and makes the human choices for you: an `outlet_id` shows "Downtown" and becomes a searchable dropdown, a customer's page lists their orders, `created_at` fills itself in, and `password_digest` stays hidden. When a guess is wrong, one line in a config file fixes it.
 
-`dist/config.php` is never generated or overwritten by any build script. It's yours to create and manage. The build writes `index.html` and merges the PHP source into a single `api.php`.
+It is not a dashboard, a reporting tool, or a place for business logic.
 
----
+## What you get
 
-## Development
+| Part | What it does |
+|---|---|
+| Lists | Paging, search across text and linked names, sorting, and filters: text, from–to ranges, yes/no, and "any of these" with a "None" choice. The whole list state lives in the URL, so a filtered list can be bookmarked or shared. |
+| Links between tables | Foreign keys become dropdowns that show a name, not an id. Each record shows tabs of the rows in other tables that point to it, and each tab has an Add button that fills the link in. |
+| Forms | One input per column type, with the error beside the field. When the database refuses a change, you get a plain explanation ("Other rows still point to this one"). |
+| Many rows at once | Select rows, then change a status or a link on all of them, or delete them. A refused bulk delete deletes nothing. |
+| Views | Lists that join tables, such as orders with their customer's email and their outlet's city, defined in the config. |
+| Setup page | How the admin is set up, in words: which settings came from your config, which were guessed, which tables and columns are hidden, and the whole setup as YAML to copy. |
+| Login | Users listed in the config, with hashed passwords. Without users, the admin only listens on your own machine. |
 
-```bash
-cp config.example.php dist/config.php
-# edit dist/config.php with your DB credentials
+## Quick start
 
-npm install
-npm run dev
-```
-
-`npm run dev` starts two processes via `concurrently`:
-
-- **Vite dev server** at `http://localhost:5173`, serves the Vue app with full HMR
-- **PHP built-in server** at `http://localhost:8000`, serves the API from `dist/`
-
-Vite proxies all `/api.php` requests to the PHP server, so the Vue app calls `/api.php` with no hardcoded ports and behaves identically in dev and production.
-
-### Build
-
-```bash
-npm run build
-```
-
-Runs Vite, then merges `api/db/db.php`, `api/core.php`, and `api/api.php` into a single self-contained `dist/api.php`. The result is a folder with exactly three files ready to drop onto any web server: `index.html`, `api.php`, and your `config.php`.
-
-### Tests
-
-```bash
-./tests/run-tests.sh           # all drivers (requires Docker for MySQL/pgsql)
-./tests/run-tests.sh sqlite    # SQLite only, no Docker needed
-./tests/run-tests.sh mysql     # MySQL only
-./tests/run-tests.sh pgsql     # PostgreSQL only
-```
-
----
-
-## Architecture
+There is no release download yet. Build it from source (Go 1.22 or newer, Node 20 or newer):
 
 ```
-index.html   # Vue 3 SPA, table browser, filters, forms, bulk ops
-    ↓ fetch POST /api.php
-api.php      # HTTP entry point (POST only, JSON in/out)
-    ↓
-core.php     # Request handlers + validation (pure functions, no classes)
-    ↓
-db/db.php    # PDO abstraction (Db class + db_* shorthand functions)
-    ↓
-config.php   # Table/column whitelist, permissions, DB credentials
+git clone https://github.com/technoprodev/universal-admin
+cd universal-admin
+go generate ./web            # builds the web app, which goes inside the binary
+go build ./cmd/universal-admin
+./universal-admin --db sqlite:./app.db
 ```
 
-`api.php` is the only PHP file exposed to the web. `config.php` guards itself with a constant check, no `.htaccess` needed:
+To shape it, write a config file from your database and edit it:
 
-```php
-if (!defined('UNIVERSAL_ADMIN_API')) die('Access denied');
+```
+./universal-admin init --db postgres://user:pass@localhost/shop
+./universal-admin            # reads ./config.yaml
 ```
 
-`api.php` defines `UNIVERSAL_ADMIN_API` before requiring config. Any direct HTTP request to `config.php` is rejected immediately.
+## Database URLs
 
----
+| Database | URL |
+|---|---|
+| SQLite | `sqlite:./app.db` |
+| MySQL, MariaDB | `mysql://user:pass@host:3306/name` |
+| PostgreSQL | `postgres://user:pass@host:5432/name?sslmode=disable` |
+
+In a config file, `${NAME}` is replaced with an environment variable, so a password can stay out of the file: `database: postgres://admin:${DB_PASSWORD}@db/shop`.
+
+## What it guesses
+
+Every guess is only a default: any setting in the config wins, and the Setup page shows which settings were guessed. The guesses were measured on a real 176-table Rails app.
+
+| It sees | It does | To undo |
+|---|---|---|
+| A foreign key | A dropdown showing the linked row's name (its `name`, `title`, `email` or first text column), and a tab on the linked record | `type: int` on the column |
+| `user_id` with no foreign key, and a `users` table | The same link, guessed from the name (`parent_id` links to its own table) | `type: int` |
+| `notable_id` next to `notable_type` | Nothing: it points at different tables, so it stays a number | |
+| `created_at`, `updated_at` (also `inserted_at`, `modified_at`) | Filled in by the server on save, read-only in forms | `auto: none` |
+| `*_count` | Read-only: the app keeps that count | `readonly: false` |
+| `password_digest`, `*_token`, `*_secret`, `api_key` | Hidden | `hidden: false` |
+| `schema_migrations`, `ar_internal_metadata`, Laravel's `migrations`, Django's `django_*`... | The table is hidden | `hidden: false` on the table |
+| A table with more than 8 columns | Its list shows the 8 most useful (key, name, email, status, links, created_at); the record page shows all | `list_columns` |
+| `created_at`, `dob`, `api_key` as labels | "Created at", "Date of birth", "API key" | `label` |
+
+Some things are better set by hand, because the database doesn't hold them. The names of a status column's states are the main one: they live in your app's code, so `init` leaves a hint beside status-like columns.
 
 ## Configuration
 
-`config.php` returns a single PHP array. Everything Universal Admin does is derived from this file. Only tables and columns defined here are accessible; everything else is blocked.
+Everything is optional except `database`. Whatever is left out is read from the database at start, so a config only needs what you want different. `universal-admin init` writes one with a line per column, so you edit instead of typing from nothing:
 
-```php
-<?php
-if (!defined('UNIVERSAL_ADMIN_API')) die('Access denied');
-
-return [
-    'database' => [
-        'type' => 'mysql', // mysql | pgsql | sqlite
-        'host' => 'localhost',
-        'name' => 'myapp',
-        'user' => 'admin',
-        'pass' => 'secret',
-    ],
-
-    'tables' => [
-        'users' => [
-            'label' => 'Users',
-            'columns' => [
-                // readonly: stripped from create/update even if sent by client
-                'id' => ['readonly' => true],
-
-                // type: controls UI behavior and filter logic (not the DB column type)
-                // required: overrides auto-detection (auto-detect: not nullable AND no default AND not auto_increment)
-                'name' => ['type' => 'string', 'required' => true],
-
-                // true = auto-detect type and required from DB schema
-                'email' => true,
-
-                // large_fk: reference auto-detected from DB foreign key constraints
-                'organization_id' => ['type' => 'large_fk'],
-
-                // large_fk: manually specified
-                'outlet_id' => [
-                    'type'      => 'large_fk',
-                    'reference' => 'outlets.id',
-                    'display'   => 'outlets.name',
-                    'label'     => 'Outlet Name',
-                ],
-
-                // small_fk: all options loaded upfront (for small reference tables, under ~50 rows)
-                'membership_id' => [
-                    'type'      => 'small_fk',
-                    'reference' => 'memberships.id',
-                    'display'   => 'memberships.name',
-                ],
-
-                // enum: 4 ways to define options (see Type Reference below)
-                'status' => [
-                    'type'    => 'enum',
-                    'options' => ['active', 'inactive', 'banned'],
-                ],
-
-                'age'        => ['type' => 'int'],
-                'created_at' => ['type' => 'date', 'readonly' => true],
-                'is_active'  => ['type' => 'bool'],
-                'notes'      => ['type' => 'text'],
-
-                // false = hidden: excluded from all responses, blocked on write
-                'internal_flag' => false,
-            ],
-            'permissions' => [
-                'create' => true,
-                'read'   => true,
-                'update' => true,
-                'delete' => false,
-            ],
-            // bulk_updates: only these fields can be bulk-updated, only with these values
-            'bulk_updates' => [
-                'status'        => ['active', 'inactive', 'banned'],
-                'membership_id' => 'small_fk', // resolves options from reference table
-            ],
-        ],
-    ],
-];
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/technoprodev/universal-admin/main/internal/config/schema.json
+database: postgres://admin:${DB_PASSWORD}@localhost/shop
+tables:
+  customers:
+    label: Customers
+    list_columns: [id, email, outlet_id, status, created_at]
+    columns:
+      id: {label: ID} # int, read-only
+      email: {label: Email} # string, required
+      outlet_id: {label: Outlet} # int, link to outlets, shows name
+      status: {label: Status, type: enum, options: [active, {value: banned, label: Banned}]}
+      password_digest: {hidden: true} # string, looks like a secret, hidden by guess
+      created_at: {label: Created at} # datetime, filled in on create
 ```
 
-### Type Reference
+The first line lets editors such as VS Code check the file and complete settings as you type; AI tools given the same schema write valid configs too. `universal-admin schema` prints it.
 
-`type` is not the DB column type. It controls filter behavior in the API and tells the frontend how to render form inputs and filters.
+### Top level
 
-| Type       | Filter behavior     | Form UI hint      | Filter UI hint          |
-|------------|---------------------|-------------------|-------------------------|
-| `string`   | `LIKE %value%`      | Text input        | Text input              |
-| `int`      | `>= min AND <= max` | Number input      | Min/max inputs          |
-| `date`     | `>= from AND <= to` | Text input        | From/to inputs          |
-| `text`     | `LIKE %value%`      | Textarea          | Text input              |
-| `bool`     | `= 1 OR = 0`        | Toggle            | Toggle                  |
-| `enum`     | `IN (values)`       | Single-select     | Multi-checkbox          |
-| `small_fk` | `IN (ids)`          | Single-select     | Multi-checkbox          |
-| `large_fk` | `JOIN + IN (ids)`   | Searchable select | Searchable multi-select |
+| Setting | Meaning |
+|---|---|
+| `database` | The database URL. Required. |
+| `app_name` | The name in the sidebar and the browser tab. |
+| `listen` | Address to serve on. Defaults to `127.0.0.1:8080` without users and `:8080` with them. An address other machines can reach needs users. |
+| `users` | People who can log in: `username` and `password_hash` (make one with `universal-admin hash-password`). |
+| `only_listed` | `true` shows only the tables named under `tables`. |
+| `tables` | Settings per table, by its name in the database. The sidebar follows this order, then the remaining tables. |
+| `views` | Lists across tables, by a name you choose. |
 
-**`enum` options, 4 ways:**
+### Per table
 
-```php
-// 1. Auto-retrieve from DB (MySQL ENUM columns only)
-'status' => ['type' => 'enum']
+| Setting | Meaning |
+|---|---|
+| `label` | Its name in the sidebar. |
+| `hidden` | `true` leaves the table out entirely: no page, no API, no links to it. |
+| `columns` | Settings per column. |
+| `list_columns` | The columns a list shows, in order. |
+| `sort` | The list's default order, such as `created_at desc`. |
+| `permissions` | `{create, read, update, delete}`, each `true` or `false`. Tables without a single-column primary key can be viewed and added to, not changed. |
+| `bulk_edit` | Columns that can be set on many rows at once (choices, links, yes/no). |
+| `related` | The tabs on a record: `[{table: orders, via: customer_id, label: Purchases}]`. `[]` turns them off. |
 
-// 2. Plain string values (label = value)
-'status' => ['type' => 'enum', 'options' => ['active', 'inactive', 'banned']]
+### Per column
 
-// 3. String values with custom labels
-'status' => ['type' => 'enum', 'options' => ['active' => 'Active User', 'inactive' => 'Inactive User']]
+| Setting | Meaning |
+|---|---|
+| `label` | Its name in lists and forms. |
+| `hidden` | `true` never reads or writes it. |
+| `readonly`, `required` | Override what the database says. |
+| `type` | `string`, `text`, `int`, `decimal`, `bool`, `date`, `datetime`, `time`, `enum`, `json`, `binary` or `relation`, when the database's own type isn't the right one (an int that holds a status). |
+| `options` | The choices of an `enum`: bare values, or `{value, label}`. MySQL and PostgreSQL enums bring their own. |
+| `relation` | `{table, key, display}`: link the column to another table when the database has no foreign key. `key` defaults to that table's primary key, `display` to its name-like column. |
+| `widget` | The form input: `text`, `textarea`, `number`, `toggle`, `date`, `datetime`, `time`, `select`, `relation`, `json` or `none`. |
+| `filter` | How the list filters it: `contains`, `range`, `in`, `equals` or `none`. |
+| `auto` | `created` (filled on insert), `updated` (on every save) or `none`. |
 
-// 4. Integer values with labels
-'user_type' => ['type' => 'enum', 'options' => [1 => 'Admin', 2 => 'Manager', 3 => 'User']]
+### Views
+
+```yaml
+views:
+  sales_by_city:
+    label: Sales by city
+    base: orders
+    columns: [id, total, customers.email, outlets.city]
 ```
 
-**FK distinction:** `small_fk` loads all options upfront at schema time. `large_fk` options are searched on demand via the `list` action on the reference table. Use `large_fk` for any table over ~50 rows.
+Each row is one row of `base`. A column is either a base column or `table.column` from any table reachable through links. The path is found by itself, and the column is named after the link that reached it ("Outlet city").
 
----
+## Running it on a server
 
-## API
+It's one program: copy the binary and the config, and start it as a service.
 
-**Single endpoint:** `POST /api.php`
-
-All requests and responses are JSON. Every response is either:
-
-```json
-{ "success": true, "data": ... }
-{ "success": false, "error": "Human-readable error message" }
+```ini
+# /etc/systemd/system/universal-admin.service
+[Service]
+ExecStart=/opt/universal-admin/universal-admin --config /opt/universal-admin/config.yaml
+WorkingDirectory=/opt/universal-admin
+Environment=DB_PASSWORD=...
+Restart=always
 ```
 
-### Actions
+For HTTPS, put it behind any reverse proxy (Caddy, nginx, Cloudflare Tunnel). The app uses relative paths, so it also works at a sub-path such as `/admin/`. Logins survive restarts: on first start with users, the program writes a random key to `.universal-admin-secret` next to the config, readable by its owner only. In a container whose disk is thrown away, set `UA_SESSION_SECRET` (32 characters or more) instead.
 
-#### `schema`
+## Development
 
-Returns full table and column definitions including resolved options for `small_fk` and `enum` columns. The frontend calls this once on load to build the entire UI dynamically.
+| Part | Where |
+|---|---|
+| Config file: types, YAML, JSON Schema | `internal/config` |
+| Reading a database's structure | `internal/db` |
+| Config plus structure, guesses, the Setup page | `internal/model` |
+| Queries and checks for every read and write | `internal/store` |
+| HTTP API, login | `internal/api` (routes listed at the top of `api.go`) |
+| The API contract | `internal/api/contract.json` |
+| The web app (Vue 3, Alloy CSS) | `web/` |
+| The first, PHP version, kept for reference | `legacy/php/` |
 
-```json
-// Request
-{ "action": "schema" }
+`npm run dev` in `web/` serves the app with hot reload and sends `/api` to a Go server you start beside it (`go run ./cmd/universal-admin --db sqlite:./app.db`).
 
-// Response
-{
-  "success": true,
-  "data": {
-    "users": {
-      "label": "Users",
-      "columns": {
-        "id":            { "type": "int",      "required": false, "readonly": true },
-        "name":          { "type": "string",   "required": true,  "readonly": false },
-        "outlet_id":     { "type": "large_fk", "required": false, "readonly": false,
-                           "reference": "outlets.id", "display": "outlets.name", "label": "Outlet Name" },
-        "membership_id": { "type": "small_fk", "required": false, "readonly": false,
-                           "reference": "memberships.id", "display": "memberships.name",
-                           "options": [{ "value": 1, "label": "Bronze" }, { "value": 2, "label": "Silver" }] },
-        "status":        { "type": "enum", "required": false, "readonly": false,
-                           "options": [{ "value": "active", "label": "active" }] }
-      },
-      "permissions": { "create": true, "read": true, "update": true, "delete": false },
-      "bulk_updates": {
-        "status": ["active", "inactive", "banned"],
-        "membership_id": [{ "value": 1, "label": "Bronze" }]
-      }
-    }
-  }
-}
-```
+Tests come in three layers, held together by the API contract, which describes every request and response. When the API changes, change the contract first.
 
-Hidden columns (`false`) are excluded entirely.
+| Command | Tests |
+|---|---|
+| `scripts/test.sh` | All three layers. Starts MySQL and PostgreSQL in Docker. |
+| `scripts/test.sh sqlite` | Go only, on SQLite, without Docker. |
+| `scripts/test.sh web` | The web app on its own, on fake answers checked against the contract. |
+| `scripts/test.sh e2e` | The real app in a browser, desktop and phone: every table, record, link and tab, plus the everyday tasks. |
 
----
+## License
 
-#### `list`
+MIT. See LICENSE.
 
-```json
-// Request
-{
-  "action": "list",
-  "table": "users",
-  "page": 1,
-  "per_page": 50,
-  "filters": {
-    "name":       "john",
-    "status":     ["active", "inactive"],
-    "age":        { "min": 18, "max": 65 },
-    "created_at": { "from": "2024-01-01", "to": "2024-12-31" },
-    "outlet_id":  [5, 12, 18],
-    "is_active":  true
-  },
-  "sort": { "column": "created_at", "direction": "desc" }
-}
+## Read more
 
-// Response
-{
-  "success": true,
-  "data": [
-    { "id": 1, "name": "John Doe", "outlet_id": "Downtown Branch", "status": "active" }
-  ],
-  "meta": { "total": 150, "page": 1, "per_page": 50, "total_pages": 3 }
-}
-```
-
-FK columns return the resolved display value, not the raw ID. `per_page` defaults to 50, max 1000. Filters on unknown or hidden columns are silently ignored.
-
----
-
-#### `detail`
-
-```json
-// Request
-{ "action": "detail", "table": "users", "id": 1 }
-
-// Response
-{ "success": true, "data": { "id": 1, "name": "John Doe", "outlet_id": "Downtown Branch", "status": "active" } }
-```
-
----
-
-#### `create`
-
-```json
-// Request
-{ "action": "create", "table": "users", "data": { "name": "Jane Smith", "email": "jane@example.com", "status": "active" } }
-```
-
-Returns the full record after insert (same shape as `detail`). Readonly fields are stripped silently. Hidden columns return 400 if sent. Required fields validated on create only.
-
----
-
-#### `update`
-
-```json
-// Request
-{ "action": "update", "table": "users", "id": 1, "data": { "name": "John Updated", "status": "inactive" } }
-```
-
-Partial update, only fields in `data` are modified. Returns the full record after update. Readonly fields stripped silently.
-
----
-
-#### `delete`
-
-```json
-// Request
-{ "action": "delete", "table": "users", "id": 1 }
-
-// Response
-{ "success": true }
-```
-
----
-
-#### `bulk_update`
-
-```json
-// Request
-{ "action": "bulk_update", "table": "users", "ids": [1, 2, 3], "field": "status", "value": "inactive" }
-
-// Response
-{ "success": true, "affected": 3 }
-```
-
-`field` must be a key in `bulk_updates` in config. `value` must be in the allowed values list. Both return 400 if invalid.
-
----
-
-### Error Responses
-
-| HTTP | When |
-|------|------|
-| 400  | Invalid action, invalid column, validation failed, invalid bulk_update field or value |
-| 403  | Permission denied |
-| 404  | Table not found, record not found |
-| 500  | DB connection failed, internal error |
-
----
-
-## UI (WIP)
-
-we can write anything we want in this section, as this section is under progress
-
----
-
-## Security
-
-Everything is locked down by default. Nothing is accessible unless explicitly configured.
-
-1. **Table whitelist**, only tables in `config.php` are reachable
-2. **Column whitelist**, only visible columns (`!== false`) can be read or written
-3. **Permission checks**, `create/read/update/delete` enforced per table
-4. **Readonly field protection**, stripped silently on all writes
-5. **Hidden field exclusion**, `false` columns never appear in responses, blocked on write (400)
-6. **SQL injection prevention**, identifiers sanitized via `escapeIdentifier()` (strips non-alphanumeric), values via PDO prepared statements
-7. **Type validation**, int, bool, enum, and FK values checked before write
-8. **Required field validation**, enforced on `create`
-9. **Bulk update whitelist**, field and value both validated against config
-
-### Authentication `[TODO]`
-
-Authentication is not yet implemented. The API is currently open; any request to `api.php` is processed without an auth check.
-
-**Options under consideration:**
-
-- **Session-based password**, single shared password in `config.php`, PHP session cookie. Simple, no user management. Good for small internal teams.
-- **API key header**, static key in `config.php`, checked against `Authorization` header. Stateless, fits well with the SPA architecture.
-- **HTTP Basic Auth via web server**, handled entirely at the Nginx/Apache layer, zero PHP changes. Good if you already manage server-level auth.
-- **Reverse proxy auth**, put the whole admin behind a VPN or authenticated proxy (e.g., Cloudflare Access). Zero application-level changes.
-
-Until auth is implemented, do not expose `dist/` to the public internet.
-
----
-
-## Comparison to Adminer
-
-Adminer is the direct inspiration for this project. It proved that powerful database tooling doesn't need to be bloated. Universal Admin takes that philosophy toward a different audience.
-
-| Feature      | Adminer             | Universal Admin                         |
-|--------------|---------------------|-----------------------------------------|
-| Target user  | Developers, DBAs    | End users + developers                  |
-| SQL access   | Full raw SQL        | None, config-driven only                |
-| UI           | Server-rendered     | Vue 3 SPA                               |
-| Setup        | Drop 1 file         | Drop 3 files + config                   |
-| Foreign keys | Manual JOIN queries | Auto-joined, small/large FK distinction |
-| Filters      | All SQL operators   | Type-specific, frontend-friendly        |
-| Bulk actions | Limited             | Configurable whitelist                  |
-| DB layer     | Adminer internals   | Own PDO abstraction (`db/db.php`)       |
-
----
-
-## Roadmap
-
-Known gaps, not promises. Contributions welcome.
-
-- Authentication (see [Authentication](#authentication-todo) above)
-- CSRF protection for mutations
-- HTTPS enforcement
-- Rate limiting
-- IP allowlist
-- Audit logging
-- Custom validation rules in config
-- Computed / virtual columns
-- Multi-table views
-- Webhooks on CRUD events
-
----
-
-## Credits
-
-Inspired by [Adminer](https://www.adminer.org/) by Jakub Vrána, the gold standard for single-file database tooling. Huge thanks to Jakub and all Adminer contributors for 15+ years of excellent open source work.
+- [Alloy CSS](https://alloyhtml.com/docs), the stylesheet the web app is built with
+- [JSON Schema of the config](internal/config/schema.json)
+- [API contract](internal/api/contract.json)
