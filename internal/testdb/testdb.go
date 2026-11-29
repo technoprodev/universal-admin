@@ -1,0 +1,192 @@
+// Package testdb gives tests a fresh copy of the same small shop database on
+// every engine that is available. SQLite always is; MySQL and Postgres join
+// when UA_TEST_MYSQL and UA_TEST_POSTGRES hold their URLs (see
+// tests/docker-compose.yml and `make test`).
+package testdb
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/technoprodev/universal-admin/internal/db"
+)
+
+type Engine struct {
+	Name string
+	URL  string
+}
+
+// Engines lists the engines to test against.
+func Engines(t *testing.T) []Engine {
+	out := []Engine{{Name: "sqlite", URL: "sqlite:" + filepath.Join(t.TempDir(), "shop.db")}}
+	if u := os.Getenv("UA_TEST_MYSQL"); u != "" {
+		out = append(out, Engine{Name: "mysql", URL: u})
+	}
+	if u := os.Getenv("UA_TEST_POSTGRES"); u != "" {
+		out = append(out, Engine{Name: "postgres", URL: u})
+	}
+	return out
+}
+
+// Open connects to the engine and loads the shop fixture, dropping whatever
+// an earlier run left behind.
+func Open(t *testing.T, e Engine) *db.DB {
+	t.Helper()
+	ctx := context.Background()
+	d, err := db.Open(ctx, e.URL)
+	if err != nil {
+		t.Fatalf("%s: %v", e.Name, err)
+	}
+	t.Cleanup(func() { d.Close() })
+	for _, stmt := range statements(fixtures[e.Name]) {
+		if _, err := d.SQL.ExecContext(ctx, stmt); err != nil {
+			t.Fatalf("%s fixture: %v\n%s", e.Name, err, stmt)
+		}
+	}
+	return d
+}
+
+func statements(script string) []string {
+	var out []string
+	for _, s := range strings.Split(script, ";\n") {
+		if s = strings.TrimSpace(s); s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// Every engine gets the same tables and rows:
+//   outlets 1 Downtown (Jakarta), 2 Airport (Bandung), 3 Harbor (Jakarta)
+//   memberships 1 Bronze, 2 Gold
+//   customers 1 ana@x.com (outlet 1, Gold, active), 2 budi@x.com (outlet 2, Bronze, banned), 3 cici@x.com (no outlet, active)
+//   orders 1 by ana 100.50, 2 by ana 20.00 referred by budi, 3 by budi 5.25
+//   tags + customer_tags (many-to-many, composite key), audit_log (no key)
+const drop = `
+DROP TABLE IF EXISTS customer_tags;
+DROP TABLE IF EXISTS tags;
+DROP TABLE IF EXISTS orders;
+DROP TABLE IF EXISTS customers;
+DROP TABLE IF EXISTS memberships;
+DROP TABLE IF EXISTS outlets;
+DROP TABLE IF EXISTS audit_log;
+`
+
+const rows = `
+INSERT INTO outlets (id, name, city) VALUES (1, 'Downtown', 'Jakarta'), (2, 'Airport', 'Bandung'), (3, 'Harbor', 'Jakarta');
+INSERT INTO memberships (id, title, tier) VALUES (1, 'Bronze', 1), (2, 'Gold', 3);
+INSERT INTO customers (id, email, outlet_id, membership_id, status, vip, notes, joined_on) VALUES
+  (1, 'ana@x.com', 1, 2, 'active', TRUE, 'likes tea', '2024-01-15'),
+  (2, 'budi@x.com', 2, 1, 'banned', FALSE, NULL, '2024-03-02'),
+  (3, 'cici@x.com', NULL, NULL, 'active', FALSE, NULL, '2024-06-30');
+INSERT INTO orders (id, customer_id, referrer_id, total) VALUES (1, 1, NULL, 100.50), (2, 1, 2, 20.00), (3, 2, NULL, 5.25);
+INSERT INTO tags (id, name) VALUES (1, 'wholesale'), (2, 'online');
+INSERT INTO customer_tags (customer_id, tag_id) VALUES (1, 1), (1, 2), (2, 2);
+INSERT INTO audit_log (message) VALUES ('started');
+`
+
+var fixtures = map[string]string{
+	"sqlite": drop + `
+CREATE TABLE outlets (id INTEGER PRIMARY KEY, name VARCHAR(100) NOT NULL, city TEXT);
+CREATE TABLE memberships (id INTEGER PRIMARY KEY, title VARCHAR(50) NOT NULL, tier INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE customers (
+  id INTEGER PRIMARY KEY,
+  email VARCHAR(200) NOT NULL UNIQUE,
+  outlet_id INTEGER REFERENCES outlets(id),
+  membership_id INTEGER REFERENCES memberships,
+  status VARCHAR(20) NOT NULL DEFAULT 'active',
+  vip BOOLEAN NOT NULL DEFAULT 0,
+  notes CLOB,
+  joined_on DATE,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE orders (
+  id INTEGER PRIMARY KEY,
+  customer_id INTEGER NOT NULL REFERENCES customers(id),
+  referrer_id INTEGER REFERENCES customers(id),
+  total DECIMAL(10,2) NOT NULL
+);
+CREATE TABLE tags (id INTEGER PRIMARY KEY, name VARCHAR(50) NOT NULL);
+CREATE TABLE customer_tags (
+  customer_id INTEGER NOT NULL REFERENCES customers(id),
+  tag_id INTEGER NOT NULL REFERENCES tags(id),
+  PRIMARY KEY (customer_id, tag_id)
+);
+CREATE TABLE audit_log (message TEXT NOT NULL);
+` + rows,
+
+	"mysql": drop + `
+CREATE TABLE outlets (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL, city VARCHAR(100));
+CREATE TABLE memberships (id INT AUTO_INCREMENT PRIMARY KEY, title VARCHAR(50) NOT NULL, tier INT NOT NULL DEFAULT 1);
+CREATE TABLE customers (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(200) NOT NULL UNIQUE,
+  outlet_id INT NULL,
+  membership_id INT NULL,
+  status ENUM('active', 'banned') NOT NULL DEFAULT 'active',
+  vip TINYINT(1) NOT NULL DEFAULT 0,
+  notes TEXT,
+  joined_on DATE,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (outlet_id) REFERENCES outlets(id),
+  FOREIGN KEY (membership_id) REFERENCES memberships(id)
+);
+CREATE TABLE orders (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  customer_id INT NOT NULL,
+  referrer_id INT NULL,
+  total DECIMAL(10,2) NOT NULL,
+  FOREIGN KEY (customer_id) REFERENCES customers(id),
+  FOREIGN KEY (referrer_id) REFERENCES customers(id)
+);
+CREATE TABLE tags (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(50) NOT NULL);
+CREATE TABLE customer_tags (
+  customer_id INT NOT NULL,
+  tag_id INT NOT NULL,
+  PRIMARY KEY (customer_id, tag_id),
+  FOREIGN KEY (customer_id) REFERENCES customers(id),
+  FOREIGN KEY (tag_id) REFERENCES tags(id)
+);
+CREATE TABLE audit_log (message TEXT NOT NULL);
+` + rows,
+
+	"postgres": drop + `
+DROP TYPE IF EXISTS customer_status;
+CREATE TYPE customer_status AS ENUM ('active', 'banned');
+CREATE TABLE outlets (id SERIAL PRIMARY KEY, name VARCHAR(100) NOT NULL, city TEXT);
+CREATE TABLE memberships (id INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, title VARCHAR(50) NOT NULL, tier INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE customers (
+  id SERIAL PRIMARY KEY,
+  email VARCHAR(200) NOT NULL UNIQUE,
+  outlet_id INTEGER REFERENCES outlets(id),
+  membership_id INTEGER REFERENCES memberships(id),
+  status customer_status NOT NULL DEFAULT 'active',
+  vip BOOLEAN NOT NULL DEFAULT FALSE,
+  notes TEXT,
+  joined_on DATE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE orders (
+  id SERIAL PRIMARY KEY,
+  customer_id INTEGER NOT NULL REFERENCES customers(id),
+  referrer_id INTEGER REFERENCES customers(id),
+  total NUMERIC(10,2) NOT NULL
+);
+CREATE TABLE tags (id SERIAL PRIMARY KEY, name VARCHAR(50) NOT NULL);
+CREATE TABLE customer_tags (
+  customer_id INTEGER NOT NULL REFERENCES customers(id),
+  tag_id INTEGER NOT NULL REFERENCES tags(id),
+  PRIMARY KEY (customer_id, tag_id)
+);
+CREATE TABLE audit_log (message TEXT NOT NULL);
+` + rows + `
+SELECT setval('outlets_id_seq', 3);
+SELECT setval(pg_get_serial_sequence('memberships', 'id'), 2);
+SELECT setval('customers_id_seq', 3);
+SELECT setval('orders_id_seq', 3);
+SELECT setval('tags_id_seq', 2);
+`,
+}
