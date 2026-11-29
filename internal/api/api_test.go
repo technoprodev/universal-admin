@@ -351,3 +351,79 @@ func TestWebAppServedOutsideAPI(t *testing.T) {
 		t.Errorf("got %q", b)
 	}
 }
+
+func TestQueryReadsByDefault(t *testing.T) {
+	c := serve(t, "")
+	if r := c.do("GET", "/api/session", ""); r.Body["query"] != "read" {
+		t.Errorf("session: %+v", r.Body)
+	}
+	r := c.do("POST", "/api/query", `{"sql": "SELECT email FROM customers ORDER BY id"}`)
+	if r.Status != 200 || len(r.Body["rows"].([]any)) != 3 || r.Body["changed"] != nil {
+		t.Fatalf("select: %+v", r)
+	}
+	if r := c.do("POST", "/api/query", `{"sql": "DELETE FROM orders"}`); r.Status != 403 || !strings.Contains(r.Body["error"].(string), "query: write") {
+		t.Errorf("a change in read mode: %+v", r)
+	}
+	if r := c.do("POST", "/api/query", `{"sql": "DELETE FROM orders", "allow_changes": true}`); r.Status != 403 {
+		t.Errorf("allow_changes can't get around the config: %+v", r)
+	}
+	if r := c.do("POST", "/api/query", `{"sql": "  "}`); r.Status != 400 {
+		t.Errorf("empty: %+v", r)
+	}
+	if r := c.do("POST", "/api/query", `{"sql": "SELEC 1"}`); r.Status != 400 || r.Body["error"] == "" {
+		t.Errorf("a typo shows the database's message: %+v", r)
+	}
+
+	req, _ := http.NewRequest("POST", c.base+"/api/query/csv", strings.NewReader(`{"sql": "SELECT id, email FROM customers ORDER BY id"}`))
+	req.Header.Set("Content-Type", "application/json")
+	res, err := c.http.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if res.Header.Get("Content-Type") != "text/csv; charset=utf-8" || !strings.HasPrefix(string(b), "id,email\n1,ana@x.com\n") {
+		t.Errorf("csv: %s %q", res.Header.Get("Content-Type"), b)
+	}
+}
+
+func TestQueryChangesAskFirst(t *testing.T) {
+	c := serve(t, "query: write\n")
+	r := c.do("POST", "/api/query", `{"sql": "UPDATE customers SET notes = 'q' WHERE id = 3"}`)
+	if r.Status != 409 || r.Body["needs_confirm"] != true {
+		t.Fatalf("not confirmed yet: %+v", r)
+	}
+	r = c.do("POST", "/api/query", `{"sql": "UPDATE customers SET notes = 'q' WHERE id = 3", "allow_changes": true}`)
+	if r.Status != 200 || r.Body["changed"] != 1.0 {
+		t.Fatalf("confirmed: %+v", r)
+	}
+}
+
+func TestQueryOff(t *testing.T) {
+	c := serve(t, "query: \"off\"\n")
+	if r := c.do("POST", "/api/query", `{"sql": "SELECT 1"}`); r.Status != 404 {
+		t.Errorf("query off: %+v", r)
+	}
+}
+
+// Even where changes are allowed, the account's own rights decide.
+func TestQueryKeepsTheAccountsRights(t *testing.T) {
+	for _, e := range loginEngines(t) {
+		t.Run(e.Name, func(t *testing.T) {
+			c := serveLogins(t, e, "query: write\n")
+			c.do("POST", "/api/login", `{"username":"ua_reader","password":"reader-pass"}`)
+			if r := c.do("POST", "/api/query", `{"sql": "SELECT count(*) AS n FROM customers"}`); r.Status != 200 {
+				t.Errorf("a table it may read: %+v", r)
+			}
+			if r := c.do("POST", "/api/query", `{"sql": "SELECT * FROM orders"}`); r.Status != 403 || !strings.Contains(r.Body["error"].(string), "database account") {
+				t.Errorf("a table it may not read: %+v", r)
+			}
+			if r := c.do("POST", "/api/query", `{"sql": "UPDATE customers SET notes = 'r' WHERE id = 3", "allow_changes": true}`); r.Status != 200 || r.Body["changed"] != 1.0 {
+				t.Errorf("a change it may make: %+v", r)
+			}
+			if r := c.do("POST", "/api/query", `{"sql": "DELETE FROM customers WHERE id = 3", "allow_changes": true}`); r.Status != 403 {
+				t.Errorf("a change it may not make: %+v", r)
+			}
+		})
+	}
+}

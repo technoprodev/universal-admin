@@ -26,7 +26,8 @@ It is not a dashboard, a reporting tool, or a place for business logic.
 | Many rows at once | Select rows, then change a status or a link on all of them, or delete them. A refused bulk delete deletes nothing. |
 | Views | Lists that join tables, such as orders with their customer's email and their outlet's city, defined in the config. |
 | Setup page | How the admin is set up, in words: which settings came from your config, which were guessed, which tables and columns are hidden, and the whole setup as YAML to copy. |
-| Login | Users listed in the config, with hashed passwords. Without users, the admin only listens on your own machine. |
+| Login | Adminer's way: people log in with their own database account. The database checks the password, and the account's rights decide what each person sees and may change. Superuser accounts are refused unless the config allows them. |
+| Query | A SQL scratchpad: Ctrl/Cmd+Enter runs the selection or the statement the cursor is in, the script stays in your browser, results show as a table or download as CSV. Read-only unless the config says `query: write`, and then it asks before changing data. |
 
 ## Quick start
 
@@ -54,6 +55,8 @@ To shape it, write a config file from your database and edit it:
 | SQLite | `sqlite:./app.db` |
 | MySQL, MariaDB | `mysql://user:pass@host:3306/name` |
 | PostgreSQL | `postgres://user:pass@host:5432/name?sslmode=disable` |
+
+Leave the account out (`postgres://localhost/shop`) and people log in with their own database accounts, as in Adminer; give staff accounts with only the rights they need. Put one in (`postgres://ana:pw@localhost/shop`) and the admin runs as that account, for your own machine only. SQLite has no accounts, so it's always for your own machine.
 
 In a config file, `${NAME}` is replaced with an environment variable, so a password can stay out of the file: `database: postgres://admin:${DB_PASSWORD}@db/shop`.
 
@@ -104,8 +107,10 @@ The first line lets editors such as VS Code check the file and complete settings
 | `database` | The database URL. Required. |
 | `app_name` | The name in the sidebar and the browser tab. |
 | `base_path` | The path it is reached at behind a proxy that strips it, such as `/admin/`. Defaults to `/`. |
-| `listen` | Address to serve on. Defaults to `127.0.0.1:8080` without users and `:8080` with them. An address other machines can reach needs users. |
-| `users` | People who can log in: `username` and `password_hash` (make one with `universal-admin hash-password`). |
+| `listen` | Address to serve on. Defaults to `:8080` when people log in, and `127.0.0.1:8080` when nobody does. An address other machines can reach needs logins. |
+| `allow_superuser` | `true` lets superuser accounts (`postgres`, `root`) log in. Off by default. |
+| `query` | The query page: `read` (default), `write` (may change data, after a confirmation, where the account is allowed to) or `off`. |
+| `query_timeout` | How long a query may run, such as `30s` (default) or `2m`. |
 | `only_listed` | `true` shows only the tables named under `tables`. |
 | `tables` | Settings per table, by its name in the database. The sidebar follows this order, then the remaining tables. |
 | `views` | Lists across tables, by a name you choose. |
@@ -162,7 +167,7 @@ Environment=DB_PASSWORD=...
 Restart=always
 ```
 
-For HTTPS, put it behind any reverse proxy (Caddy, nginx, Cloudflare Tunnel). To serve it under a sub-path such as `/admin/`, have the proxy strip that prefix and set `base_path: /admin/`, so links and assets point the right way. Logins survive restarts: on first start with users, the program writes a random key to `.universal-admin-secret` next to the config, readable by its owner only. In a container whose disk is thrown away, set `UA_SESSION_SECRET` (32 characters or more) instead.
+For HTTPS, put it behind any reverse proxy (Caddy, nginx, Cloudflare Tunnel). To serve it under a sub-path such as `/admin/`, have the proxy strip that prefix and set `base_path: /admin/`, so links and assets point the right way. Logins survive restarts: the login cookie holds the account, encrypted with a random key the program writes on first start to `.universal-admin-secret` next to the config, readable by its owner only. In a container whose disk is thrown away, set `UA_SESSION_SECRET` (32 characters or more) instead.
 
 ## Development
 

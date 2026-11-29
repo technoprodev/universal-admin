@@ -943,3 +943,6 @@ func (s *Store) deleteError(err error) error {
 	}
 	return err
 }
+
+// Driver is the database kind: sqlite, mysql or postgres.
+func (s *Store) Driver() string { return s.db.Driver }

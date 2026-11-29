@@ -47,6 +47,7 @@ const summary = computed(() => {
   if (stamps.length) out.push(`${plural(stamps.length, 'timestamp', 'timestamps')} (created_at, updated_at) ${stamps.length === 1 ? 'fills itself' : 'fill themselves'} in on save.`)
   if (counters.length) out.push(`${plural(counters.length, 'counter is', 'counters are')} read-only, since the app keeps them.`)
   if (secrets.length) out.push(`${plural(secrets.length, 'column that looks', 'columns that look')} secret ${secrets.length === 1 ? 'is' : 'are'} hidden.`)
+  out.push({ read: 'The query page is read-only.', write: 'The query page may change data, after asking, where the account is allowed to.', off: 'There is no query page.' }[s.query])
   out.push(fromConfig ? `Your config file sets ${plural(fromConfig, 'thing', 'things')}; everything else was found in the database or guessed.` : 'Your config file changes nothing yet: everything here was found in the database or guessed.')
   return out
 })

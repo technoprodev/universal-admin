@@ -94,18 +94,43 @@
       "required": ["error"],
       "properties": {
         "error": { "type": "string", "minLength": 1 },
-        "fields": { "type": "object", "description": "Column name to what is wrong with it, for showing beside the input.", "additionalProperties": { "type": "string" } }
+        "fields": { "type": "object", "description": "Column name to what is wrong with it, for showing beside the input.", "additionalProperties": { "type": "string" } },
+        "needs_confirm": { "type": "boolean", "description": "A query that changes data, where changes are allowed: send it again with allow_changes once the person confirms." }
       }
     },
     "session": {
       "description": "GET /api/session",
       "type": "object",
       "additionalProperties": false,
-      "required": ["login_required", "user", "app_name"],
+      "required": ["login_required", "user", "app_name", "query"],
       "properties": {
         "login_required": { "type": "boolean" },
         "user": { "type": ["string", "null"] },
-        "app_name": { "type": "string" }
+        "app_name": { "type": "string" },
+        "query": { "enum": ["read", "write", "off"], "description": "The query page: read-only, may change data (after a confirmation), or none." }
+      }
+    },
+    "queryRequest": {
+      "description": "POST /api/query and POST /api/query/csv body: one statement. The database runs it read-only first; one that changes data runs only where the config allows changes, and with allow_changes.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sql"],
+      "properties": {
+        "sql": { "type": "string", "minLength": 1 },
+        "allow_changes": { "type": "boolean" }
+      }
+    },
+    "queryResult": {
+      "description": "POST /api/query. A statement that returns rows gives columns and rows (at most 1,000: truncated says there were more, and /api/query/csv gives them all as CSV). One that changes data gives changed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["columns", "rows", "truncated", "changed", "took_ms"],
+      "properties": {
+        "columns": { "type": "array", "items": { "type": "string" } },
+        "rows": { "type": "array", "items": { "type": "array", "items": { "$ref": "#/$defs/scalar" } } },
+        "truncated": { "type": "boolean" },
+        "changed": { "type": ["integer", "null"], "description": "Rows changed, for a statement that changes data; null for one that reads." },
+        "took_ms": { "type": "integer", "minimum": 0 }
       }
     },
     "loginRequest": {

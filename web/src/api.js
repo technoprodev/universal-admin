@@ -6,6 +6,7 @@ export class ApiError extends Error {
     super(body?.error || `The server answered ${status}`)
     this.status = status
     this.fields = body?.fields || {}
+    this.needsConfirm = !!body?.needs_confirm
   }
 }
 
@@ -63,4 +64,11 @@ export const api = {
     return call('GET', `tables/${e(table)}/columns/${e(column)}/options?${p}`)
   },
   viewList: (view, params) => call('POST', `views/${e(view)}/list`, params),
+  query: (sql, allowChanges = false) => call('POST', 'query', allowChanges ? { sql, allow_changes: true } : { sql }),
+  // queryCSV fetches every row of a reading query as a CSV file (a Blob).
+  queryCSV: async (sql) => {
+    const res = await fetch('api/query/csv', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sql }) })
+    if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => null))
+    return res.blob()
+  },
 }

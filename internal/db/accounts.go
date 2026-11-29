@@ -40,6 +40,20 @@ func IsDenied(err error) bool {
 	return false
 }
 
+// IsReadOnlyRefusal is the database refusing a change inside a read-only
+// transaction: the statement changes data, whatever it looks like.
+func IsReadOnlyRefusal(err error) bool {
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) {
+		return pg.Code == "25006" // read_only_sql_transaction
+	}
+	var my *mysql.MySQLError
+	if errors.As(err, &my) {
+		return my.Number == 1792 // cannot execute statement in a READ ONLY transaction
+	}
+	return strings.Contains(strings.ToLower(err.Error()), "attempt to write a readonly database")
+}
+
 // Superuser tells whether the connected account can do anything at all:
 // a Postgres superuser, or a MySQL account with every right on every
 // database. SQLite has no accounts, so no.

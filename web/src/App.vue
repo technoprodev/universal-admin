@@ -105,6 +105,15 @@ async function logout() {
         </nav>
         <div class="flex flex-column flex-gap-4 padding-8 border-top border-subtle">
           <router-link
+            v-if="state.session?.query !== 'off'"
+            to="/query"
+            :aria-current="route.path === '/query' ? 'page' : null"
+            :class="route.path === '/query' ? 'bg-primary-light-1 text-primary-1 font-weight-600' : 'text-secondary hover-bg-surface'"
+            class="a a-color-reset flex flex-items-center flex-gap-8 padding-y-4 padding-x-8 rounded-4 text-body-2"
+          >
+            <Icon name="terminal" :size="16" /> Query
+          </router-link>
+          <router-link
             to="/setup"
             :aria-current="route.path === '/setup' ? 'page' : null"
             :class="route.path === '/setup' ? 'bg-primary-light-1 text-primary-1 font-weight-600' : 'text-secondary hover-bg-surface'"

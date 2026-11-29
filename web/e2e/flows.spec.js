@@ -99,6 +99,32 @@ test('addresses that lead nowhere get a not-found page with a way back', async (
   expect(errors).toEqual([])
 })
 
+test('the query page runs the statement under the cursor and keeps the script', async ({ page }) => {
+  const errors = watch(page, ['/api/query'])
+  await login(page)
+  await page.getByRole('link', { name: 'Query' }).filter({ visible: true }).click()
+  const editor = page.getByLabel('SQL')
+  await editor.fill('SELECT email FROM customers ORDER BY id;\nSELECT name FROM outlets ORDER BY id;')
+  await editor.evaluate((el) => {
+    el.focus()
+    el.selectionStart = el.selectionEnd = el.value.indexOf('outlets')
+  })
+  await page.keyboard.press('Control+Enter')
+  await expect(page.locator('main thead th')).toHaveText(['name'])
+  await expect(page.locator('main tbody tr')).toHaveCount(3)
+  await expect(page.getByText(/^3 rows · \d+ ms$/)).toBeVisible()
+
+  await page.waitForTimeout(400) // the script saves a moment after typing
+  await page.reload()
+  await expect(page.getByLabel('SQL')).toHaveValue(/SELECT name FROM outlets/)
+
+  await page.getByLabel('SQL').fill('DELETE FROM orders')
+  await page.getByRole('button', { name: 'Run', exact: true }).click()
+  await expect(page.getByText(/can only read/)).toBeVisible()
+  await expect(page.locator('summary', { hasText: 'Recent queries' })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
 test('create, change and delete a customer', async ({ page }) => {
   const errors = watch(page, ['/rows'])
   await login(page)

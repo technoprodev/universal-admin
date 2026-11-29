@@ -13,6 +13,8 @@
 //	POST   /api/tables/{table}/bulk              {ids, set} or {ids, delete: true}
 //	GET    /api/tables/{table}/columns/{column}/options?q=&ids=1,2&limit=
 //	POST   /api/views/{view}/list                {page, per_page, sort, search}
+//	POST   /api/query                            {sql, allow_changes}: one statement
+//	POST   /api/query/csv                        {sql}: every row, as CSV
 //
 // Errors are {"error": "...", "fields": {"column": "what is wrong"}}.
 package api
@@ -65,6 +67,8 @@ func New(cfg *config.Config, accounts *workspace.Manager, web http.Handler, secr
 	guarded("POST /api/tables/{table}/bulk", s.bulk)
 	guarded("GET /api/tables/{table}/columns/{column}/options", s.options)
 	guarded("POST /api/views/{view}/list", s.viewList)
+	guarded("POST /api/query", s.query)
+	guarded("POST /api/query/csv", s.queryCSV)
 	open("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "no such API endpoint: "+r.Method+" "+r.URL.Path, nil)
 	})
@@ -150,6 +154,7 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) {
 		"login_required": s.accounts.LoginRequired(),
 		"user":           user,
 		"app_name":       s.appName(),
+		"query":          s.cfg.QueryMode(),
 	})
 }
 
@@ -283,6 +288,99 @@ func (s *Server) options(w http.ResponseWriter, r *http.Request) {
 	limit, _ := strconv.Atoi(q.Get("limit"))
 	opts, more, err := ws(r).Store.Options(r.Context(), r.PathValue("table"), r.PathValue("column"), q.Get("q"), ids, limit)
 	s.respond(w, http.StatusOK, map[string]any{"options": opts, "more": more}, err)
+}
+
+type queryBody struct {
+	SQL          string `json:"sql"`
+	AllowChanges bool   `json:"allow_changes"`
+}
+
+func (s *Server) queryBody(w http.ResponseWriter, r *http.Request) (queryBody, bool) {
+	var body queryBody
+	if s.cfg.QueryMode() == "off" {
+		writeError(w, http.StatusNotFound, "the query page is off in the config", nil)
+		return body, false
+	}
+	if !s.decode(w, r, &body) {
+		return body, false
+	}
+	if strings.TrimSpace(body.SQL) == "" {
+		writeError(w, http.StatusBadRequest, "write a query first", nil)
+		return body, false
+	}
+	return body, true
+}
+
+// query runs one statement with the logged-in account's own rights. Reading
+// is always allowed; a statement that changes data runs only where the config
+// says query: write, and only after the person confirms it.
+func (s *Server) query(w http.ResponseWriter, r *http.Request) {
+	body, ok := s.queryBody(w, r)
+	if !ok {
+		return
+	}
+	res, err := ws(r).Store.Query(r.Context(), body.SQL, store.QueryOptions{
+		Write:        s.cfg.QueryMode() == "write",
+		AllowChanges: body.AllowChanges,
+		Timeout:      s.cfg.QueryLimit(),
+	})
+	var timeout *store.QueryTimeoutError
+	switch {
+	case errors.Is(err, store.ErrQueryNeedsConfirm):
+		writeJSON(w, http.StatusConflict, map[string]any{"error": "This query changes data. Run it?", "needs_confirm": true})
+		return
+	case errors.Is(err, store.ErrQueryReadOnly):
+		writeError(w, http.StatusForbidden, "Queries here can only read, and this one changes data. To allow changes, set query: write in the config.", nil)
+		return
+	case errors.As(err, &timeout):
+		writeError(w, http.StatusBadRequest, err.Error(), nil)
+		return
+	}
+	if err == nil && res.Changed != nil {
+		// Changes made by hand are worth a line in the log: who, and what.
+		s.log.Info("query changed data", "account", ws(r).Account, "rows", *res.Changed, "sql", body.SQL)
+	}
+	s.respond(w, http.StatusOK, res, err)
+}
+
+// queryCSV sends every row of a reading statement as a CSV download. Errors
+// before the first row still come back as JSON.
+func (s *Server) queryCSV(w http.ResponseWriter, r *http.Request) {
+	body, ok := s.queryBody(w, r)
+	if !ok {
+		return
+	}
+	out := &lazyCSV{w: w}
+	err := ws(r).Store.QueryCSV(r.Context(), body.SQL, s.cfg.QueryLimit(), out)
+	if err == nil || out.started {
+		if err != nil {
+			s.log.Error("query csv", "err", err)
+		}
+		return
+	}
+	if errors.Is(err, store.ErrQueryReadOnly) {
+		writeError(w, http.StatusForbidden, "A download only reads, and this query changes data.", nil)
+		return
+	}
+	s.respond(w, http.StatusOK, nil, err)
+}
+
+// lazyCSV sets the download's headers on the first write, so an error that
+// comes before any row can still be sent as JSON.
+type lazyCSV struct {
+	w       http.ResponseWriter
+	started bool
+}
+
+func (l *lazyCSV) Write(p []byte) (int, error) {
+	if !l.started {
+		l.started = true
+		l.w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+		l.w.Header().Set("Content-Disposition", `attachment; filename="query.csv"`)
+		l.w.Header().Set("Cache-Control", "no-store")
+		l.w.WriteHeader(http.StatusOK)
+	}
+	return l.w.Write(p)
 }
 
 // decode reads a JSON body, keeping numbers exact.

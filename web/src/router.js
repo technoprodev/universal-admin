@@ -7,6 +7,7 @@ import Record from './pages/Record.vue'
 import ViewList from './pages/ViewList.vue'
 import Setup from './pages/Setup.vue'
 import NotFound from './pages/NotFound.vue'
+import Query from './pages/Query.vue'
 
 // Clean paths (/t/customers): the server answers any page path with the app.
 // The base comes from <base href>, which the server sets from base_path, so
@@ -23,6 +24,7 @@ export const router = createRouter({
     { path: '/t/:table/r/:id', component: Record, props: (r) => ({ table: r.params.table, id: r.params.id }) },
     { path: '/v/:view', component: ViewList },
     { path: '/setup', component: Setup },
+    { path: '/query', component: Query },
     { path: '/:rest(.*)*', component: NotFound },
   ],
 })
