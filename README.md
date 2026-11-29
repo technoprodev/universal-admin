@@ -6,7 +6,7 @@ An admin panel for your database in one file. Point it at SQLite, MySQL or Postg
 universal-admin --db postgres://user:pass@localhost/shop
 ```
 
-Open the address it prints, and every table is there.
+Open the address it prints, and every table is there. Website: https://technoprodev.github.io/universal-admin/
 
 ## Why it exists
 

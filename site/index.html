@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en" class="scrollbar-thin">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Universal Admin: an admin panel for your database, in one file</title>
+  <meta name="description" content="Point it at SQLite, MySQL or PostgreSQL and get lists, filters, forms and links between tables in a calm web UI. One file: no PHP, no web server, no second database.">
+  <meta property="og:title" content="Universal Admin">
+  <meta property="og:description" content="An admin panel for your database, in one file.">
+  <meta property="og:image" content="https://technoprodev.github.io/universal-admin/images/list.png">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23125182'/%3E%3Ctext x='16' y='22' font-family='sans-serif' font-size='18' font-weight='700' fill='white' text-anchor='middle'%3EU%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.0.14/dist/alloy.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.0.14/dist/themes/dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    /* The brand: the same navy as the app (Alloy's Admin template). */
+    :root {
+      --brand-primary-1: hsl(205, 75%, 28%);
+      --brand-primary-2: hsl(205, 78%, 24%);
+      --brand-primary-3: hsl(205, 80%, 20%);
+      --brand-primary-light-1: hsl(205, 70%, 96%);
+      --brand-primary-light-2: hsl(205, 70%, 92%);
+      --brand-primary-light-3: hsl(205, 70%, 86%);
+      --brand-primary-dark-1: hsl(205, 85%, 18%);
+      --brand-primary-dark-2: hsl(205, 90%, 14%);
+      --brand-primary-dark-3: hsl(205, 95%, 10%);
+      --brand-dark-primary-1: hsl(205, 50%, 62%);
+      --brand-dark-primary-2: hsl(205, 55%, 70%);
+      --brand-dark-primary-3: hsl(205, 60%, 78%);
+      --brand-dark-on-primary: hsl(205, 30%, 8%);
+      --control-radius: 6px;
+    }
+    pre, code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+    pre { margin: 0; overflow-x: auto; white-space: pre; line-height: 1.6; }
+    img { display: block; width: 100%; height: auto; }
+    html { scroll-behavior: smooth; }
+    section[id] { scroll-margin-top: 72px; }
+  </style>
+</head>
+<body class="bg-base">
+
+<header class="sticky top-0 z-3 bg-raised border-bottom border-subtle">
+  <div class="container-1320 flex flex-items-center flex-gap-16 padding-x-24 padding-x-16-sm padding-y-12">
+    <a href="#" class="a a-color-reset flex flex-items-center flex-gap-8 text-primary">
+      <span class="inline-flex flex-items-center flex-justify-center size-28px rounded-4 bg-primary-1 text-white font-weight-700 text-body-2" aria-hidden="true">U</span>
+      <span class="font-weight-700">Universal Admin</span>
+    </a>
+    <nav class="flex flex-gap-20 margin-left-auto text-body-2 hidden-sm" aria-label="Sections">
+      <a href="#features" class="a a-color-reset text-secondary hover-text-primary">Features</a>
+      <a href="#guesses" class="a a-color-reset text-secondary hover-text-primary">What it guesses</a>
+      <a href="#config" class="a a-color-reset text-secondary hover-text-primary">Config</a>
+      <a href="#start" class="a a-color-reset text-secondary hover-text-primary">Get started</a>
+    </nav>
+    <a href="https://github.com/technoprodev/universal-admin" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 margin-left-auto-sm">GitHub</a>
+  </div>
+</header>
+
+<main>
+  <section class="container-1320 padding-x-24 padding-x-16-sm padding-top-80 padding-top-40-sm padding-bottom-60">
+    <div class="text-center margin-bottom-40" style="max-width: 760px; margin-left: auto; margin-right: auto">
+      <span class="inline-flex flex-items-center height-24px padding-x-8 rounded-4 text-body-3 font-weight-600 bg-primary-light-1 text-primary-1 margin-bottom-16">Open source · MIT</span>
+      <h1 class="h2 h3-sm font-weight-700 text-primary margin-bottom-16">An admin panel for your database, in one file.</h1>
+      <p class="text-body-1 text-secondary margin-bottom-24">Point it at SQLite, MySQL or PostgreSQL. Get lists, filters, forms and links between tables in a calm web UI that works on a phone. No PHP, no web server, no Node, no second database.</p>
+      <div class="flex flex-justify-center flex-gap-8 flex-wrap margin-bottom-24">
+        <a href="#start" class="button bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 padding-x-20">Get started</a>
+        <a href="https://github.com/technoprodev/universal-admin" class="button bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-20">View on GitHub</a>
+      </div>
+      <pre class="inline-block text-left bg-inverse text-inverse rounded-8 padding-x-20 padding-y-12" style="max-width: 100%"><code>universal-admin --db postgres://user:pass@localhost/shop</code></pre>
+    </div>
+    <img src="images/list.png" width="1280" height="760" alt="Universal Admin showing a list of customers: email, outlet and membership by name, status, joined date, with search, a sort menu and filters" class="rounded-8 border border-subtle shadow-3">
+  </section>
+
+  <section class="bg-raised border-top border-bottom border-subtle padding-y-60">
+    <div class="container-1320 padding-x-24 padding-x-16-sm">
+      <h2 class="h4 font-weight-700 text-primary text-center margin-bottom-8">Between a database tool and a custom admin</h2>
+      <p class="text-body-1 text-secondary text-center margin-bottom-32" style="max-width: 680px; margin-left: auto; margin-right: auto">Database tools show tables the way the database sees them. Custom admin panels take days of the same code every time. This reads your database and makes the human choices for you.</p>
+      <div class="flex flex-wrap flex-gutter-16">
+        <div class="width-1-3 width-100-md margin-bottom-16">
+          <div class="bg-base border border-subtle rounded-8 padding-20" style="height: 100%">
+            <div class="text-body-3 font-weight-600 text-uppercase letter-spacing-1 text-muted margin-bottom-8">Adminer, phpMyAdmin</div>
+            <p class="text-body-2 text-secondary">Ids instead of names, every column at once, one table at a time. Right for a developer, wrong for the people who run the business. And it needs PHP on the server.</p>
+          </div>
+        </div>
+        <div class="width-1-3 width-100-md margin-bottom-16">
+          <div class="bg-base border border-subtle rounded-8 padding-20" style="height: 100%">
+            <div class="text-body-3 font-weight-600 text-uppercase letter-spacing-1 text-muted margin-bottom-8">A custom admin panel</div>
+            <p class="text-body-2 text-secondary">Days of forms, lists and filters for every table, then more days each time the database changes.</p>
+          </div>
+        </div>
+        <div class="width-1-3 width-100-md margin-bottom-16">
+          <div class="bg-primary-light-1 border border-primary-light-3 rounded-8 padding-20" style="height: 100%">
+            <div class="text-body-3 font-weight-600 text-uppercase letter-spacing-1 text-primary-1 margin-bottom-8">Universal Admin</div>
+            <p class="text-body-2 text-primary">An <code>outlet_id</code> shows "Downtown" and becomes a searchable dropdown. A customer's page lists their orders. <code>created_at</code> fills itself in and <code>password_digest</code> stays hidden. Wrong guess? One line of config.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="container-1320 padding-x-24 padding-x-16-sm padding-y-60">
+    <h2 class="h4 font-weight-700 text-primary text-center margin-bottom-32">What you get</h2>
+    <div class="flex flex-wrap flex-gutter-16 margin-bottom-40">
+      <div class="width-1-3 width-50-md width-100-sm margin-bottom-24">
+        <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-4">Lists that answer questions</h3>
+        <p class="text-body-2 text-secondary">Search across text and linked names. Filter by ranges, yes/no, and "any of these", with a "None" choice. The filtered list lives in the URL, so you can share it.</p>
+      </div>
+      <div class="width-1-3 width-50-md width-100-sm margin-bottom-24">
+        <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-4">Links between tables</h3>
+        <p class="text-body-2 text-secondary">Foreign keys become dropdowns that show names. Every record has tabs of the rows that point to it, each with an Add button that fills the link in.</p>
+      </div>
+      <div class="width-1-3 width-50-md width-100-sm margin-bottom-24">
+        <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-4">Forms that explain</h3>
+        <p class="text-body-2 text-secondary">An input per type, the error beside the field, and plain words when the database refuses: "Other rows still point to this one."</p>
+      </div>
+      <div class="width-1-3 width-50-md width-100-sm margin-bottom-24">
+        <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-4">Many rows at once</h3>
+        <p class="text-body-2 text-secondary">Select rows, then set a status or a link on all of them, or delete them. A refused bulk delete deletes nothing.</p>
+      </div>
+      <div class="width-1-3 width-50-md width-100-sm margin-bottom-24">
+        <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-4">Views across tables</h3>
+        <p class="text-body-2 text-secondary">Orders with their customer's email and their outlet's city, in one list. Name the columns; it finds the path between the tables.</p>
+      </div>
+      <div class="width-1-3 width-50-md width-100-sm margin-bottom-24">
+        <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-4">A login, and nothing open by accident</h3>
+        <p class="text-body-2 text-secondary">Users with hashed passwords in the config. Without users it only listens on your own machine, and it refuses to open to the network.</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap flex-gutter-16">
+      <figure class="width-50 width-100-sm margin-0 margin-bottom-24">
+        <img src="images/record.png" width="1280" height="760" alt="A customer record: a form with outlet and membership as searchable dropdowns, and tabs of the customer's orders below" loading="lazy" class="rounded-8 border border-subtle shadow-2">
+        <figcaption class="text-body-3 text-muted margin-top-8">A record, with the rows that point to it in tabs.</figcaption>
+      </figure>
+      <figure class="width-50 width-100-sm margin-0 margin-bottom-24">
+        <img src="images/filters.png" width="1280" height="760" alt="The filters panel: outlet picked from a searchable list, status checkboxes, date ranges" loading="lazy" class="rounded-8 border border-subtle shadow-2">
+        <figcaption class="text-body-3 text-muted margin-top-8">Filters by name, not by id.</figcaption>
+      </figure>
+      <figure class="width-50 width-100-sm margin-0 margin-bottom-24">
+        <img src="images/setup.png" width="1280" height="760" alt="The Setup page: database, login, tables, and each table's columns described in words, with config and guessed marks" loading="lazy" class="rounded-8 border border-subtle shadow-2">
+        <figcaption class="text-body-3 text-muted margin-top-8">The Setup page: how it's configured, in words.</figcaption>
+      </figure>
+      <figure class="width-50 width-100-sm margin-0 margin-bottom-24">
+        <img src="images/list-dark.png" width="1280" height="760" alt="The customer list in dark mode" loading="lazy" class="rounded-8 border border-subtle shadow-2">
+        <figcaption class="text-body-3 text-muted margin-top-8">Dark when your device is.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="guesses" class="bg-raised border-top border-bottom border-subtle padding-y-60">
+    <div class="container-960 padding-x-24 padding-x-16-sm">
+      <h2 class="h4 font-weight-700 text-primary text-center margin-bottom-8">It reads your database like a person would</h2>
+      <p class="text-body-1 text-secondary text-center margin-bottom-32">Measured on a real 176-table Rails app. Every guess is only a default; your config wins.</p>
+      <div class="overflow-x-auto border border-subtle rounded-8" tabindex="0" role="region" aria-label="What it guesses">
+        <table class="table table-compact text-body-2" style="min-width: 560px">
+          <thead>
+            <tr>
+              <th class="text-left text-body-3 font-weight-500 text-muted">It sees</th>
+              <th class="text-left text-body-3 font-weight-500 text-muted">It does</th>
+            </tr>
+          </thead>
+          <tbody class="text-secondary">
+            <tr><td class="text-primary">A foreign key</td><td>A dropdown showing the linked row's name, and a tab on the linked record</td></tr>
+            <tr><td class="text-primary"><code>user_id</code> with no foreign key, and a <code>users</code> table</td><td>The same link, guessed from the name</td></tr>
+            <tr><td class="text-primary"><code>created_at</code>, <code>updated_at</code></td><td>Filled in on save, read-only in forms</td></tr>
+            <tr><td class="text-primary"><code>password_digest</code>, <code>reset_password_token</code></td><td>Hidden</td></tr>
+            <tr><td class="text-primary"><code>orders_count</code></td><td>Read-only: your app keeps that count</td></tr>
+            <tr><td class="text-primary"><code>schema_migrations</code>, Laravel's <code>migrations</code>, Django's tables</td><td>Hidden</td></tr>
+            <tr><td class="text-primary">A table with 44 columns</td><td>A list of the 8 that tell rows apart; the record shows them all</td></tr>
+            <tr><td class="text-primary"><code>dob</code>, <code>api_key</code></td><td>"Date of birth", "API key"</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="config" class="container-1320 padding-x-24 padding-x-16-sm padding-y-60">
+    <div class="flex flex-wrap flex-items-center flex-gutter-32">
+      <div class="width-40 width-100-md margin-bottom-24">
+        <h2 class="h4 font-weight-700 text-primary margin-bottom-8">A config you edit, not write</h2>
+        <p class="text-body-1 text-secondary margin-bottom-16">You don't need one at all. When you want one, <code>init</code> writes it from your database: one line per column, with what the database says beside it. Change a label, hide a column, name a status's choices.</p>
+        <p class="text-body-2 text-secondary">Editors like VS Code check the file and complete settings as you type, and AI tools given the same schema write valid configs.</p>
+      </div>
+      <div class="width-60 width-100-md margin-bottom-24">
+<pre class="bg-inverse text-inverse rounded-8 padding-20"><code>$ universal-admin init --db postgres://user:pass@localhost/shop
+Wrote config.yaml: 12 tables, 15 links between them.
+
+tables:
+  users:
+    label: Users
+    list_columns: [id, email, created_at, first_name, last_name, phone_number]
+    columns:
+      email: {label: Email} # string, required
+      password_digest: {hidden: true} # looks like a secret, hidden by guess
+      company_id: {label: Company} # int, link to companies, shows name
+      status: {label: Status, type: enum, options: [active, banned]}
+      created_at: {label: Created at} # datetime, filled in on create</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="start" class="bg-raised border-top border-subtle padding-y-60">
+    <div class="container-960 padding-x-24 padding-x-16-sm">
+      <h2 class="h4 font-weight-700 text-primary text-center margin-bottom-8">Get started</h2>
+      <p class="text-body-1 text-secondary text-center margin-bottom-32">Downloads for Linux, macOS and Windows are coming. Until then, build it from source with Go and Node.</p>
+<pre class="bg-inverse text-inverse rounded-8 padding-20 margin-bottom-24"><code>git clone https://github.com/technoprodev/universal-admin
+cd universal-admin
+go generate ./web            # builds the web app that goes inside the binary
+go build ./cmd/universal-admin
+
+./universal-admin --db sqlite:./app.db                       # or mysql:// or postgres://
+./universal-admin init --db sqlite:./app.db && ./universal-admin   # with a config</code></pre>
+      <div class="flex flex-wrap flex-gutter-16">
+        <div class="width-1-3 width-100-sm margin-bottom-16">
+          <div class="text-body-2 font-weight-600 text-primary margin-bottom-4">SQLite</div>
+          <code class="text-secondary">sqlite:./app.db</code>
+        </div>
+        <div class="width-1-3 width-100-sm margin-bottom-16">
+          <div class="text-body-2 font-weight-600 text-primary margin-bottom-4">MySQL, MariaDB</div>
+          <code class="text-secondary">mysql://user:pass@host:3306/db</code>
+        </div>
+        <div class="width-1-3 width-100-sm margin-bottom-16">
+          <div class="text-body-2 font-weight-600 text-primary margin-bottom-4">PostgreSQL</div>
+          <code class="text-secondary">postgres://user:pass@host/db</code>
+        </div>
+      </div>
+      <p class="text-body-2 text-secondary text-center margin-top-16">Every setting, the guesses and how to undo them, and running it on a server: <a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin#readme">the README</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="border-top border-subtle">
+  <div class="container-1320 flex flex-wrap flex-items-center flex-gap-16 padding-x-24 padding-x-16-sm padding-y-20 text-body-3 text-muted">
+    <span>Universal Admin · MIT license</span>
+    <span class="margin-left-auto">Built with <a class="a text-secondary" href="https://alloyhtml.com">Alloy CSS</a> · <a class="a text-secondary" href="https://github.com/technoprodev/universal-admin">GitHub</a></span>
+  </div>
+</footer>
+</body>
+</html>
