@@ -1,0 +1,50 @@
+// How values read on screen. The API sends one shape per type on every
+// database: numbers, decimal strings, "2024-12-31" dates, booleans.
+
+export function optionLabel(col, value) {
+  const o = col.options?.find((o) => String(o.value) === String(value))
+  return o ? o.label : String(value)
+}
+
+export function shortText(value, max = 120) {
+  const s = String(value)
+  return s.length > max ? s.slice(0, max - 1) + '…' : s
+}
+
+export function isEmpty(v) {
+  return v === null || v === undefined || v === ''
+}
+
+// sortParam and friends keep a list's state in the URL (?s=-created_at&p=2),
+// so a filtered list can be bookmarked or shared.
+export function readSort(s) {
+  if (!s) return null
+  return s.startsWith('-') ? { column: s.slice(1), desc: true } : { column: s, desc: false }
+}
+
+export function writeSort(sort) {
+  if (!sort) return undefined
+  return (sort.desc ? '-' : '') + sort.column
+}
+
+export function readFilters(f) {
+  if (!f) return {}
+  try {
+    const v = JSON.parse(f)
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {}
+  } catch {
+    return {}
+  }
+}
+
+// activeFilters drops empty filter values, so they don't reach the URL.
+export function activeFilters(filters) {
+  const out = {}
+  for (const [k, v] of Object.entries(filters)) {
+    if (v === undefined || v === '') continue
+    if (Array.isArray(v) && !v.length) continue
+    if (v && typeof v === 'object' && !Array.isArray(v) && isEmpty(v.min) && isEmpty(v.max)) continue
+    out[k] = v
+  }
+  return out
+}

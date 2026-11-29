@@ -1,0 +1,30 @@
+<script setup>
+// A small set of line icons drawn inline, so the binary needs no icon font
+// or CDN. Each is a 24x24 stroke drawing.
+defineProps({ name: { type: String, required: true }, size: { type: Number, default: 20 } })
+
+const paths = {
+  menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
+  search: ['M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z', 'M20 20l-4-4'],
+  close: ['M18 6L6 18', 'M6 6l12 12'],
+  plus: ['M12 5v14', 'M5 12h14'],
+  filter: ['M3 5h18l-7 8v6l-4 2v-8z'],
+  left: ['M15 18l-6-6 6-6'],
+  right: ['M9 18l6-6-6-6'],
+  up: ['M6 15l6-6 6 6'],
+  down: ['M6 9l6 6 6-6'],
+  edit: ['M4 20h4L19 9l-4-4L4 16z', 'M13 7l4 4'],
+  trash: ['M4 7h16', 'M10 11v6', 'M14 11v6', 'M6 7l1 13h10l1-13', 'M9 7V4h6v3'],
+  logout: ['M10 4H5v16h5', 'M15 16l4-4-4-4', 'M19 12H9'],
+  table: ['M4 4h16v16H4z', 'M4 10h16', 'M10 10v10'],
+  view: ['M12 3l9 5-9 5-9-5z', 'M3 13l9 5 9-5'],
+  check: ['M5 12l5 5 9-10'],
+  back: ['M19 12H5', 'M11 18l-6-6 6-6'],
+}
+</script>
+
+<template>
+  <svg :width="size" :height="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    <path v-for="d in paths[name]" :key="d" :d="d" />
+  </svg>
+</template>

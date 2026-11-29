@@ -1,0 +1,65 @@
+// The JSON API (routes are listed in internal/api/api.go). Paths are
+// relative, so the app works at any sub-path behind a proxy.
+
+export class ApiError extends Error {
+  constructor(status, body) {
+    super(body?.error || `The server answered ${status}`)
+    this.status = status
+    this.fields = body?.fields || {}
+  }
+}
+
+let onUnauthorized = () => {}
+export function whenLoggedOut(fn) {
+  onUnauthorized = fn
+}
+
+async function call(method, path, body) {
+  let res
+  try {
+    res = await fetch('api/' + path, {
+      method,
+      credentials: 'same-origin',
+      // The server refuses writes that aren't JSON, which stops forged requests.
+      headers: method === 'GET' ? {} : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError(0, { error: "Can't reach the server. Is it still running?" })
+  }
+  let data = null
+  try {
+    data = await res.json()
+  } catch {
+    // An empty or non-JSON body: the status says enough.
+  }
+  if (!res.ok) {
+    if (res.status === 401 && path !== 'login') onUnauthorized()
+    throw new ApiError(res.status, data)
+  }
+  return data
+}
+
+const e = encodeURIComponent
+
+export const api = {
+  session: () => call('GET', 'session'),
+  login: (username, password) => call('POST', 'login', { username, password }),
+  logout: () => call('POST', 'logout'),
+  schema: () => call('GET', 'schema'),
+  list: (table, params) => call('POST', `tables/${e(table)}/list`, params),
+  get: (table, id) => call('GET', `tables/${e(table)}/rows/${e(id)}`),
+  create: (table, data) => call('POST', `tables/${e(table)}/rows`, data),
+  update: (table, id, data) => call('PATCH', `tables/${e(table)}/rows/${e(id)}`, data),
+  remove: (table, id) => call('DELETE', `tables/${e(table)}/rows/${e(id)}`),
+  bulkSet: (table, ids, set) => call('POST', `tables/${e(table)}/bulk`, { ids, set }),
+  bulkDelete: (table, ids) => call('POST', `tables/${e(table)}/bulk`, { ids, delete: true }),
+  options: (table, column, { q = '', ids, limit } = {}) => {
+    const p = new URLSearchParams()
+    if (q) p.set('q', q)
+    if (ids) p.set('ids', ids.join(','))
+    if (limit) p.set('limit', limit)
+    return call('GET', `tables/${e(table)}/columns/${e(column)}/options?${p}`)
+  },
+  viewList: (view, params) => call('POST', `views/${e(view)}/list`, params),
+}

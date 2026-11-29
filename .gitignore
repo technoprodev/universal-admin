@@ -1,3 +1,7 @@
 node_modules/
-dist/
+/dist/
 .universal-admin-secret
+# The web app's build is embedded into the binary at compile time; only the
+# placeholder that lets Go compile before the first build is kept.
+web/dist/*
+!web/dist/.keep

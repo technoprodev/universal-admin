@@ -1,0 +1,132 @@
+<script setup>
+import { computed, ref, watch, nextTick } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { state } from './state.js'
+import { api } from './api.js'
+import Icon from './components/Icon.vue'
+
+const route = useRoute()
+const router = useRouter()
+const nav = ref(null)
+const toastEl = ref(null)
+const navFilter = ref('')
+
+const appName = computed(() => state.schema?.app_name || state.session?.app_name || 'Universal Admin')
+
+// A long list of tables gets a quick filter at the top of the sidebar.
+const tables = computed(() => {
+  const q = navFilter.value.trim().toLowerCase()
+  const all = state.schema?.tables || []
+  return q ? all.filter((t) => t.label.toLowerCase().includes(q) || t.name.includes(q)) : all
+})
+const views = computed(() => state.schema?.views || [])
+
+function current(kind, name) {
+  return route.path.startsWith(`/${kind}/${name}`) && (route.path.length === name.length + 3 || route.path[name.length + 3] === '/')
+}
+
+// On a phone the sidebar is a drawer: close it after picking a page.
+watch(
+  () => route.fullPath,
+  () => {
+    if (nav.value?.matches(':popover-open')) nav.value.hidePopover()
+  },
+)
+
+let toastTimer
+watch(
+  () => state.toast.seq,
+  async () => {
+    await nextTick()
+    const el = toastEl.value
+    if (!el) return
+    if (!el.matches(':popover-open')) el.showPopover()
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(() => el.matches(':popover-open') && el.hidePopover(), state.toast.kind === 'error' ? 8000 : 4000)
+  },
+)
+
+async function logout() {
+  await api.logout().catch(() => {})
+  state.session.user = null
+  state.schema = null
+  router.push('/login')
+}
+</script>
+
+<template>
+  <router-view v-if="route.meta.bare" />
+  <div v-else class="flex bg-base" style="min-height: 100vh">
+    <aside id="nav" ref="nav" popover class="drawer bg-raised border-right border-subtle">
+      <div class="flex flex-column" style="height: 100%">
+        <div class="padding-x-20 padding-y-16 border-bottom border-subtle">
+          <router-link to="/" class="a a-color-reset h6 font-weight-700 text-primary">{{ appName }}</router-link>
+        </div>
+        <div v-if="(state.schema?.tables.length || 0) > 8" class="padding-x-12 padding-top-12">
+          <input v-model="navFilter" class="field field-sm" type="search" placeholder="Find a table" aria-label="Find a table">
+        </div>
+        <nav class="grow-1 overflow-y-auto padding-12" aria-label="Tables">
+          <template v-if="views.length">
+            <div class="text-body-4 font-weight-600 text-uppercase letter-spacing-1 text-muted padding-x-12 padding-y-8">Views</div>
+            <router-link
+              v-for="v in views"
+              :key="'v-' + v.name"
+              :to="`/v/${v.name}`"
+              :aria-current="current('v', v.name) ? 'page' : null"
+              :class="current('v', v.name) ? 'bg-primary-light-1 text-primary-3' : 'text-secondary hover-bg-surface'"
+              class="a a-color-reset flex flex-items-center flex-gap-12 padding-y-8 padding-x-12 rounded-4 text-body-2"
+            >
+              <Icon name="view" :size="16" />
+              <span class="grow-1 text-nowrap text-ellipsis">{{ v.label }}</span>
+            </router-link>
+            <div class="text-body-4 font-weight-600 text-uppercase letter-spacing-1 text-muted padding-x-12 padding-top-16 padding-bottom-8">Tables</div>
+          </template>
+          <router-link
+            v-for="t in tables"
+            :key="t.name"
+            :to="`/t/${t.name}`"
+            :aria-current="current('t', t.name) ? 'page' : null"
+            :class="current('t', t.name) ? 'bg-primary-light-1 text-primary-3' : 'text-secondary hover-bg-surface'"
+            class="a a-color-reset flex flex-items-center flex-gap-12 padding-y-8 padding-x-12 rounded-4 text-body-2"
+          >
+            <Icon name="table" :size="16" />
+            <span class="grow-1 text-nowrap text-ellipsis">{{ t.label }}</span>
+          </router-link>
+          <p v-if="!tables.length" class="text-body-3 text-muted padding-x-12 padding-y-8">No tables match.</p>
+        </nav>
+        <div v-if="state.session?.user" class="flex flex-items-center flex-gap-8 padding-x-20 padding-y-12 border-top border-subtle">
+          <span class="grow-1 text-body-3 text-secondary text-nowrap text-ellipsis">{{ state.session.user }}</span>
+          <button type="button" class="button button-sm bg-transparent border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4" @click="logout">
+            <Icon name="logout" :size="16" /> Log out
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="grow-1 min-width-0">
+      <div class="hidden-md-greater sticky top-0 z-3 flex flex-items-center flex-gap-12 bg-raised border-bottom border-subtle padding-x-16 padding-y-8">
+        <button type="button" popovertarget="nav" class="button button-sm bg-transparent border-transparent text-primary padding-x-8" aria-label="Open the menu">
+          <Icon name="menu" />
+        </button>
+        <span class="font-weight-700 text-primary text-nowrap text-ellipsis">{{ appName }}</span>
+      </div>
+      <div class="padding-x-32 padding-y-24 padding-x-16-sm padding-y-16-sm">
+        <router-view :key="route.path" />
+      </div>
+    </main>
+  </div>
+
+  <div
+    id="toast"
+    ref="toastEl"
+    popover="manual"
+    role="status"
+    class="toast flex flex-items-center flex-gap-12 rounded-8 shadow-3 padding-x-16 padding-y-12"
+    :class="state.toast.kind === 'error' ? 'bg-red-1 text-white' : 'bg-inverse text-inverse'"
+  >
+    <span class="text-body-2 grow-1">{{ state.toast.text }}</span>
+    <button type="button" popovertarget="toast" popovertargetaction="hide" class="button button-sm bg-transparent border-transparent padding-x-4" :class="state.toast.kind === 'error' ? 'text-white' : 'text-inverse'" aria-label="Close">
+      <Icon name="close" :size="16" />
+    </button>
+  </div>
+</template>

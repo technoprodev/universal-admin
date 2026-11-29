@@ -1,0 +1,34 @@
+/* Follow the device: Alloy's dark theme when it asks for dark. */
+@import '@alloyhtml/css/dist/themes/dark.min.css' (prefers-color-scheme: dark);
+
+/* Only what Alloy has no class for, on elements and attributes (its rule 6). */
+
+/* Sort arrows sit beside the header text without shifting it. */
+th button[aria-sort] {
+  font: inherit;
+}
+
+/* A long cell value stays on one line in the list. */
+td[data-clip] {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* JSON and code values read as code. */
+textarea[data-mono],
+td[data-mono] {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+}
+
+/* The suggestion list under a relation field. */
+[data-suggest] {
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+[data-suggest] [aria-selected='true'] {
+  background: var(--color-bg-surface);
+}

@@ -460,7 +460,9 @@ func viewColumn(m *Model, base *Table, key string) (ViewColumn, error) {
 			}
 			label := c.Label
 			if len(cur.path) > 0 {
-				label = cur.table.Label + " " + strings.ToLower(c.Label)
+				// Named after the link that reached it: "Outlet city", not
+				// "Outlets city", and "Referrer email" apart from "Customer email".
+				label = linkLabel(m, cur.path[len(cur.path)-1]) + " " + strings.ToLower(c.Label)
 			}
 			path := cur.path
 			if path == nil {
@@ -482,6 +484,17 @@ func viewColumn(m *Model, base *Table, key string) (ViewColumn, error) {
 		}
 	}
 	return ViewColumn{}, fmt.Errorf("%q: %s can't be reached from %s through relations", key, tableName, base.Name)
+}
+
+// linkLabel is the label of a relation column given as "table.column".
+func linkLabel(m *Model, step string) string {
+	tableName, colName, _ := strings.Cut(step, ".")
+	if t := m.Table(tableName); t != nil {
+		if c := t.Column(colName); c != nil {
+			return c.Label
+		}
+	}
+	return Humanize(tableName)
 }
 
 // names checks a list of column names against the resolved table.

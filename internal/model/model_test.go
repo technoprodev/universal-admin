@@ -244,7 +244,7 @@ views:
 	if city.Table != "outlets" || city.Column != "city" || strings.Join(city.Path, ">") != "orders.customer_id>customers.outlet_id" {
 		t.Errorf("city: %+v", city)
 	}
-	if city.Label != "Outlets city" {
+	if city.Label != "Outlet city" {
 		t.Errorf("city label = %q", city.Label)
 	}
 	if id := v.Columns[0]; id.Table != "orders" || len(id.Path) != 0 || id.Label != "ID" {

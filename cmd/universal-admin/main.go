@@ -30,6 +30,7 @@ import (
 	"github.com/technoprodev/universal-admin/internal/db"
 	"github.com/technoprodev/universal-admin/internal/model"
 	"github.com/technoprodev/universal-admin/internal/store"
+	"github.com/technoprodev/universal-admin/web"
 )
 
 // version is set at release time with -ldflags "-X main.version=...".
@@ -122,7 +123,7 @@ Flags:
 	}
 	srv := &http.Server{
 		Addr:              cfg.ListenAddr(),
-		Handler:           api.New(cfg, store.New(conn, schema, m), nil, secret, log),
+		Handler:           api.New(cfg, store.New(conn, schema, m), web.Handler(), secret, log),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,

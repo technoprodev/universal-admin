@@ -1,0 +1,184 @@
+<script setup>
+import { computed, ref, watch, onMounted } from 'vue'
+import { api } from '../api.js'
+import { rememberLabel, knownLabel, fetchLabels } from '../state.js'
+import Icon from './Icon.vue'
+
+// Picks rows of the table a relation column points to. One value, or many
+// with `multiple` (a filter: "outlet is Downtown or Airport"). Small tables
+// load in one go and filter as you type; big ones ask the server per search.
+const props = defineProps({
+  table: { type: String, required: true }, // the table that has the column
+  column: { type: Object, required: true },
+  modelValue: null,
+  multiple: Boolean,
+  allowNone: Boolean, // offer "None" (null), for filters on a nullable column
+  inputId: String,
+  invalid: Boolean,
+  disabled: Boolean,
+})
+const emit = defineEmits(['update:modelValue'])
+
+const query = ref('')
+const options = ref([])
+const complete = ref(false) // every option is loaded, so filter locally
+const open = ref(false)
+const active = ref(0)
+const loading = ref(false)
+let all = []
+let timer
+
+const values = computed(() => {
+  if (props.multiple) return Array.isArray(props.modelValue) ? props.modelValue : []
+  return props.modelValue === null || props.modelValue === undefined || props.modelValue === '' ? [] : [props.modelValue]
+})
+
+function label(v) {
+  if (v === null) return 'None'
+  return knownLabel(props.table, props.column.name, v) ?? String(v)
+}
+
+async function load(q) {
+  loading.value = true
+  try {
+    const res = await api.options(props.table, props.column.name, { q })
+    for (const o of res.options) rememberLabel(props.table, props.column.name, o.value, o.label)
+    if (!q && !res.more) {
+      all = res.options
+      complete.value = true
+    }
+    options.value = res.options
+  } finally {
+    loading.value = false
+  }
+}
+
+function filtered() {
+  const q = query.value.trim().toLowerCase()
+  let list = complete.value ? all.filter((o) => !q || o.label.toLowerCase().includes(q)) : options.value
+  if (props.allowNone && (!q || 'none'.includes(q))) list = [{ value: null, label: 'None' }, ...list]
+  return list
+}
+const shown = computed(() => (open.value ? filtered() : []))
+
+// Closed, a single picker reads like a filled field: the chosen row's name.
+// Open, it is a search box with that name as the placeholder.
+const shownText = computed(() => (open.value || props.multiple ? query.value : values.value.length ? label(values.value[0]) : ''))
+
+watch(query, (q) => {
+  active.value = 0
+  if (complete.value) return
+  clearTimeout(timer)
+  timer = setTimeout(() => load(q.trim()), 200)
+})
+
+onMounted(() => fetchLabels(props.table, props.column.name, values.value).catch(() => {}))
+watch(values, (v) => fetchLabels(props.table, props.column.name, v).catch(() => {}))
+
+async function focus() {
+  if (props.disabled) return
+  open.value = true
+  if (!complete.value && !options.value.length) await load('')
+}
+
+function isPicked(v) {
+  return values.value.some((x) => String(x) === String(v) && (x === null) === (v === null))
+}
+
+function pick(o) {
+  if (props.multiple) {
+    const next = isPicked(o.value) ? values.value.filter((x) => !(String(x) === String(o.value) && (x === null) === (o.value === null))) : [...values.value, o.value]
+    emit('update:modelValue', next)
+  } else {
+    emit('update:modelValue', o.value)
+    open.value = false
+    query.value = ''
+  }
+}
+
+function unpick(v) {
+  if (props.multiple) emit('update:modelValue', values.value.filter((x) => x !== v))
+  else emit('update:modelValue', null)
+}
+
+function key(e) {
+  const list = shown.value
+  if (e.key === 'ArrowDown') {
+    e.preventDefault()
+    open.value = true
+    active.value = Math.min(list.length - 1, active.value + 1)
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault()
+    active.value = Math.max(0, active.value - 1)
+  } else if (e.key === 'Enter' && open.value && list[active.value]) {
+    e.preventDefault()
+    pick(list[active.value])
+  } else if (e.key === 'Escape') {
+    open.value = false
+  } else if (e.key === 'Backspace' && !query.value && values.value.length && props.multiple) {
+    unpick(values.value[values.value.length - 1])
+  }
+}
+
+function blur(e) {
+  if (!e.currentTarget.contains(e.relatedTarget)) {
+    open.value = false
+    query.value = ''
+  }
+}
+</script>
+
+<template>
+  <div class="relative" @focusout="blur">
+    <div class="field flex flex-items-center flex-gap-4 padding-y-4" :class="multiple ? 'flex-wrap' : ''" :aria-invalid="invalid ? 'true' : null" style="height: auto; min-height: 40px">
+      <span
+        v-for="v in multiple ? values : []"
+        :key="String(v)"
+        class="inline-flex flex-items-center flex-gap-4 text-nowrap height-24px padding-x-8 rounded-4 text-body-3 font-weight-500 bg-primary-light-1 text-primary-dark-1"
+      >
+        {{ label(v) }}
+        <button type="button" class="inline-flex bg-transparent border-none padding-0 cursor-pointer text-primary-dark-1" :aria-label="'Remove ' + label(v)" @click="unpick(v)">
+          <Icon name="close" :size="12" />
+        </button>
+      </span>
+      <input
+        :id="inputId"
+        :value="shownText"
+        @input="query = $event.target.value"
+        class="field field-bare grow-1 min-width-0"
+        style="min-width: 80px"
+        role="combobox"
+        :aria-expanded="open"
+        autocomplete="off"
+        :disabled="disabled"
+        :placeholder="!multiple && values.length ? label(values[0]) : multiple && values.length ? '' : disabled ? '' : 'Search ' + column.label.toLowerCase()"
+        @focus="focus"
+        @click="focus"
+        @keydown="key"
+      >
+      <button v-if="!multiple && values.length && !disabled" type="button" class="inline-flex bg-transparent border-none padding-0 cursor-pointer text-muted hover-text-primary" aria-label="Clear" @click="unpick(values[0])">
+        <Icon name="close" :size="16" />
+      </button>
+    </div>
+    <div v-if="open" data-suggest class="absolute left-0 right-0 z-4 padding-4 bg-raised border border-subtle rounded-8 shadow-3" style="top: calc(100% + 4px)" role="listbox" :aria-multiselectable="multiple">
+      <button
+        v-for="(o, i) in shown"
+        :key="String(o.value)"
+        type="button"
+        role="option"
+        :aria-selected="i === active"
+        class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface"
+        @mousedown.prevent
+        @click="pick(o)"
+        @mouseenter="active = i"
+      >
+        <span class="inline-flex" style="width: 16px">
+          <Icon v-if="isPicked(o.value)" name="check" :size="16" />
+        </span>
+        <span class="grow-1 text-nowrap text-ellipsis" :class="o.value === null ? 'text-muted' : ''">{{ o.label }}</span>
+      </button>
+      <p v-if="!shown.length" class="text-body-3 text-muted padding-x-12 padding-y-8">{{ loading ? 'Searching...' : 'Nothing matches.' }}</p>
+      <p v-else-if="!complete && options.length >= 100" class="text-body-4 text-muted padding-x-12 padding-y-4">Showing the first 100. Type to narrow down.</p>
+    </div>
+  </div>
+</template>

@@ -1,0 +1,51 @@
+<script setup>
+import { computed, ref, watch } from 'vue'
+import { api } from '../api.js'
+import { table, column } from '../state.js'
+import DataTable from './DataTable.vue'
+import Pager from './Pager.vue'
+import Icon from './Icon.vue'
+
+// The rows of another table that point at this record: a customer's orders.
+const props = defineProps({ related: Object, parentId: null })
+const PER_PAGE = 10
+
+const child = computed(() => table(props.related.table))
+const columns = computed(() => child.value.list_columns.filter((n) => n !== props.related.via).map((n) => ({ key: n, ...column(child.value, n) })))
+const result = ref(null)
+const error = ref('')
+const page = ref(1)
+
+async function load() {
+  try {
+    result.value = await api.list(child.value.name, { page: page.value, per_page: PER_PAGE, parent: { column: props.related.via, value: props.parentId } })
+    error.value = ''
+  } catch (e) {
+    error.value = e.message
+  }
+}
+watch(page, load, { immediate: true })
+
+const prefill = computed(() => encodeURIComponent(JSON.stringify({ [props.related.via]: props.parentId })))
+const allLink = computed(() => `/t/${child.value.name}?f=${encodeURIComponent(JSON.stringify({ [props.related.via]: [props.parentId] }))}`)
+const rowLink = (row) => (child.value.primary_key ? `/t/${child.value.name}/r/${encodeURIComponent(row.id)}` : null)
+</script>
+
+<template>
+  <div>
+    <div class="flex flex-items-center flex-gap-12 margin-bottom-8">
+      <span class="grow-1 text-body-3 text-muted">{{ result ? result.total.toLocaleString() + (result.total === 1 ? ' row' : ' rows') : '' }}</span>
+      <router-link v-if="result && result.total > PER_PAGE && column(child, related.via)?.filter === 'in'" :to="allLink" class="a text-body-3">Open as a list</router-link>
+      <router-link v-if="child.permissions.create" :to="`/t/${child.name}/new?prefill=${prefill}`" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12">
+        <Icon name="plus" :size="16" /> Add
+      </router-link>
+    </div>
+    <p v-if="error" class="text-body-2 text-red-dark-1">{{ error }}</p>
+    <template v-else-if="result">
+      <DataTable :columns="columns" :rows="result.rows" :sortable="false" :row-link="rowLink" :label="related.label">
+        <template #empty><div class="padding-24 text-center text-body-2 text-secondary">None yet.</div></template>
+      </DataTable>
+      <Pager v-if="result.total > PER_PAGE" :page="result.page" :per-page="result.per_page" :total="result.total" @page="page = $event" />
+    </template>
+  </div>
+</template>
