@@ -33,15 +33,20 @@ const rowLink = (row) => (child.value.primary_key ? `/t/${child.value.name}/r/${
 
 <template>
   <div>
-    <div class="flex flex-items-center flex-gap-12 margin-bottom-8">
-      <span class="grow-1 text-body-3 text-muted">{{ result ? result.total.toLocaleString() + (result.total === 1 ? ' row' : ' rows') : '' }}</span>
-      <router-link v-if="result && result.total > PER_PAGE && column(child, related.via)?.filter === 'in'" :to="allLink" class="a text-body-3">Open as a list</router-link>
-      <router-link v-if="child.permissions.create" :to="`/t/${child.name}/new?prefill=${prefill}`" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12">
-        <Icon name="plus" :size="16" /> Add
-      </router-link>
-    </div>
     <p v-if="error" class="text-body-2 text-red-dark-1">{{ error }}</p>
+    <!-- Nothing yet: one quiet line, not an empty table. -->
+    <p v-else-if="result && !result.total" class="text-body-2 text-secondary padding-y-8">
+      No {{ related.label.toLowerCase() }} yet.
+      <router-link v-if="child.permissions.create" :to="`/t/${child.name}/new?prefill=${prefill}`" class="a text-primary-1 font-weight-600">Add one</router-link>
+    </p>
     <template v-else-if="result">
+      <div class="flex flex-items-center flex-gap-12 margin-bottom-8">
+        <span class="grow-1 text-body-3 text-muted">{{ result.total.toLocaleString() + (result.total === 1 ? ' row' : ' rows') }}</span>
+        <router-link v-if="result.total > PER_PAGE && column(child, related.via)?.filter === 'in'" :to="allLink" class="a text-body-3">Open as a list</router-link>
+        <router-link v-if="child.permissions.create" :to="`/t/${child.name}/new?prefill=${prefill}`" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12">
+          <Icon name="plus" :size="16" /> Add
+        </router-link>
+      </div>
       <DataTable :columns="columns" :rows="result.rows" :sortable="false" :row-link="rowLink" :primary-key="child.primary_key" :display="child.display" :label="related.label">
         <template #empty><div class="padding-24 text-center text-body-2 text-secondary">None yet.</div></template>
       </DataTable>
