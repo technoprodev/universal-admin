@@ -15,6 +15,9 @@
 //	POST   /api/tables/{table}/counts            {search, filters}: rows per filter choice
 //	POST   /api/views/{view}/list                {page, per_page, sort, search}
 //	GET    /api/people                           who can do what, for accounts that manage accounts
+//	POST   /api/people                           {name, password}: a new account
+//	PATCH  /api/people/{name}                    {password, tables, columns}: change one
+//	DELETE /api/people/{name}                    remove one
 //	POST   /api/query                            {sql, allow_changes}: one statement
 //	POST   /api/query/csv                        {sql}: every row, as CSV
 //
@@ -76,6 +79,9 @@ func New(cfg *config.Config, accounts *workspace.Manager, web http.Handler, secr
 	guarded("GET /api/tables/{table}/columns/{column}/options", s.options)
 	guarded("POST /api/views/{view}/list", s.viewList)
 	guarded("GET /api/people", s.people)
+	guarded("POST /api/people", s.createAccount)
+	guarded("PATCH /api/people/{name}", s.changeAccount)
+	guarded("DELETE /api/people/{name}", s.dropAccount)
 	guarded("POST /api/query", s.query)
 	guarded("POST /api/query/csv", s.queryCSV)
 	open("/api/", func(w http.ResponseWriter, r *http.Request) {
@@ -324,6 +330,9 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, workspace.ErrSuperuser):
 		s.log.Warn("superuser login refused", "account", who, "remote", r.RemoteAddr)
 		writeError(w, http.StatusForbidden, err.Error(), nil)
+		return
+	case errors.Is(err, workspace.ErrNoDatabase):
+		writeError(w, http.StatusForbidden, "the password is right, but this account may not open the database: give it rights there first", nil)
 		return
 	case err != nil:
 		s.log.Error("login", "account", who, "err", err)

@@ -44,3 +44,72 @@ export function rightsLines(account, labelOf = (t) => t, labelOfColumn = (t, c) 
   if (!lines.length) lines.push('No rights in this database')
   return lines
 }
+
+const none = () => ({ view: false, add: false, edit: false, delete: false })
+
+// editable says whether the page may change an account: people who log in,
+// with plain names, not superusers, not yourself.
+export function editable(account, me) {
+  return account.can_login && !account.superuser && account.name !== me && /^[a-z_][a-z0-9_]{0,62}$/.test(account.name)
+}
+
+// draftOf is an account's rights as the editor holds them: every table and
+// column named, so checkboxes have something to bind to.
+export function draftOf(account, tables) {
+  const out = { tables: {}, columns: {} }
+  for (const t of tables) {
+    out.tables[t.name] = { ...none(), ...(account?.every || {}), ...(account?.tables[t.name] || {}) }
+    for (const k of Object.keys(out.tables[t.name])) out.tables[t.name][k] = !!(account?.every[k] || account?.tables[t.name]?.[k])
+    out.columns[t.name] = {}
+    for (const c of t.columns) out.columns[t.name][c.name] = { ...none(), ...(account?.columns[t.name]?.[c.name] || {}) }
+  }
+  return out
+}
+
+// changesOf compares the editor with the account: only what differs is sent,
+// so rights the page didn't touch stay as they are.
+export function changesOf(before, after) {
+  const out = { tables: {}, columns: {} }
+  for (const [t, r] of Object.entries(after.tables)) {
+    if (JSON.stringify(r) !== JSON.stringify(before.tables[t])) out.tables[t] = r
+  }
+  for (const [t, cols] of Object.entries(after.columns)) {
+    for (const [c, r] of Object.entries(cols)) {
+      if (JSON.stringify(r) !== JSON.stringify(before.columns[t][c])) (out.columns[t] ||= {})[c] = r
+    }
+  }
+  return out
+}
+
+// changeWords says a change in words, for the confirmation:
+// ["Give: view Orders, edit Orders", "Take away: delete Customers"].
+export function changeWords(before, changes, labelOf = (t) => t, labelOfColumn = (t, c) => c) {
+  const give = []
+  const take = []
+  for (const [t, r] of Object.entries(changes.tables)) {
+    for (const [key, words] of VERBS) {
+      if (r[key] && !before.tables[t][key]) give.push(`${words} ${labelOf(t)}`)
+      if (!r[key] && before.tables[t][key]) take.push(`${words} ${labelOf(t)}`)
+    }
+  }
+  for (const [t, cols] of Object.entries(changes.columns)) {
+    for (const [c, r] of Object.entries(cols)) {
+      for (const [key, words] of VERBS.slice(0, 3)) {
+        const what = `${words} ${labelOfColumn(t, c)} in ${labelOf(t)}`
+        if (r[key] && !before.columns[t][c][key]) give.push(what)
+        if (!r[key] && before.columns[t][c][key]) take.push(what)
+      }
+    }
+  }
+  const out = []
+  if (give.length) out.push('Give: ' + give.join(', '))
+  if (take.length) out.push('Take away: ' + take.join(', '))
+  return out
+}
+
+// newPassword makes a password that is easy to read out and hard to guess.
+export function newPassword() {
+  const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  return Array.from(bytes, (b) => chars[b % chars.length]).join('')
+}

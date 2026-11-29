@@ -251,7 +251,7 @@ func (m *Manager) build(ctx context.Context, l config.Login, database string) (*
 	conn, err := db.Open(ctx, m.cfg.URLFor(l, database))
 	if err != nil {
 		switch {
-		case m.cfg.PicksDatabase() && db.IsNoDatabase(err):
+		case db.IsNoDatabase(err):
 			return nil, ErrNoDatabase
 		case login && db.IsBadLogin(err):
 			return nil, ErrBadLogin
@@ -291,6 +291,19 @@ func (m *Manager) build(ctx context.Context, l config.Login, database string) (*
 		Setup:    model.Explain(m.cfg, database, schema, mdl, l.Username),
 		used:     time.Now(),
 	}, nil
+}
+
+// Forget closes an account's open workspaces, so its next request sees its
+// rights as they are now.
+func (m *Manager) Forget(account string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for key, w := range m.open {
+		if w.Account == account {
+			w.DB.Close()
+			delete(m.open, key)
+		}
+	}
 }
 
 func (m *Manager) closeIdle() {

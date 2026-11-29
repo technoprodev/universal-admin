@@ -1,0 +1,239 @@
+package db
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"regexp"
+	"sort"
+	"strings"
+)
+
+// Changing accounts: create one, set its password, give or take away
+// rights on tables and columns, remove it. Only plain table and column
+// rights are touched; a group's rights and row rules stay as they are.
+
+// AccountName is what a new account may be called: plain enough to need no
+// quoting anywhere.
+var AccountName = regexp.MustCompile(`^[a-z_][a-z0-9_]{0,62}$`)
+
+// ErrAccountName is a name AccountName refuses.
+var ErrAccountName = errors.New("an account name is lowercase letters, digits and _, starting with a letter or _")
+
+// account is the account as SQL names it: "ana" in Postgres, 'ana'@'%' in
+// MySQL.
+func (d *DB) account(name string) (string, error) {
+	if !AccountName.MatchString(name) {
+		return "", ErrAccountName
+	}
+	if d.Driver == "mysql" {
+		return "'" + name + "'@'%'", nil
+	}
+	return `"` + name + `"`, nil
+}
+
+// withPassword runs a statement that carries a password, letting the
+// database itself quote it: Postgres format(%L), MySQL QUOTE().
+func (d *DB) withPassword(ctx context.Context, template, name, password string) error {
+	var stmt string
+	var err error
+	switch d.Driver {
+	case "postgres":
+		err = d.SQL.QueryRowContext(ctx, `SELECT format($1::text, $2::text, $3::text)`, template, name, password).Scan(&stmt)
+	case "mysql":
+		err = d.SQL.QueryRowContext(ctx, `SELECT REPLACE(REPLACE(?, '%I', ?), '%L', QUOTE(?))`, template, "'"+name+"'@'%'", password).Scan(&stmt)
+	default:
+		return errors.New("SQLite has no accounts")
+	}
+	if err != nil {
+		return err
+	}
+	_, err = d.SQL.ExecContext(ctx, stmt)
+	return err
+}
+
+// CreateAccount makes an account that can log in, with no rights yet.
+func (d *DB) CreateAccount(ctx context.Context, name, password string) error {
+	if _, err := d.account(name); err != nil {
+		return err
+	}
+	if d.Driver == "mysql" {
+		return d.withPassword(ctx, "CREATE USER %I IDENTIFIED BY %L", name, password)
+	}
+	return d.withPassword(ctx, "CREATE ROLE %I LOGIN PASSWORD %L", name, password)
+}
+
+// SetPassword gives an account a new password.
+func (d *DB) SetPassword(ctx context.Context, name, password string) error {
+	if _, err := d.account(name); err != nil {
+		return err
+	}
+	if d.Driver == "mysql" {
+		return d.withPassword(ctx, "ALTER USER %I IDENTIFIED BY %L", name, password)
+	}
+	return d.withPassword(ctx, "ALTER ROLE %I PASSWORD %L", name, password)
+}
+
+// DropAccount removes an account, after taking away its rights here.
+func (d *DB) DropAccount(ctx context.Context, name string) error {
+	who, err := d.account(name)
+	if err != nil {
+		return err
+	}
+	if d.Driver == "mysql" {
+		_, err := d.SQL.ExecContext(ctx, "DROP USER "+who)
+		return err
+	}
+	schema, err := d.currentSchema(ctx)
+	if err != nil {
+		return err
+	}
+	for _, stmt := range []string{
+		"REVOKE ALL ON ALL TABLES IN SCHEMA " + schema + " FROM " + who,
+		"REVOKE ALL ON ALL SEQUENCES IN SCHEMA " + schema + " FROM " + who,
+		"REVOKE ALL ON SCHEMA " + schema + " FROM " + who,
+		"DROP ROLE " + who,
+	} {
+		if _, err := d.SQL.ExecContext(ctx, stmt); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// currentSchema is the Postgres schema the tables are in, quoted.
+func (d *DB) currentSchema(ctx context.Context) (string, error) {
+	var s string
+	err := d.SQL.QueryRowContext(ctx, `SELECT quote_ident(current_schema())`).Scan(&s)
+	return s, err
+}
+
+// RightsChange sets an account's rights on some tables and columns to
+// exactly these; tables and columns it doesn't name stay as they are.
+type RightsChange struct {
+	Tables  map[string]Rights            `json:"tables"`
+	Columns map[string]map[string]Rights `json:"columns"`
+}
+
+var privileges = []struct {
+	name string
+	has  func(Rights) bool
+}{
+	{"SELECT", func(r Rights) bool { return r.View }},
+	{"INSERT", func(r Rights) bool { return r.Add }},
+	{"UPDATE", func(r Rights) bool { return r.Edit }},
+	{"DELETE", func(r Rights) bool { return r.Delete }},
+}
+
+// SetRights grants and revokes until the account's table and column rights
+// match the change. current is what the account has now (from Access).
+func (d *DB) SetRights(ctx context.Context, name string, current *Account, change RightsChange) ([]string, error) {
+	who, err := d.account(name)
+	if err != nil {
+		return nil, err
+	}
+	var stmts []string
+	tables := sortedKeys(change.Tables)
+	for _, t := range tables {
+		want, have := change.Tables[t], current.Tables[t]
+		var grant, revoke []string
+		for _, p := range privileges {
+			switch {
+			case p.has(want) && !p.has(have):
+				grant = append(grant, p.name)
+			case !p.has(want) && p.has(have):
+				revoke = append(revoke, p.name)
+			}
+		}
+		if len(grant) > 0 {
+			stmts = append(stmts, "GRANT "+strings.Join(grant, ", ")+" ON "+d.Quote(t)+" TO "+who)
+			if want.Add && d.Driver == "postgres" {
+				// Adding a row takes the next number from the table's own counters.
+				seqs, err := d.sequences(ctx, t)
+				if err != nil {
+					return nil, err
+				}
+				for _, s := range seqs {
+					stmts = append(stmts, "GRANT USAGE, SELECT ON SEQUENCE "+s+" TO "+who)
+				}
+			}
+		}
+		if len(revoke) > 0 {
+			stmts = append(stmts, "REVOKE "+strings.Join(revoke, ", ")+" ON "+d.Quote(t)+" FROM "+who)
+		}
+	}
+	for _, t := range sortedKeys(change.Columns) {
+		for _, c := range sortedKeys(change.Columns[t]) {
+			want, have := change.Columns[t][c], current.Columns[t][c]
+			for _, p := range privileges[:3] { // a column can be viewed, added to or edited
+				switch {
+				case p.has(want) && !p.has(have):
+					stmts = append(stmts, "GRANT "+p.name+" ("+d.Quote(c)+") ON "+d.Quote(t)+" TO "+who)
+				case !p.has(want) && p.has(have):
+					stmts = append(stmts, "REVOKE "+p.name+" ("+d.Quote(c)+") ON "+d.Quote(t)+" FROM "+who)
+				}
+			}
+		}
+	}
+	if len(stmts) == 0 {
+		return nil, nil
+	}
+	if d.Driver == "postgres" {
+		// The account needs to reach the schema to use any table in it.
+		schema, err := d.currentSchema(ctx)
+		if err != nil {
+			return nil, err
+		}
+		stmts = append([]string{"GRANT USAGE ON SCHEMA " + schema + " TO " + who}, stmts...)
+	}
+	tx, err := d.SQL.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	for _, stmt := range stmts {
+		if _, err := tx.ExecContext(ctx, stmt); err != nil {
+			return nil, fmt.Errorf("%s: %w", stmt, err)
+		}
+	}
+	return stmts, tx.Commit()
+}
+
+// sequences are the counters a Postgres table's serial columns draw from.
+func (d *DB) sequences(ctx context.Context, table string) ([]string, error) {
+	rows, err := d.SQL.QueryContext(ctx, `SELECT pg_get_serial_sequence(quote_ident($1), attname) FROM pg_attribute
+		WHERE attrelid = to_regclass(quote_ident($1)) AND attnum > 0 AND NOT attisdropped AND pg_get_serial_sequence(quote_ident($1), attname) IS NOT NULL`, table)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var s string
+		if err := rows.Scan(&s); err != nil {
+			return nil, err
+		}
+		out = append(out, s) // already quoted by Postgres
+	}
+	return out, rows.Err()
+}
+
+func sortedKeys[V any](m map[string]V) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// CurrentUser is the account this connection runs as, without a host.
+func (d *DB) CurrentUser(ctx context.Context) (string, error) {
+	q := `SELECT current_user`
+	if d.Driver == "mysql" {
+		q = `SELECT SUBSTRING_INDEX(CURRENT_USER(), '@', 1)`
+	}
+	var u string
+	err := d.SQL.QueryRowContext(ctx, q).Scan(&u)
+	return u, err
+}

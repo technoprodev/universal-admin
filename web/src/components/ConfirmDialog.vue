@@ -1,18 +1,21 @@
 <script setup>
 import { ref } from 'vue'
 
-// ask(title, message, action) opens the dialog and resolves true when the
-// user confirms. Esc or a click outside means no.
+// ask(title, message, action, danger) opens the dialog and resolves true
+// when the user confirms. Esc or a click outside means no. The action is red
+// when it destroys something (the default), brand-colored otherwise.
 const el = ref(null)
 const title = ref('')
 const message = ref('')
 const action = ref('')
+const danger = ref(true)
 let resolve = () => {}
 
-function ask(t, m, a = 'Delete') {
+function ask(t, m, a = 'Delete', d = true) {
   title.value = t
   message.value = m
   action.value = a
+  danger.value = d
   el.value.showModal()
   return new Promise((r) => (resolve = r))
 }
@@ -32,7 +35,7 @@ defineExpose({ ask })
     <p class="text-body-2 text-secondary margin-bottom-20" style="white-space: pre-wrap; overflow-wrap: anywhere">{{ message }}</p>
     <div class="flex flex-justify-end flex-gap-8">
       <button type="button" class="button bg-surface border-subtle text-primary padding-x-16" @click="done(false)">Cancel</button>
-      <button type="button" class="button bg-red-1 border-red-1 text-white padding-x-16 font-weight-600" autofocus @click="done(true)">{{ action }}</button>
+      <button type="button" class="button text-white padding-x-16 font-weight-600" :class="danger ? 'bg-red-1 border-red-1' : 'bg-primary-1 border-primary-1 hover-bg-primary-2'" autofocus data-confirm @click="done(true)">{{ action }}</button>
     </div>
   </dialog>
 </template>

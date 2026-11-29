@@ -692,3 +692,50 @@ func TestPeoplePage(t *testing.T) {
 		})
 	}
 }
+
+// Changing accounts through the page, with its guards.
+func TestManageAccountsThroughThePage(t *testing.T) {
+	for _, e := range loginEngines(t) {
+		t.Run(e.Name, func(t *testing.T) {
+			const name = "ua_page_made"
+			d := testdb.Open(t, e)
+			d.DropAccount(context.Background(), name)
+			t.Cleanup(func() { d.DropAccount(context.Background(), name) })
+			person := serveLogins(t, e, "") // loads the test tables afresh, so before any rights
+			admin := serveYAML(t, "connect: '"+e.URL+"'\n")
+			if r := admin.do("POST", "/api/people", `{"name":"`+name+`","password":"short"}`); r.Status != 400 {
+				t.Errorf("a short password: %+v", r)
+			}
+			if r := admin.do("POST", "/api/people", `{"name":"`+name+`","password":"long-enough"}`); r.Status != 200 {
+				t.Fatalf("create: %+v", r)
+			}
+			if r := admin.do("POST", "/api/people", `{"name":"`+name+`","password":"long-enough"}`); r.Status != 400 || !strings.Contains(r.Body["error"].(string), "database refused") {
+				t.Errorf("a taken name, in the database's words: %+v", r)
+			}
+			if r := admin.do("PATCH", "/api/people/"+name, `{"tables":{"customers":{"view":true,"add":false,"edit":true,"delete":false}}}`); r.Status != 200 {
+				t.Fatalf("rights: %+v", r)
+			}
+			if r := admin.do("PATCH", "/api/people/"+name, `{"tables":{"nope":{"view":true,"add":false,"edit":false,"delete":false}}}`); r.Status != 400 {
+				t.Errorf("a table that isn't there: %+v", r)
+			}
+			super := map[string]string{"postgres": "postgres", "mysql": "root"}[e.Name]
+			if r := admin.do("PATCH", "/api/people/"+super, `{"password":"whatever-123"}`); r.Status != 403 {
+				t.Errorf("your own account, a superuser: %+v", r)
+			}
+
+			// The new account logs in and sees what it was given.
+			if r := person.do("POST", "/api/login", `{"username":"`+name+`","password":"long-enough"}`); r.Status != 200 {
+				t.Fatalf("login: %+v", r)
+			}
+			if r := person.do("GET", "/api/schema", ""); tableNames(r) != "customers" {
+				t.Errorf("sees customers only: %s", tableNames(r))
+			}
+			if r := person.do("GET", "/api/people", ""); r.Status != 403 {
+				t.Errorf("a plain account can't see or change accounts: %+v", r)
+			}
+			if r := admin.do("DELETE", "/api/people/"+name, ""); r.Status != 200 {
+				t.Fatalf("remove: %+v", r)
+			}
+		})
+	}
+}

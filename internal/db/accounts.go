@@ -18,7 +18,7 @@ func IsBadLogin(err error) bool {
 	}
 	var my *mysql.MySQLError
 	if errors.As(err, &my) {
-		return my.Number == 1045 || my.Number == 1044 // access denied for user, or to the database
+		return my.Number == 1045 // access denied: the password is wrong (1044, no right on the database, is IsNoDatabase)
 	}
 	return strings.Contains(err.Error(), "password authentication failed")
 }

@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { rightsLines, list } from './people.js'
+import { rightsLines, list, editable, draftOf, changesOf, changeWords, newPassword } from './people.js'
 import { expectContract } from './test/contract.js'
 
 const none = { view: false, add: false, edit: false, delete: false }
@@ -30,4 +30,30 @@ test('the whole database, superusers, and nothing at all', () => {
   expect(rightsLines(acct({ every: r({ view: true }), manages: true }))).toEqual(['Can view every table', 'Can create accounts and give rights'])
   expect(rightsLines(acct({ superuser: true }))).toEqual(['Can do everything, in every database, and manage accounts.'])
   expect(rightsLines(acct())).toEqual(['No rights in this database'])
+})
+
+test('the page changes only plain accounts, never yourself or a superuser', () => {
+  expect(editable(acct(), 'eve')).toBe(true)
+  expect(editable(acct(), 'ana')).toBe(false)
+  expect(editable(acct({ superuser: true }), 'eve')).toBe(false)
+  expect(editable(acct({ can_login: false }), 'eve')).toBe(false)
+  expect(editable(acct({ name: 'ana@10.0.0.%' }), 'eve')).toBe(false)
+})
+
+test('only what the editor changed is sent, and said in words', () => {
+  const tables = [
+    { name: 'orders', columns: [{ name: 'total' }] },
+    { name: 'customers', columns: [{ name: 'email' }] },
+  ]
+  const before = draftOf(acct({ tables: { customers: r({ view: true, delete: true }) } }), tables)
+  const after = JSON.parse(JSON.stringify(before))
+  after.tables.orders.view = true
+  after.tables.orders.edit = true
+  after.tables.customers.delete = false
+  after.columns.orders.total.view = true
+  const changes = changesOf(before, after)
+  expect(Object.keys(changes.tables)).toEqual(['orders', 'customers'])
+  expectContract('accountChange', changes)
+  expect(changeWords(before, changes)).toEqual(['Give: view orders, edit orders, view total in orders', 'Take away: delete from customers'])
+  expect(newPassword()).toMatch(/^[a-zA-Z2-9]{16}$/)
 })

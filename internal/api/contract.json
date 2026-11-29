@@ -1202,6 +1202,51 @@
           }
         }
       }
+    },
+    "accountCreate": {
+      "description": "POST /api/people body",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "password"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z_][a-z0-9_]{0,62}$"
+        },
+        "password": {
+          "type": "string",
+          "minLength": 8
+        }
+      }
+    },
+    "accountChange": {
+      "description": "PATCH /api/people/{name} body: a new password, and/or rights to set exactly on the tables and columns named; others stay as they are.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "password": {
+          "type": "string",
+          "minLength": 8
+        },
+        "tables": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/rights"
+          }
+        },
+        "columns": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/$defs/rights"
+            }
+          }
+        }
+      }
     }
   }
 }
