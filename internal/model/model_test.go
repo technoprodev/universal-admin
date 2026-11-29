@@ -1,8 +1,10 @@
 package model
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
+	"unicode"
 
 	"github.com/technoprodev/universal-admin/internal/config"
 	"github.com/technoprodev/universal-admin/internal/dbschema"
@@ -288,6 +290,38 @@ views:
 			t.Errorf("missing %q in:\n%v", want, err)
 		}
 	}
+}
+
+// TestJSONNamesAreLowercase guards the contract with the web app: a Go
+// field without a json name goes out capitalized ("Table"), and the app,
+// which reads "table", silently gets nothing.
+func TestJSONNamesAreLowercase(t *testing.T) {
+	m := resolve(t, "views:\n  v: {base: orders, columns: [total, customers.email]}\ntables:\n  customers:\n    columns:\n      status: {type: enum, options: [a]}\n")
+	raw, err := json.Marshal(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc any
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	var walk func(path string, v any)
+	walk = func(path string, v any) {
+		switch x := v.(type) {
+		case map[string]any:
+			for k, child := range x {
+				if k != "" && unicode.IsUpper(rune(k[0])) {
+					t.Errorf("%s.%s: JSON names must be lowercase", path, k)
+				}
+				walk(path+"."+k, child)
+			}
+		case []any:
+			for _, child := range x {
+				walk(path+"[]", child)
+			}
+		}
+	}
+	walk("model", doc)
 }
 
 func TestHumanize(t *testing.T) {

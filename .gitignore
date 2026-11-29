@@ -5,3 +5,6 @@ node_modules/
 # placeholder that lets Go compile before the first build is kept.
 web/dist/*
 !web/dist/.keep
+/.e2e/
+web/test-results/
+web/playwright-report/

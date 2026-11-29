@@ -6,6 +6,7 @@ package testdb
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -41,12 +42,20 @@ func Open(t *testing.T, e Engine) *db.DB {
 		t.Fatalf("%s: %v", e.Name, err)
 	}
 	t.Cleanup(func() { d.Close() })
-	for _, stmt := range statements(fixtures[e.Name]) {
-		if _, err := d.SQL.ExecContext(ctx, stmt); err != nil {
-			t.Fatalf("%s fixture: %v\n%s", e.Name, err, stmt)
-		}
+	if err := Load(ctx, d); err != nil {
+		t.Fatalf("%s %v", e.Name, err)
 	}
 	return d
+}
+
+// Load replaces the shop fixture's tables in d with fresh ones.
+func Load(ctx context.Context, d *db.DB) error {
+	for _, stmt := range statements(fixtures[d.Driver]) {
+		if _, err := d.SQL.ExecContext(ctx, stmt); err != nil {
+			return fmt.Errorf("fixture: %w\n%s", err, stmt)
+		}
+	}
+	return nil
 }
 
 func statements(script string) []string {

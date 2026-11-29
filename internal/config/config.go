@@ -62,10 +62,11 @@ type Column struct {
 
 // Relation points a column at a row in another table. Key defaults to that
 // table's primary key, Display to its most name-like column.
+// It is also sent to the web app as part of the model, hence the json names.
 type Relation struct {
-	Table   string `yaml:"table"`
-	Key     string `yaml:"key,omitempty"`
-	Display string `yaml:"display,omitempty"`
+	Table   string `yaml:"table" json:"table"`
+	Key     string `yaml:"key,omitempty" json:"key"`
+	Display string `yaml:"display,omitempty" json:"display"`
 }
 
 type Related struct {

@@ -1,0 +1,124 @@
+import { test, expect } from '@playwright/test'
+import { watch, login } from './helpers.js'
+
+// The everyday tasks, on the test shop (see internal/testdb): customers ana
+// (Downtown, has orders), budi (Airport) and cici (no outlet). Tests run in
+// order and share the database, so each leaves it as the next expects.
+
+const toast = (page) => page.locator('#toast')
+
+test('a wrong password is refused, the right one lets you in', async ({ page }) => {
+  const errors = watch(page, ['/api/login'])
+  await page.goto('#/t/customers')
+  await expect(page).toHaveURL(/#\/login/)
+  await page.getByLabel('Username').fill('tester')
+  await page.getByLabel('Password').fill('nope')
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await expect(page.getByText('wrong username or password')).toBeVisible()
+  await page.getByLabel('Password').fill('e2e-password')
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await expect(page).toHaveURL(/#\/t\/customers/) // back where it was going
+  expect(errors).toEqual([])
+})
+
+test('search and filters narrow the list, and live in the URL', async ({ page }) => {
+  const errors = watch(page)
+  await login(page)
+  await page.goto('#/t/customers')
+  await page.getByRole('searchbox', { name: 'Search Customers' }).fill('budi')
+  await expect(page.locator('tbody tr')).toHaveCount(1)
+  await expect(page).toHaveURL(/q=budi/)
+  await page.getByRole('searchbox', { name: 'Search Customers' }).fill('')
+  await expect(page.locator('tbody tr')).toHaveCount(3)
+
+  await page.getByRole('button', { name: 'Filters' }).click()
+  const outlet = page.locator('#f-outlet_id')
+  await outlet.click()
+  await outlet.fill('air')
+  await outlet.press('Enter')
+  await outlet.fill('none')
+  await outlet.press('Enter')
+  await page.getByRole('button', { name: 'Apply' }).click()
+  await expect(page.locator('tbody tr')).toHaveCount(2) // budi (Airport) and cici (no outlet)
+  await expect(page.getByText('Outlet: Airport, None')).toBeVisible()
+
+  await page.reload()
+  await expect(page.locator('tbody tr')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Remove filter: Outlet: Airport, None' }).click()
+  await expect(page.locator('tbody tr')).toHaveCount(3)
+  expect(errors).toEqual([])
+})
+
+test('create, change and delete a customer', async ({ page }) => {
+  const errors = watch(page, ['/rows'])
+  await login(page)
+  await page.goto('#/t/customers')
+  await page.getByRole('link', { name: 'New' }).click()
+  await page.getByRole('button', { name: 'Create' }).click()
+  await expect(page.getByText('is required')).toBeVisible() // email left empty
+
+  await page.locator('#in-email').fill('dodi@x.com')
+  const outlet = page.locator('#in-outlet_id')
+  await outlet.click()
+  await outlet.fill('harb')
+  await outlet.press('Enter')
+  await page.getByRole('button', { name: 'Create' }).click()
+  await expect(toast(page)).toContainText('created')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('dodi@x.com')
+  await expect(page.locator('#in-outlet_id')).toHaveValue('Harbor')
+
+  await page.locator('#in-notes').fill('met at the market')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(toast(page)).toContainText('Saved')
+  await page.reload()
+  await expect(page.locator('#in-notes')).toHaveValue('met at the market')
+
+  await page.getByRole('button', { name: 'Delete' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(toast(page)).toContainText('deleted')
+  await expect(page).toHaveURL(/#\/t\/customers$/)
+  await expect(page.getByText('dodi@x.com')).toHaveCount(0)
+  // Only the 400 of the empty form is allowed among /rows requests.
+  expect(errors).toEqual([])
+})
+
+test('a refused delete explains why', async ({ page }) => {
+  const errors = watch(page, ['/rows/1'])
+  await login(page)
+  await page.goto('#/t/customers/r/1')
+  await page.getByRole('button', { name: 'Delete' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(toast(page)).toContainText('Other rows still point to this one')
+  await expect(page).toHaveURL(/#\/t\/customers\/r\/1/)
+  expect(errors).toEqual([])
+})
+
+test('change many rows at once', async ({ page }) => {
+  const errors = watch(page)
+  await login(page)
+  await page.goto('#/t/customers')
+  await page.getByLabel('Select row 2').check({ force: true })
+  await page.getByLabel('Select row 3').check({ force: true })
+  await expect(page.getByText('2 selected')).toBeVisible()
+  await page.getByRole('button', { name: 'Change' }).click()
+  await page.getByRole('dialog').locator('#bulk-value').selectOption({ label: 'Banned' })
+  await page.getByRole('dialog').getByRole('button', { name: 'Change' }).click()
+  await expect(toast(page)).toContainText('Changed 2 rows')
+  await expect(page.locator('tbody tr', { hasText: 'Banned' })).toHaveCount(2)
+  expect(errors).toEqual([])
+})
+
+test('"Add" in a tab of linked rows starts a new row pointing back', async ({ page }) => {
+  const errors = watch(page)
+  await login(page)
+  await page.goto('#/t/customers/r/2')
+  await page.locator('label.tab', { hasText: 'Orders (Customer)' }).click()
+  await page.locator('.panel:visible').getByRole('link', { name: 'Add' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('New Order')
+  await expect(page.locator('#in-customer_id')).toHaveValue('budi@x.com')
+  await page.locator('#in-total').fill('12.50')
+  await page.getByRole('button', { name: 'Create' }).click()
+  await expect(toast(page)).toContainText('created')
+  await expect(page.locator('#in-total')).toHaveValue(/^12\.50?$/)
+  expect(errors).toEqual([])
+})
