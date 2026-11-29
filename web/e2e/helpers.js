@@ -13,7 +13,7 @@ export function watch(page, allow = []) {
 }
 
 export async function login(page) {
-  await page.goto('#/login')
+  await page.goto('login')
   await page.getByLabel('Username').fill('tester')
   await page.getByLabel('Password').fill('e2e-password')
   await page.getByRole('button', { name: 'Log in' }).click()

@@ -12,7 +12,7 @@ test('every table, record, link and tab opens a real page', async ({ page }) => 
 
   const followed = new Set()
   async function followLinks(where) {
-    const hrefs = await page.locator('main a[href^="#/t/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
+    const hrefs = await page.locator('main a[href^="/t/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
     for (const href of hrefs) {
       expect(href, `a link on ${where}`).not.toContain('undefined')
       if (followed.has(href)) continue
@@ -23,23 +23,24 @@ test('every table, record, link and tab opens a real page', async ({ page }) => 
   }
 
   for (const t of schema.tables) {
-    await page.goto(`#/t/${t.name}`)
+    await page.goto(`t/${t.name}`)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(t.label)
     await expectRealPage(page, t.name)
     await expect(page.locator('tbody tr').first()).toBeVisible() // the test shop has rows everywhere
     await followLinks(`the ${t.name} list`)
 
     if (!t.primary_key) continue
-    await page.goto(`#/t/${t.name}`)
+    await page.goto(`t/${t.name}`)
     await page.locator('tbody tr').first().locator('td').last().click()
-    await expect(page).toHaveURL(new RegExp(`#/t/${t.name}/r/`))
+    await expect(page).toHaveURL(new RegExp(`/t/${t.name}/r/`))
     await expect(page.locator('main form')).toBeVisible()
     await expectRealPage(page, `a ${t.name} record`)
     const record = page.url()
 
     for (const r of t.related) {
       await page.goto(record)
-      await page.locator('label.tab', { hasText: r.label }).click()
+      const exact = new RegExp('^' + r.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$')
+      await page.locator('label.tab', { hasText: exact }).click()
       const panel = page.locator('.panel:visible')
       await expect(panel.getByText(/\d+ rows?|None yet/).first()).toBeVisible()
       await expectRealPage(page, `the ${r.label} tab of ${record}`)
@@ -48,18 +49,18 @@ test('every table, record, link and tab opens a real page', async ({ page }) => 
     await followLinks(record)
   }
 
-  await page.goto('#/setup')
+  await page.goto('setup')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Setup')
   const setup = await (await page.request.get('api/setup')).json()
   await expect(page.locator('main details')).toHaveCount(1 + setup.tables.length) // the YAML, then every table, hidden ones too
   await expectRealPage(page, 'the Setup page')
 
   for (const v of schema.views) {
-    await page.goto(`#/v/${v.name}`)
+    await page.goto(`v/${v.name}`)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(v.label)
     await expectRealPage(page, v.name)
     await page.locator('tbody tr').first().locator('td').first().click()
-    await expect(page).toHaveURL(new RegExp(`#/t/${v.base}/r/`))
+    await expect(page).toHaveURL(new RegExp(`/t/${v.base}/r/`))
     await expectRealPage(page, `a row of the ${v.name} view`)
   }
 

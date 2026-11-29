@@ -23,7 +23,10 @@ type Config struct {
 	// Listen is the address to serve on. Defaults to 127.0.0.1:8080 without
 	// users, and :8080 with them.
 	Listen string `yaml:"listen,omitempty"`
-	Users  []User `yaml:"users,omitempty"`
+	// BasePath is the path the admin is reached at, when a proxy serves it
+	// under one (/admin/) and strips it before passing requests on.
+	BasePath string `yaml:"base_path,omitempty"`
+	Users    []User `yaml:"users,omitempty"`
 	// OnlyListed hides every table not named under Tables.
 	OnlyListed bool            `yaml:"only_listed,omitempty"`
 	Tables     Ordered[*Table] `yaml:"tables,omitempty"`
@@ -175,6 +178,9 @@ func (c *Config) Validate() error {
 		errs = append(errs, errors.New("database is required, e.g. database: sqlite:./app.db"))
 	} else if _, _, err := SplitDatabaseURL(c.Database); err != nil {
 		errs = append(errs, err)
+	}
+	if c.BasePath != "" && (!strings.HasPrefix(c.BasePath, "/") || !strings.HasSuffix(c.BasePath, "/")) {
+		errs = append(errs, fmt.Errorf("base_path: %q should start and end with /, e.g. /admin/", c.BasePath))
 	}
 	seen := map[string]bool{}
 	for i, u := range c.Users {

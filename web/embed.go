@@ -6,38 +6,64 @@ package web
 //go:generate npm run build
 
 import (
+	"bytes"
 	"embed"
+	"html"
 	"io/fs"
 	"net/http"
+	"path"
 	"strings"
 )
 
 //go:embed all:dist
 var dist embed.FS
 
-// Handler serves the app. The app routes with the URL hash, so every real
-// path is a file; "/" is index.html. Assets have content hashes in their
-// names and are cached for good; index.html is never cached, so a new
-// release shows up on the next load.
-func Handler() http.Handler {
+// Handler serves the app. Pages have clean paths (/t/customers): a path that
+// is a file is served as it is, and any other path gets the app, which then
+// shows the page. basePath ("/" when empty) is written into the app's
+// <base href>, so links and assets work behind a proxy at a sub-path.
+// Assets have content hashes in their names and are cached for good; the
+// app's page is never cached, so a new release shows up on the next load.
+func Handler(basePath string) http.Handler {
 	files, _ := fs.Sub(dist, "dist")
-	if _, err := fs.Stat(files, "index.html"); err != nil {
+	return handler(files, basePath)
+}
+
+func handler(files fs.FS, basePath string) http.Handler {
+	if basePath == "" {
+		basePath = "/"
+	}
+	page, err := fs.ReadFile(files, "index.html")
+	if err != nil {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 			w.WriteHeader(http.StatusServiceUnavailable)
-			w.Write([]byte("The web app isn't built into this binary. Run `npm run build` in web/, then build again. The API is at /api/.\n"))
+			w.Write([]byte("The web app isn't built into this binary. Run `go generate ./web`, then build again. The API is at /api/.\n"))
 		})
 	}
+	page = bytes.Replace(page, []byte(`<base href="/">`), []byte(`<base href="`+html.EscapeString(basePath)+`">`), 1)
+
 	fileServer := http.FileServerFS(files)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/assets/") {
-			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-		} else {
-			w.Header().Set("Cache-Control", "no-cache")
-		}
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "same-origin")
 		w.Header().Set("X-Frame-Options", "DENY")
-		fileServer.ServeHTTP(w, r)
+		name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
+		if info, err := fs.Stat(files, name); err == nil && !info.IsDir() && name != "index.html" {
+			if strings.HasPrefix(name, "assets/") {
+				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			} else {
+				w.Header().Set("Cache-Control", "no-cache")
+			}
+			fileServer.ServeHTTP(w, r)
+			return
+		}
+		if path.Ext(name) != "" && name != "index.html" {
+			http.NotFound(w, r) // a missing asset, not a page
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Write(page)
 	})
 }

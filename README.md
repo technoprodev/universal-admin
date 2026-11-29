@@ -103,6 +103,7 @@ The first line lets editors such as VS Code check the file and complete settings
 |---|---|
 | `database` | The database URL. Required. |
 | `app_name` | The name in the sidebar and the browser tab. |
+| `base_path` | The path it is reached at behind a proxy that strips it, such as `/admin/`. Defaults to `/`. |
 | `listen` | Address to serve on. Defaults to `127.0.0.1:8080` without users and `:8080` with them. An address other machines can reach needs users. |
 | `users` | People who can log in: `username` and `password_hash` (make one with `universal-admin hash-password`). |
 | `only_listed` | `true` shows only the tables named under `tables`. |
@@ -161,7 +162,7 @@ Environment=DB_PASSWORD=...
 Restart=always
 ```
 
-For HTTPS, put it behind any reverse proxy (Caddy, nginx, Cloudflare Tunnel). The app uses relative paths, so it also works at a sub-path such as `/admin/`. Logins survive restarts: on first start with users, the program writes a random key to `.universal-admin-secret` next to the config, readable by its owner only. In a container whose disk is thrown away, set `UA_SESSION_SECRET` (32 characters or more) instead.
+For HTTPS, put it behind any reverse proxy (Caddy, nginx, Cloudflare Tunnel). To serve it under a sub-path such as `/admin/`, have the proxy strip that prefix and set `base_path: /admin/`, so links and assets point the right way. Logins survive restarts: on first start with users, the program writes a random key to `.universal-admin-secret` next to the config, readable by its owner only. In a container whose disk is thrown away, set `UA_SESSION_SECRET` (32 characters or more) instead.
 
 ## Development
 

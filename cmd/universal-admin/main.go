@@ -126,7 +126,7 @@ Flags:
 	}
 	srv := &http.Server{
 		Addr:              cfg.ListenAddr(),
-		Handler:           api.New(cfg, store.New(conn, schema, m), web.Handler(), secret, log),
+		Handler:           api.New(cfg, store.New(conn, schema, m), web.Handler(cfg.BasePath), secret, log),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,

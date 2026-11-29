@@ -9,22 +9,22 @@ const toast = (page) => page.locator('#toast')
 
 test('a wrong password is refused, the right one lets you in', async ({ page }) => {
   const errors = watch(page, ['/api/login'])
-  await page.goto('#/t/customers')
-  await expect(page).toHaveURL(/#\/login/)
+  await page.goto('t/customers')
+  await expect(page).toHaveURL(/\/login/)
   await page.getByLabel('Username').fill('tester')
   await page.getByLabel('Password').fill('nope')
   await page.getByRole('button', { name: 'Log in' }).click()
   await expect(page.getByText('wrong username or password')).toBeVisible()
   await page.getByLabel('Password').fill('e2e-password')
   await page.getByRole('button', { name: 'Log in' }).click()
-  await expect(page).toHaveURL(/#\/t\/customers/) // back where it was going
+  await expect(page).toHaveURL(/\/t\/customers/) // back where it was going
   expect(errors).toEqual([])
 })
 
 test('search and filters narrow the list, and live in the URL', async ({ page }) => {
   const errors = watch(page)
   await login(page)
-  await page.goto('#/t/customers')
+  await page.goto('t/customers')
   await page.getByRole('searchbox', { name: 'Search Customers' }).fill('budi')
   await expect(page.locator('tbody tr')).toHaveCount(1)
   await expect(page).toHaveURL(/q=budi/)
@@ -52,7 +52,7 @@ test('search and filters narrow the list, and live in the URL', async ({ page })
 test('the sort menu orders the list and says how in words', async ({ page }) => {
   const errors = watch(page)
   await login(page)
-  await page.goto('#/t/customers')
+  await page.goto('t/customers')
   await expect(page.getByRole('button', { name: /^Sort: ID, high to low/ })).toBeVisible()
   await page.getByRole('button', { name: /^Sort:/ }).click()
   await page.getByRole('button', { name: 'Email, A to Z' }).click()
@@ -65,7 +65,7 @@ test('the sort menu orders the list and says how in words', async ({ page }) => 
 test('the Setup page reads the config and offers it as YAML', async ({ page }) => {
   const errors = watch(page)
   await login(page)
-  await page.goto('#/setup')
+  await page.goto('setup')
   await expect(page.getByText('SQLite', { exact: true })).toBeVisible()
   await expect(page.getByText('1 user', { exact: true })).toBeVisible()
   await page.locator('summary', { hasText: 'Customers' }).click()
@@ -80,7 +80,7 @@ test('the Setup page reads the config and offers it as YAML', async ({ page }) =
 test('create, change and delete a customer', async ({ page }) => {
   const errors = watch(page, ['/rows'])
   await login(page)
-  await page.goto('#/t/customers')
+  await page.goto('t/customers')
   await page.getByRole('link', { name: 'New' }).click()
   await page.getByRole('button', { name: 'Create' }).click()
   await expect(page.getByText('is required')).toBeVisible() // email left empty
@@ -104,7 +104,7 @@ test('create, change and delete a customer', async ({ page }) => {
   await page.getByRole('button', { name: 'Delete' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
   await expect(toast(page)).toContainText('deleted')
-  await expect(page).toHaveURL(/#\/t\/customers$/)
+  await expect(page).toHaveURL(/\/t\/customers$/)
   await expect(page.getByText('dodi@x.com')).toHaveCount(0)
   // Only the 400 of the empty form is allowed among /rows requests.
   expect(errors).toEqual([])
@@ -113,18 +113,18 @@ test('create, change and delete a customer', async ({ page }) => {
 test('a refused delete explains why', async ({ page }) => {
   const errors = watch(page, ['/rows/1'])
   await login(page)
-  await page.goto('#/t/customers/r/1')
+  await page.goto('t/customers/r/1')
   await page.getByRole('button', { name: 'Delete' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
   await expect(toast(page)).toContainText('Other rows still point to this one')
-  await expect(page).toHaveURL(/#\/t\/customers\/r\/1/)
+  await expect(page).toHaveURL(/\/t\/customers\/r\/1/)
   expect(errors).toEqual([])
 })
 
 test('change many rows at once', async ({ page }) => {
   const errors = watch(page)
   await login(page)
-  await page.goto('#/t/customers')
+  await page.goto('t/customers')
   await page.getByLabel('Select row 2').check({ force: true })
   await page.getByLabel('Select row 3').check({ force: true })
   await expect(page.getByText('2 selected')).toBeVisible()
@@ -139,7 +139,7 @@ test('change many rows at once', async ({ page }) => {
 test('"Add" in a tab of linked rows starts a new row pointing back', async ({ page }) => {
   const errors = watch(page)
   await login(page)
-  await page.goto('#/t/customers/r/2')
+  await page.goto('t/customers/r/2')
   await page.locator('label.tab', { hasText: 'Orders (Customer)' }).click()
   await page.locator('.panel:visible').getByRole('link', { name: 'Add' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('New Order')

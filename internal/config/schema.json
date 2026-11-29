@@ -14,6 +14,7 @@
       "pattern": "^(sqlite|mysql|postgres|postgresql):"
     },
     "listen": { "type": "string", "description": "Address to serve on. Defaults to 127.0.0.1:8080 without users and :8080 with them. Anything reachable from other machines needs users.", "examples": [":8080", "127.0.0.1:9000"] },
+    "base_path": { "type": "string", "pattern": "^/(.*/)?$", "description": "The path the admin is reached at when a proxy serves it under one and strips it, e.g. /admin/. Defaults to /." },
     "users": {
       "type": "array",
       "description": "People who can log in. Without users there is no login, and the app only listens on this machine.",

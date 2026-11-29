@@ -1,4 +1,4 @@
-import { createRouter, createWebHashHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import { state, loadSession, loadSchema, needsLogin } from './state.js'
 import Login from './pages/Login.vue'
 import Home from './pages/Home.vue'
@@ -7,10 +7,18 @@ import Record from './pages/Record.vue'
 import ViewList from './pages/ViewList.vue'
 import Setup from './pages/Setup.vue'
 
-// Hash routes (#/t/customers), so the server never needs to know them and
-// the app works at any sub-path.
+// Clean paths (/t/customers): the server answers any page path with the app.
+// The base comes from <base href>, which the server sets from base_path, so
+// the app also works behind a proxy at a sub-path.
+const base = new URL(document.baseURI).pathname
+
+// Links from before clean paths (/#/t/customers) still land on their page.
+if (location.hash.startsWith('#/')) {
+  history.replaceState(null, '', base + location.hash.slice(2))
+}
+
 export const router = createRouter({
-  history: createWebHashHistory(),
+  history: createWebHistory(base),
   routes: [
     { path: '/', component: Home },
     { path: '/login', component: Login, meta: { bare: true } },
