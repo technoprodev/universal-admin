@@ -22,8 +22,7 @@ export async function login(page) {
 
 // expectRealPage fails on the app's "not found" pages and error boxes.
 export async function expectRealPage(page, where) {
-  await expect(page.getByText(/There's no (table|view) called/), where).toHaveCount(0)
-  await expect(page.getByText(/There's no .* \S+\. It may have been deleted/), where).toHaveCount(0)
+  await expect(page.locator('[data-not-found]'), where).toHaveCount(0)
   await expect(page.locator('main .bg-red-light-1'), where).toHaveCount(0)
   // Nothing may push the page wider than the screen (a long name, a table).
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)

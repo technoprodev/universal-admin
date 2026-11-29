@@ -95,6 +95,24 @@ test('the theme switch goes device, light, dark, and is remembered', async ({ pa
   expect(errors).toEqual([])
 })
 
+test('addresses that lead nowhere get a not-found page with a way back', async ({ page }) => {
+  const errors = watch(page, ['/rows/999'])
+  await login(page)
+  for (const [path, title, back] of [
+    ['nothing/here', 'Page not found', 'Go to the start'],
+    ['t/planets', 'Table not found', 'Go to the start'],
+    ['v/planets', 'View not found', 'Go to the start'],
+    ['t/customers/r/999', 'Customer not found', 'Back to Customers'],
+  ]) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1 }), path).toHaveText(title)
+    await expect(page.getByRole('link', { name: back }), path).toBeVisible()
+  }
+  await page.getByRole('link', { name: 'Back to Customers' }).click()
+  await expect(page).toHaveURL(/\/t\/customers$/)
+  expect(errors).toEqual([])
+})
+
 test('create, change and delete a customer', async ({ page }) => {
   const errors = watch(page, ['/rows'])
   await login(page)

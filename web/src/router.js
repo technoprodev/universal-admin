@@ -6,16 +6,12 @@ import TableList from './pages/TableList.vue'
 import Record from './pages/Record.vue'
 import ViewList from './pages/ViewList.vue'
 import Setup from './pages/Setup.vue'
+import NotFound from './pages/NotFound.vue'
 
 // Clean paths (/t/customers): the server answers any page path with the app.
 // The base comes from <base href>, which the server sets from base_path, so
 // the app also works behind a proxy at a sub-path.
 const base = new URL(document.baseURI).pathname
-
-// Links from before clean paths (/#/t/customers) still land on their page.
-if (location.hash.startsWith('#/')) {
-  history.replaceState(null, '', base + location.hash.slice(2))
-}
 
 export const router = createRouter({
   history: createWebHistory(base),
@@ -27,7 +23,7 @@ export const router = createRouter({
     { path: '/t/:table/r/:id', component: Record, props: (r) => ({ table: r.params.table, id: r.params.id }) },
     { path: '/v/:view', component: ViewList },
     { path: '/setup', component: Setup },
-    { path: '/:rest(.*)*', redirect: '/' },
+    { path: '/:rest(.*)*', component: NotFound },
   ],
 })
 

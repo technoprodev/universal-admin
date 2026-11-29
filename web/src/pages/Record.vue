@@ -8,6 +8,7 @@ import RelatedList from '../components/RelatedList.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import Icon from '../components/Icon.vue'
 import PageHeader from '../components/PageHeader.vue'
+import NotFound from './NotFound.vue'
 
 // One record: a form to create it (id null) or to change it, and below it
 // the lists of rows in other tables that point to it.
@@ -22,6 +23,7 @@ const form = reactive({})
 const original = ref({})
 const errors = ref({})
 const loadError = ref('')
+const missing = ref(false)
 const saving = ref(false)
 
 // On a new record, readonly columns (auto ids, timestamps) have nothing to show.
@@ -62,7 +64,8 @@ async function load() {
     fill(row.value.values)
     loadError.value = ''
   } catch (e) {
-    loadError.value = e.status === 404 ? `There's no ${singular(t.value.label).toLowerCase()} ${props.id}. It may have been deleted.` : e.message
+    missing.value = e.status === 404
+    loadError.value = missing.value ? '' : e.message
   }
 }
 watch(() => [props.table, props.id], load, { immediate: true })
@@ -134,7 +137,13 @@ onBeforeRouteLeave(() => {
 </script>
 
 <template>
-  <p v-if="!t" class="text-body-2 text-secondary">There's no table called "{{ props.table }}". <router-link to="/" class="a">Back to the start</router-link></p>
+  <NotFound v-if="!t" title="Table not found" :detail="`There's no table called ${props.table} here, or the config hides it.`" />
+  <NotFound
+    v-else-if="missing"
+    :title="`${singular(t.label)} not found`"
+    :detail="`There's no ${singular(t.label).toLowerCase()} ${props.id}. It may have been deleted.`"
+    :back="{ to: `/t/${t.name}`, label: `Back to ${t.label}` }"
+  />
   <div v-else style="max-width: 960px">
     <router-link :to="`/t/${t.name}`" class="a a-color-reset inline-flex flex-items-center flex-gap-4 text-body-3 text-secondary hover-text-primary margin-bottom-8">
       <Icon name="back" :size="14" /> Back to {{ t.label }}

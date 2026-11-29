@@ -8,6 +8,7 @@ import DataTable from '../components/DataTable.vue'
 import Pager from '../components/Pager.vue'
 import Icon from '../components/Icon.vue'
 import PageHeader from '../components/PageHeader.vue'
+import NotFound from './NotFound.vue'
 
 // A list built from several tables, as the config's views describe.
 const route = useRoute()
@@ -50,7 +51,7 @@ const rowLink = (row) => (base.value?.primary_key && row.id !== undefined && row
 </script>
 
 <template>
-  <p v-if="!v" class="text-body-2 text-secondary">There's no view called "{{ route.params.view }}". <router-link to="/" class="a">Back to the start</router-link></p>
+  <NotFound v-if="!v" title="View not found" :detail="`There's no view called ${route.params.view} in the config.`" />
   <template v-else>
     <PageHeader :title="v.label">
       <template v-if="result">{{ result.total.toLocaleString() }} {{ result.total === 1 ? 'row' : 'rows' }} · </template>

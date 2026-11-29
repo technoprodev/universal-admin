@@ -12,6 +12,7 @@ import ConfirmDialog from '../components/ConfirmDialog.vue'
 import SidePanel from '../components/SidePanel.vue'
 import Icon from '../components/Icon.vue'
 import PageHeader from '../components/PageHeader.vue'
+import NotFound from './NotFound.vue'
 
 const PER_PAGE = 50
 const route = useRoute()
@@ -197,7 +198,7 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
 </script>
 
 <template>
-  <p v-if="!t" class="text-body-2 text-secondary">There's no table called "{{ route.params.table }}". <router-link to="/" class="a">Back to the start</router-link></p>
+  <NotFound v-if="!t" title="Table not found" :detail="`There's no table called ${route.params.table} here, or the config hides it.`" />
   <template v-else>
     <PageHeader :title="t.label">
       <template v-if="result">{{ result.total.toLocaleString() }} {{ result.total === 1 ? 'row' : 'rows' }}<template v-if="chips.length || search"> match</template> · </template><code>{{ t.name }}</code>
