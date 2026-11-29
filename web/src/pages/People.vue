@@ -57,12 +57,12 @@ function edit(a) {
 
 // Editing or deleting finds rows by their key first, so it takes viewing.
 function toggle(t, key, on) {
-  const r = ed.draft.tables[t]
+  const r = t === null ? ed.draft.every : ed.draft.tables[t]
   r[key] = on
   if (on && (key === 'edit' || key === 'delete')) r.view = true
   if (!on && key === 'view') r.edit = r.delete = false
 }
-const fromEvery = (key) => !!ed.account?.every[key]
+const fromEvery = (key) => !!ed.draft?.every[key]
 
 async function save() {
   ed.errors = {}
@@ -82,7 +82,7 @@ async function save() {
     if (creating) await api.createAccount({ name: ed.name, password: ed.password })
     const body = { ...changes }
     if (!creating && ed.password) body.password = ed.password
-    const res = Object.keys(body.tables).length || Object.keys(body.columns).length || body.password ? await api.changeAccount(who, body) : await api.people()
+    const res = body.every || Object.keys(body.tables).length || Object.keys(body.columns).length || body.password ? await api.changeAccount(who, body) : await api.people()
     accounts.value = res.accounts
     panel.value.close()
     toast(creating ? `Created ${who}.` : `Changed ${who}.`)
@@ -170,13 +170,23 @@ function makePassword() {
       </div>
       <div v-if="ed.draft">
         <div class="text-body-3 font-weight-600 text-primary margin-bottom-4">Rights</div>
-        <p v-if="ed.account && Object.values(ed.account.every).some(Boolean)" class="text-body-4 text-muted margin-bottom-8">Rights on every table come from the database itself and can't be taken away here.</p>
         <div class="border border-subtle rounded-8">
+          <div class="flex flex-items-center flex-wrap flex-gap-12 padding-x-12 padding-y-8 bg-surface border-bottom border-subtle" style="border-radius: 8px 8px 0 0">
+            <span class="grow-1 min-width-0">
+              <span class="block text-body-2 font-weight-600 text-primary">Every table</span>
+              <span class="block text-body-4 text-muted">Those made later too</span>
+            </span>
+            <label v-for="[key, word] in VERBS" :key="key" class="check-fill text-body-3">
+              <input type="checkbox" :checked="ed.draft.every[key]" :aria-label="`${word} every table`" @change="toggle(null, key, $event.target.checked)">
+              <i></i>
+              <span class="margin-left-4">{{ word }}</span>
+            </label>
+          </div>
           <div v-for="(t, i) in tables" :key="t.name" class="padding-x-12 padding-y-8" :class="i ? 'border-top border-subtle' : ''">
             <div class="flex flex-items-center flex-wrap flex-gap-12">
               <span class="grow-1 text-body-2 text-primary min-width-0 text-ellipsis">{{ t.label }}</span>
               <label v-for="[key, word] in VERBS" :key="key" class="check-fill text-body-3">
-                <input type="checkbox" :checked="ed.draft.tables[t.name][key]" :disabled="fromEvery(key)" :aria-label="`${word} ${t.label}`" @change="toggle(t.name, key, $event.target.checked)">
+                <input type="checkbox" :checked="ed.draft.tables[t.name][key] || fromEvery(key)" :disabled="fromEvery(key)" :aria-label="`${word} ${t.label}`" @change="toggle(t.name, key, $event.target.checked)">
                 <i></i>
                 <span class="margin-left-4">{{ word }}</span>
               </label>

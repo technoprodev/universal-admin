@@ -221,6 +221,21 @@ func (d *DB) pgAccess(ctx context.Context) (map[string]*Account, error) {
 	if err != nil {
 		return nil, fmt.Errorf("reading column rights: %w", err)
 	}
+	// Rights on tables made later (default privileges): every table.
+	err = each(`SELECT COALESCE(r.rolname, 'PUBLIC'), x.privilege_type
+		FROM pg_default_acl d
+		JOIN pg_namespace n ON n.oid = d.defaclnamespace
+		CROSS JOIN LATERAL aclexplode(d.defaclacl) x
+		LEFT JOIN pg_roles r ON r.oid = x.grantee
+		WHERE n.nspname = current_schema() AND d.defaclobjtype = 'r'`, func(grantee string, v []any) error {
+		for _, a := range to(grantee) {
+			a.Every.grant(str(v[0]))
+		}
+		return nil
+	}, 1)
+	if err != nil {
+		return nil, fmt.Errorf("reading rights on new tables: %w", err)
+	}
 	// Rights that come from a group, and row rules: set elsewhere.
 	err = each(`SELECT m.rolname, g.rolname FROM pg_auth_members am
 		JOIN pg_roles m ON m.oid = am.member JOIN pg_roles g ON g.oid = am.roleid

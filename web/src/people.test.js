@@ -51,9 +51,10 @@ test('only what the editor changed is sent, and said in words', () => {
   after.tables.orders.edit = true
   after.tables.customers.delete = false
   after.columns.orders.total.view = true
+  after.every.add = true
   const changes = changesOf(before, after)
   expect(Object.keys(changes.tables)).toEqual(['orders', 'customers'])
   expectContract('accountChange', changes)
-  expect(changeWords(before, changes)).toEqual(['Give: view orders, edit orders, view total in orders', 'Take away: delete from customers'])
+  expect(changeWords(before, changes)).toEqual(['Give: add to every table, those made later too, view orders, edit orders, view total in orders', 'Take away: delete from customers'])
   expect(newPassword()).toMatch(/^[a-zA-Z2-9]{16}$/)
 })

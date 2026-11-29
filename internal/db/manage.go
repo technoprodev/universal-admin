@@ -88,6 +88,9 @@ func (d *DB) DropAccount(ctx context.Context, name string) error {
 	if err != nil {
 		return err
 	}
+	if _, err := d.SetRights(ctx, name, &Account{Every: Rights{true, true, true, true}}, RightsChange{Every: &Rights{}}); err != nil {
+		return err
+	}
 	for _, stmt := range []string{
 		"REVOKE ALL ON ALL TABLES IN SCHEMA " + schema + " FROM " + who,
 		"REVOKE ALL ON ALL SEQUENCES IN SCHEMA " + schema + " FROM " + who,
@@ -111,6 +114,8 @@ func (d *DB) currentSchema(ctx context.Context) (string, error) {
 // RightsChange sets an account's rights on some tables and columns to
 // exactly these; tables and columns it doesn't name stay as they are.
 type RightsChange struct {
+	// Every is rights on every table, those made later too.
+	Every   *Rights                      `json:"every"`
 	Tables  map[string]Rights            `json:"tables"`
 	Columns map[string]map[string]Rights `json:"columns"`
 }
@@ -133,6 +138,13 @@ func (d *DB) SetRights(ctx context.Context, name string, current *Account, chang
 		return nil, err
 	}
 	var stmts []string
+	if change.Every != nil {
+		every, err := d.everyTable(ctx, who, current.Every, *change.Every)
+		if err != nil {
+			return nil, err
+		}
+		stmts = append(stmts, every...)
+	}
 	tables := sortedKeys(change.Tables)
 	for _, t := range tables {
 		want, have := change.Tables[t], current.Tables[t]
@@ -236,4 +248,81 @@ func (d *DB) CurrentUser(ctx context.Context) (string, error) {
 	var u string
 	err := d.SQL.QueryRowContext(ctx, q).Scan(&u)
 	return u, err
+}
+
+// everyTable grants or revokes rights on every table, now and later: in
+// MySQL on the database itself; in Postgres on all its tables plus the
+// default rights for tables their owners make later.
+func (d *DB) everyTable(ctx context.Context, who string, have, want Rights) ([]string, error) {
+	var grant, revoke []string
+	for _, p := range privileges {
+		switch {
+		case p.has(want) && !p.has(have):
+			grant = append(grant, p.name)
+		case !p.has(want) && p.has(have):
+			revoke = append(revoke, p.name)
+		}
+	}
+	if len(grant) == 0 && len(revoke) == 0 {
+		return nil, nil
+	}
+	var stmts []string
+	if d.Driver == "mysql" {
+		var db string
+		if err := d.SQL.QueryRowContext(ctx, `SELECT DATABASE()`).Scan(&db); err != nil {
+			return nil, err
+		}
+		on := d.Quote(db) + ".*"
+		if len(grant) > 0 {
+			stmts = append(stmts, "GRANT "+strings.Join(grant, ", ")+" ON "+on+" TO "+who)
+		}
+		if len(revoke) > 0 {
+			stmts = append(stmts, "REVOKE "+strings.Join(revoke, ", ")+" ON "+on+" FROM "+who)
+		}
+		return stmts, nil
+	}
+	schema, err := d.currentSchema(ctx)
+	if err != nil {
+		return nil, err
+	}
+	// Tables made later get the rights their maker's defaults say: set them
+	// for whoever owns the tables now (migrations usually run as that role).
+	rows, err := d.SQL.QueryContext(ctx, `SELECT DISTINCT quote_ident(pg_get_userbyid(c.relowner)) FROM pg_class c
+		JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = current_schema() AND c.relkind IN ('r', 'p')
+		UNION SELECT quote_ident(current_user)`)
+	if err != nil {
+		return nil, err
+	}
+	var owners []string
+	for rows.Next() {
+		var o string
+		if err := rows.Scan(&o); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		owners = append(owners, o)
+	}
+	rows.Close()
+	sort.Strings(owners)
+	if len(grant) > 0 {
+		g := strings.Join(grant, ", ")
+		stmts = append(stmts, "GRANT "+g+" ON ALL TABLES IN SCHEMA "+schema+" TO "+who)
+		if want.Add {
+			stmts = append(stmts, "GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA "+schema+" TO "+who)
+		}
+		for _, o := range owners {
+			stmts = append(stmts, "ALTER DEFAULT PRIVILEGES FOR ROLE "+o+" IN SCHEMA "+schema+" GRANT "+g+" ON TABLES TO "+who)
+			if want.Add {
+				stmts = append(stmts, "ALTER DEFAULT PRIVILEGES FOR ROLE "+o+" IN SCHEMA "+schema+" GRANT USAGE, SELECT ON SEQUENCES TO "+who)
+			}
+		}
+	}
+	if len(revoke) > 0 {
+		r := strings.Join(revoke, ", ")
+		stmts = append(stmts, "REVOKE "+r+" ON ALL TABLES IN SCHEMA "+schema+" FROM "+who)
+		for _, o := range owners {
+			stmts = append(stmts, "ALTER DEFAULT PRIVILEGES FOR ROLE "+o+" IN SCHEMA "+schema+" REVOKE "+r+" ON TABLES FROM "+who)
+		}
+	}
+	return stmts, nil
 }

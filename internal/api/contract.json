@@ -1231,6 +1231,10 @@
           "type": "string",
           "minLength": 8
         },
+        "every": {
+          "$ref": "#/$defs/rights",
+          "description": "Rights on every table, those made later too."
+        },
         "tables": {
           "type": "object",
           "additionalProperties": {

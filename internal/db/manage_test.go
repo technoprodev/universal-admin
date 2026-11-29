@@ -103,3 +103,52 @@ func TestManageAnAccount(t *testing.T) {
 		})
 	}
 }
+
+// "Every table" covers tables made afterwards too.
+func TestEveryTableNowAndLater(t *testing.T) {
+	ctx := context.Background()
+	for _, e := range testdb.Engines(t) {
+		if e.Name == "sqlite" {
+			continue
+		}
+		t.Run(e.Name, func(t *testing.T) {
+			d := testdb.Open(t, e)
+			const name = "ua_every_probe"
+			d.DropAccount(ctx, name)
+			d.SQL.ExecContext(ctx, "DROP TABLE IF EXISTS made_later")
+			t.Cleanup(func() {
+				d.DropAccount(ctx, name)
+				d.SQL.ExecContext(ctx, "DROP TABLE IF EXISTS made_later")
+			})
+			if err := d.CreateAccount(ctx, name, "probe-pass"); err != nil {
+				t.Fatal(err)
+			}
+			access, _ := d.Access(ctx)
+			if _, err := d.SetRights(ctx, name, account(access, name), db.RightsChange{Every: &db.Rights{View: true}}); err != nil {
+				t.Fatal(err)
+			}
+			access, _ = d.Access(ctx)
+			if !account(access, name).Every.View {
+				t.Errorf("every table: %+v", account(access, name))
+			}
+			if _, err := d.SQL.ExecContext(ctx, "CREATE TABLE made_later (id INT PRIMARY KEY)"); err != nil {
+				t.Fatal(err)
+			}
+			as, err := openAs(t, e, name, "probe-pass")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer as.Close()
+			if _, err := as.SQL.ExecContext(ctx, "SELECT * FROM made_later"); err != nil {
+				t.Errorf("a table made afterwards is covered: %v", err)
+			}
+			if _, err := d.SetRights(ctx, name, account(access, name), db.RightsChange{Every: &db.Rights{}}); err != nil {
+				t.Fatal(err)
+			}
+			access, _ = d.Access(ctx)
+			if a := account(access, name); a.Every.View || a.Tables["customers"].View {
+				t.Errorf("taken away everywhere: %+v", a)
+			}
+		})
+	}
+}

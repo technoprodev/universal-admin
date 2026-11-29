@@ -56,10 +56,9 @@ export function editable(account, me) {
 // draftOf is an account's rights as the editor holds them: every table and
 // column named, so checkboxes have something to bind to.
 export function draftOf(account, tables) {
-  const out = { tables: {}, columns: {} }
+  const out = { every: { ...none(), ...(account?.every || {}) }, tables: {}, columns: {} }
   for (const t of tables) {
-    out.tables[t.name] = { ...none(), ...(account?.every || {}), ...(account?.tables[t.name] || {}) }
-    for (const k of Object.keys(out.tables[t.name])) out.tables[t.name][k] = !!(account?.every[k] || account?.tables[t.name]?.[k])
+    out.tables[t.name] = { ...none(), ...(account?.tables[t.name] || {}) }
     out.columns[t.name] = {}
     for (const c of t.columns) out.columns[t.name][c.name] = { ...none(), ...(account?.columns[t.name]?.[c.name] || {}) }
   }
@@ -70,6 +69,7 @@ export function draftOf(account, tables) {
 // so rights the page didn't touch stay as they are.
 export function changesOf(before, after) {
   const out = { tables: {}, columns: {} }
+  if (JSON.stringify(after.every) !== JSON.stringify(before.every)) out.every = after.every
   for (const [t, r] of Object.entries(after.tables)) {
     if (JSON.stringify(r) !== JSON.stringify(before.tables[t])) out.tables[t] = r
   }
@@ -86,6 +86,10 @@ export function changesOf(before, after) {
 export function changeWords(before, changes, labelOf = (t) => t, labelOfColumn = (t, c) => c) {
   const give = []
   const take = []
+  for (const [key, words] of VERBS) {
+    if (changes.every?.[key] && !before.every[key]) give.push(`${words} every table, those made later too`)
+    if (changes.every && !changes.every[key] && before.every[key]) take.push(`${words} every table`)
+  }
   for (const [t, r] of Object.entries(changes.tables)) {
     for (const [key, words] of VERBS) {
       if (r[key] && !before.tables[t][key]) give.push(`${words} ${labelOf(t)}`)
