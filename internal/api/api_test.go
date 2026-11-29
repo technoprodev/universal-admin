@@ -633,3 +633,26 @@ func TestTypeTheServer(t *testing.T) {
 		})
 	}
 }
+
+func TestCountsAndGroupedViews(t *testing.T) {
+	c := serveSettings(t, "views:\n  by_city: {table: orders, group_by: outlets.city, columns: [count, sum(total)]}\n")
+	r := c.do("POST", "/api/tables/customers/counts", `{}`)
+	counts, _ := r.Body["counts"].(map[string]any)
+	if r.Status != 200 || counts["vip"] == nil {
+		t.Errorf("counts: %+v", r)
+	}
+	r = c.do("POST", "/api/views/by_city/list", `{}`)
+	rows, _ := r.Body["rows"].([]any)
+	if r.Status != 200 || len(rows) != 2 || rows[0].(map[string]any)["values"].(map[string]any)["outlets.city"] != "Jakarta" {
+		t.Errorf("grouped view: %+v", r)
+	}
+	if r := c.do("POST", "/api/tables/orders/list", `{"filters": {"outlets.city": ["Jakarta"]}}`); r.Status != 200 || r.Body["total"] != 2.0 {
+		t.Errorf("a group's rows: %+v", r)
+	}
+	r = c.do("GET", "/api/schema", "")
+	for _, v := range r.Body["views"].([]any) {
+		if v := v.(map[string]any); v["name"] == "by_city" && v["group_by"].(map[string]any)["key"] != "outlets.city" {
+			t.Errorf("schema: %+v", v)
+		}
+	}
+}

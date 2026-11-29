@@ -12,7 +12,7 @@ import PageHeader from '../components/PageHeader.vue'
       <div v-for="v in state.schema.views" :key="'v-' + v.name" class="width-1-3 width-50-md width-100-xs">
         <router-link :to="`/v/${v.name}`" class="a a-color-reset block bg-raised border border-subtle rounded-8 padding-16 hover-bg-surface margin-bottom-12">
           <span class="block font-weight-600 text-primary">{{ v.label }}</span>
-          <span class="block text-body-3 text-muted">View of {{ v.table }}</span>
+          <span class="block text-body-3 text-muted">{{ v.group_by ? `${v.table} by ${v.group_by.label.toLowerCase()}` : `View of ${v.table}` }}</span>
         </router-link>
       </div>
       <div v-for="t in state.schema.tables" :key="t.name" class="width-1-3 width-50-md width-100-xs">

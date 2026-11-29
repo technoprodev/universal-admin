@@ -350,3 +350,32 @@ func TestHumanize(t *testing.T) {
 		}
 	}
 }
+
+func TestGroupedViews(t *testing.T) {
+	m := resolve(t, `
+views:
+  by_city: {table: orders, group_by: outlets.city, columns: [count, sum(total), avg(total), max(customers.email)]}
+`)
+	v := m.Views[0]
+	if v.GroupBy == nil || v.GroupBy.Label != "Outlet city" || len(v.Columns) != 4 {
+		t.Fatalf("view: %+v", v)
+	}
+	labels := []string{}
+	for _, c := range v.Columns {
+		labels = append(labels, c.Label+"/"+c.Aggregate+"/"+c.Type)
+	}
+	if strings.Join(labels, ", ") != "Orders/count/int, Sum of total/sum/decimal, Average total/avg/decimal, Highest customer email/max/string" {
+		t.Errorf("columns: %v", labels)
+	}
+	_, err := Resolve(dbOf(parse(t, `
+views:
+  a: {table: orders, group_by: outlets.city, columns: [total]}
+  b: {table: orders, columns: [count]}
+  c: {table: orders, group_by: outlets.city, columns: [sum(customers.email)]}
+`)), shop())
+	for _, want := range []string{"views.a.columns: total: a view with group_by shows totals", "views.b.columns: count is a total, for a view with group_by", "views.c.columns: sum(customers.email) adds up customers.email, which isn't a number"} {
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("missing %q in %v", want, err)
+		}
+	}
+}

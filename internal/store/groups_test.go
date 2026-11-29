@@ -1,0 +1,94 @@
+package store_test
+
+import (
+	"encoding/json"
+	"fmt"
+	"strconv"
+	"testing"
+
+	"github.com/technoprodev/universal-admin/internal/store"
+)
+
+func num(v any) float64 {
+	f, _ := strconv.ParseFloat(fmt.Sprint(v), 64)
+	return f
+}
+
+func TestCountsPerChoice(t *testing.T) {
+	each(t, func(t *testing.T, s *store.Store) {
+		c, err := s.Counts(ctx, "customers", store.ListParams{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if fmt.Sprint(c["status"]) != "[{active 2} {banned 1}]" {
+			t.Errorf("status: %v", c["status"])
+		}
+		if fmt.Sprint(c["vip"]) != "[{false 2} {true 1}]" {
+			t.Errorf("vip: %v", c["vip"])
+		}
+		if len(c["outlet_id"]) != 3 {
+			t.Errorf("outlet, with no outlet as a choice too: %v", c["outlet_id"])
+		}
+		if _, ok := c["email"]; ok {
+			t.Error("text columns have no choices to count")
+		}
+		// A column leaves its own filter out; the others count within it.
+		c, err = s.Counts(ctx, "customers", store.ListParams{Filters: map[string]json.RawMessage{"status": json.RawMessage(`["active"]`)}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if fmt.Sprint(c["status"]) != "[{active 2} {banned 1}]" || fmt.Sprint(c["vip"]) != "[{false 1} {true 1}]" {
+			t.Errorf("within active: status %v vip %v", c["status"], c["vip"])
+		}
+	})
+}
+
+func TestFilterAcrossLinks(t *testing.T) {
+	each(t, func(t *testing.T, s *store.Store) {
+		r, err := s.List(ctx, "orders", store.ListParams{Filters: map[string]json.RawMessage{"outlets.city": json.RawMessage(`["Jakarta"]`)}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.Total != 2 || fmt.Sprint(r.Rows[0].ID, r.Rows[1].ID) != "2 1" {
+			t.Errorf("orders of Jakarta's customers: %+v", r)
+		}
+		if _, err := s.List(ctx, "orders", store.ListParams{Filters: map[string]json.RawMessage{"planets.name": json.RawMessage(`["x"]`)}}); err == nil {
+			t.Error("a path to nowhere is refused")
+		}
+	})
+}
+
+func TestGroupedView(t *testing.T) {
+	each(t, func(t *testing.T, s *store.Store) {
+		r, err := s.ViewList(ctx, "by_city", store.ListParams{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.Total != 2 || len(r.Rows) != 2 {
+			t.Fatalf("two cities: %+v", r)
+		}
+		j, b := r.Rows[0].Values, r.Rows[1].Values
+		if j["outlets.city"] != "Jakarta" || j["count"] != int64(2) || num(j["sum(total)"]) != 120.5 || num(j["avg(total)"]) != 60.25 {
+			t.Errorf("Jakarta first, with the most orders: %v", j)
+		}
+		if b["outlets.city"] != "Bandung" || b["count"] != int64(1) || num(b["sum(total)"]) != 5.25 {
+			t.Errorf("Bandung: %v", b)
+		}
+		r, err = s.ViewList(ctx, "by_city", store.ListParams{Sort: &store.SortParam{Column: "sum(total)"}})
+		if err != nil || r.Rows[0].Values["outlets.city"] != "Bandung" {
+			t.Errorf("sorted by the sum, smallest first: %+v %v", r, err)
+		}
+		r, err = s.ViewList(ctx, "by_city", store.ListParams{Search: "band"})
+		if err != nil || r.Total != 1 {
+			t.Errorf("search the group: %+v %v", r, err)
+		}
+		// Grouped by a link: each group is named after the row it points at.
+		r, err = s.ViewList(ctx, "by_customer", store.ListParams{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.Rows[0].Labels["customer_id"] != "ana@x.com" || r.Rows[0].Values["count"] != int64(2) || num(r.Rows[0].Values["max(total)"]) != 100.5 {
+			t.Errorf("by customer: %+v", r.Rows)
+		}
+	})
+}

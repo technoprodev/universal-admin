@@ -2,7 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api.js'
-import { table, column, toast, knownLabel, fetchLabels } from '../state.js'
+import { state, table, column, toast, knownLabel, fetchLabels } from '../state.js'
 import { readSort, writeSort, readFilters, activeFilters, optionLabel, isEmpty } from '../format.js'
 import DataTable from '../components/DataTable.vue'
 import Pager from '../components/Pager.vue'
@@ -91,10 +91,17 @@ function pickSort(name, desc) {
 // Filters: edited as a draft in the panel, applied all at once.
 const filterPanel = ref(null)
 const draft = reactive({})
+// How many rows each choice has, for the list as it is filtered now.
+const counts = ref({})
 function openFilters() {
   for (const k of Object.keys(draft)) delete draft[k]
   Object.assign(draft, JSON.parse(JSON.stringify(filters.value)))
   filterPanel.value.open()
+  counts.value = {}
+  api
+    .counts(t.value.name, { search: search.value, filters: filters.value })
+    .then((res) => (counts.value = res.counts))
+    .catch(() => {}) // the panel works without numbers
 }
 function applyFilters() {
   const f = activeFilters(draft)
@@ -124,6 +131,13 @@ watch(
 )
 function describe(name, v) {
   const c = column(t.value, name)
+  if (!c && name.includes('.') && Array.isArray(v)) {
+    // A group opened from a grouped view: "Outlet city: Jakarta".
+    const g = state.schema.views.find((x) => x.table === t.value.name && x.group_by?.key === name)?.group_by
+    const [tn, cn] = name.split('.')
+    const l = g?.label || `${column(table(tn), cn)?.label || cn} (${table(tn)?.label || tn})`
+    return `${l}: ${v.map((x) => (x === null ? 'None' : x)).join(', ')}`
+  }
   if (!c) return name
   const l = c.label
   if (c.filter === 'contains') return `${l} contains "${v}"`
@@ -288,7 +302,7 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
     <SidePanel ref="filterPanel" title="Filters" @submit="applyFilters">
       <div v-for="c in filterable" :key="c.name">
         <label :for="'f-' + c.name" class="block text-body-3 font-weight-600 text-primary margin-bottom-4">{{ c.label }}</label>
-        <FilterField :id="'f-' + c.name" :table="t.name" :column="c" v-model="draft[c.name]" />
+        <FilterField :id="'f-' + c.name" :table="t.name" :column="c" :counts="counts[c.name]" v-model="draft[c.name]" />
       </div>
       <template #actions>
         <button type="button" class="button grow-1 bg-raised border-subtle text-primary hover-bg-surface" @click="Object.keys(draft).forEach((k) => delete draft[k])">Reset</button>

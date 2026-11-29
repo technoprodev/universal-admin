@@ -114,8 +114,12 @@ type Permissions struct {
 // their customer's name and outlet's city: one row per row of Table.
 // Columns are Table's own, or "table.column" paths reached through links.
 type View struct {
-	Label   string   `yaml:"label,omitempty"`
-	Table   string   `yaml:"table"`
+	Label string `yaml:"label,omitempty"`
+	Table string `yaml:"table"`
+	// GroupBy makes one row per value of a column (outlets.city) instead of
+	// one per row of Table; Columns are then totals: count, sum(total),
+	// avg(total), min(total), max(total).
+	GroupBy string   `yaml:"group_by,omitempty"`
 	Columns []string `yaml:"columns"`
 }
 

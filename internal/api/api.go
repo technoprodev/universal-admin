@@ -12,6 +12,7 @@
 //	DELETE /api/tables/{table}/rows/{id}
 //	POST   /api/tables/{table}/bulk              {ids, set} or {ids, delete: true}
 //	GET    /api/tables/{table}/columns/{column}/options?q=&ids=1,2&limit=
+//	POST   /api/tables/{table}/counts            {search, filters}: rows per filter choice
 //	POST   /api/views/{view}/list                {page, per_page, sort, search}
 //	POST   /api/query                            {sql, allow_changes}: one statement
 //	POST   /api/query/csv                        {sql}: every row, as CSV
@@ -69,6 +70,7 @@ func New(cfg *config.Config, accounts *workspace.Manager, web http.Handler, secr
 	guarded("PATCH /api/tables/{table}/rows/{id}", s.update)
 	guarded("DELETE /api/tables/{table}/rows/{id}", s.delete)
 	guarded("POST /api/tables/{table}/bulk", s.bulk)
+	guarded("POST /api/tables/{table}/counts", s.counts)
 	guarded("GET /api/tables/{table}/columns/{column}/options", s.options)
 	guarded("POST /api/views/{view}/list", s.viewList)
 	guarded("POST /api/query", s.query)
@@ -346,6 +348,20 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := ws(r).Store.List(r.Context(), r.PathValue("table"), p)
 	s.respond(w, http.StatusOK, res, err)
+}
+
+// counts says how many rows each filter choice has, for the list as filtered.
+func (s *Server) counts(w http.ResponseWriter, r *http.Request) {
+	var p store.ListParams
+	if !s.decodeOptional(w, r, &p) {
+		return
+	}
+	res, err := ws(r).Store.Counts(r.Context(), r.PathValue("table"), p)
+	if err != nil {
+		s.respond(w, http.StatusOK, nil, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"counts": res})
 }
 
 func (s *Server) viewList(w http.ResponseWriter, r *http.Request) {

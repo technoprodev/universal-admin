@@ -732,6 +732,7 @@
         "name",
         "label",
         "table",
+        "group_by",
         "columns"
       ],
       "properties": {
@@ -745,44 +746,21 @@
           "type": "string",
           "description": "The table the rows come from: one row per row of it."
         },
+        "group_by": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/viewColumn"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "In a grouped view, the column whose values make the rows; null otherwise."
+        },
         "columns": {
           "type": "array",
           "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "key",
-              "label",
-              "table",
-              "column",
-              "path",
-              "type"
-            ],
-            "properties": {
-              "key": {
-                "type": "string",
-                "description": "As written in the config: total, or outlets.city. Rows of the view use it as the value's key."
-              },
-              "label": {
-                "type": "string"
-              },
-              "table": {
-                "type": "string"
-              },
-              "column": {
-                "type": "string"
-              },
-              "path": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "description": "Relation columns walked from the base, as table.column."
-              },
-              "type": {
-                "type": "string"
-              }
-            }
+            "$ref": "#/$defs/viewColumn"
           }
         }
       }
@@ -1041,6 +1019,86 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/databaseChoice"
+          }
+        }
+      }
+    },
+    "viewColumn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "label",
+        "table",
+        "column",
+        "path",
+        "type"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "As written in the config: total, or outlets.city. Rows of the view use it as the value's key."
+        },
+        "label": {
+          "type": "string"
+        },
+        "table": {
+          "type": "string"
+        },
+        "column": {
+          "type": "string"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Relation columns walked from the base, as table.column."
+        },
+        "type": {
+          "type": "string"
+        },
+        "aggregate": {
+          "enum": [
+            "count",
+            "sum",
+            "avg",
+            "min",
+            "max"
+          ],
+          "description": "In a grouped view: the total this column shows. column is empty for count."
+        }
+      }
+    },
+    "countsResult": {
+      "description": "POST /api/tables/{table}/counts: how many rows each choice has, for the list as it is filtered now (each column leaving its own filter out).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "counts"
+      ],
+      "properties": {
+        "counts": {
+          "type": "object",
+          "description": "By column name; a column whose counting took too long is left out.",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "count"
+              ],
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/scalar"
+                },
+                "count": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         }
       }

@@ -22,7 +22,8 @@ const searchText = ref(search.value)
 const result = ref(null)
 const error = ref('')
 
-const columns = computed(() => v.value.columns.map((c) => ({ ...c, key: c.key, options: table(c.table)?.columns.find((x) => x.name === c.column)?.options })))
+const withOptions = (c) => ({ ...c, options: c.aggregate ? undefined : table(c.table)?.columns.find((x) => x.name === c.column)?.options })
+const columns = computed(() => [...(v.value.group_by ? [v.value.group_by] : []), ...v.value.columns].map(withOptions))
 
 function setQuery(patch) {
   const q = { ...route.query, ...patch }
@@ -47,7 +48,17 @@ watch(searchText, (s) => {
   timer = setTimeout(() => setQuery({ q: s.trim() || undefined, p: undefined }), 250)
 })
 
-const rowLink = (row) => (base.value?.primary_key && row.id !== undefined && row.id !== null ? `/t/${base.value.name}/r/${encodeURIComponent(row.id)}` : null)
+// A row opens its record; in a grouped view, a group opens the table's
+// list filtered to it.
+function rowLink(row) {
+  const g = v.value.group_by
+  if (g) {
+    const value = row.values[g.key]
+    if (value === null && g.path.length) return null // "no city" isn't reachable through the links
+    return { path: `/t/${v.value.table}`, query: { f: JSON.stringify({ [g.key]: [value] }) } }
+  }
+  return base.value?.primary_key && row.id !== undefined && row.id !== null ? `/t/${base.value.name}/r/${encodeURIComponent(row.id)}` : null
+}
 </script>
 
 <template>
@@ -55,7 +66,8 @@ const rowLink = (row) => (base.value?.primary_key && row.id !== undefined && row
   <template v-else>
     <PageHeader :title="v.label">
       <template v-if="result">{{ result.total.toLocaleString() }} {{ result.total === 1 ? 'row' : 'rows' }} · </template>
-      Each row is one of <router-link :to="`/t/${v.table}`" class="a">{{ base?.label || v.table }}</router-link>
+      <template v-if="v.group_by">One row per {{ v.group_by.label.toLowerCase() }}, from <router-link :to="`/t/${v.table}`" class="a">{{ base?.label || v.table }}</router-link></template>
+      <template v-else>Each row is one of <router-link :to="`/t/${v.table}`" class="a">{{ base?.label || v.table }}</router-link></template>
     </PageHeader>
     <div class="relative margin-bottom-12" style="max-width: 360px">
       <span class="absolute top-0 bottom-0 left-0 flex flex-items-center flex-justify-center text-muted" style="width: 32px; pointer-events: none"><Icon name="search" :size="16" /></span>

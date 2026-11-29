@@ -28,6 +28,14 @@ views:
   sales:
     table: orders
     columns: [id, total, customers.email, outlets.city, customer_id]
+  by_city:
+    table: orders
+    group_by: outlets.city
+    columns: [count, sum(total), avg(total)]
+  by_customer:
+    table: orders
+    group_by: customer_id
+    columns: [count, max(total)]
 `
 
 // each runs fn against a fresh shop on every available engine.

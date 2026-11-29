@@ -344,6 +344,14 @@ func (s *Store) writeWhere(q *db.Query, t *model.Table, sel selection, p ListPar
 	for _, name := range names {
 		raw := p.Filters[name]
 		c := t.Column(name)
+		if c == nil && strings.Contains(name, ".") {
+			// A column across links (outlets.city), as a grouped view's row
+			// opens its group: the rows whose link chain reaches one of the values.
+			if err := s.writePathFilter(q, t, name, raw, and); err != nil {
+				return err
+			}
+			continue
+		}
 		if c == nil {
 			return invalid("filters: no column %q", name)
 		}
@@ -946,3 +954,5 @@ func (s *Store) deleteError(err error) error {
 
 // Driver is the database kind: sqlite, mysql or postgres.
 func (s *Store) Driver() string { return s.db.Driver }
+
+func itoa(n int) string { return strconv.Itoa(n) }

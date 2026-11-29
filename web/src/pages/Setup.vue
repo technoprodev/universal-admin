@@ -253,7 +253,7 @@ async function copyYAML() {
             <span class="grow-1 min-width-0 text-body-2 font-weight-600 text-primary text-ellipsis">{{ v.label }}</span>
             <ConfigMark class="shrink-0" />
           </div>
-          <p class="text-body-3 text-muted">One row per {{ v.table }}, showing {{ v.columns.map((c) => c.label).join(', ') }}</p>
+          <p class="text-body-3 text-muted">One row per {{ v.group_by ? v.group_by.label.toLowerCase() + ' of ' + v.table : v.table }}, showing {{ v.columns.map((c) => c.label).join(', ') }}</p>
         </div>
       </template>
 

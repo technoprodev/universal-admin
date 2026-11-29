@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/technoprodev/universal-admin/internal/db"
+	"github.com/technoprodev/universal-admin/internal/dbschema"
 	"github.com/technoprodev/universal-admin/internal/model"
 )
 
@@ -19,6 +20,9 @@ type viewPlan struct {
 	labels  []string          // label expression per column, "" when it isn't a relation
 	tables  []string          // table each column's value comes from
 	base    *model.Table
+	// aliasFor returns the alias of the table at the end of a path, adding
+	// joins for any step not joined yet.
+	aliasFor func(path []string) (string, *model.Table, error)
 }
 
 func (s *Store) planView(v *model.View) (*viewPlan, error) {
@@ -27,8 +31,6 @@ func (s *Store) planView(v *model.View) (*viewPlan, error) {
 		return nil, ErrNotFound
 	}
 	p := &viewPlan{aliases: map[string]string{"": "b"}, base: base}
-	// aliasFor returns the alias of the table at the end of path, adding
-	// joins for any step not joined yet.
 	var aliasFor func(path []string) (string, *model.Table, error)
 	aliasFor = func(path []string) (string, *model.Table, error) {
 		if len(path) == 0 {
@@ -53,10 +55,18 @@ func (s *Store) planView(v *model.View) (*viewPlan, error) {
 		p.joins = append(p.joins, " LEFT JOIN "+s.db.Quote(target.Name)+" "+alias+" ON "+alias+"."+s.db.Quote(c.Relation.Key)+" = "+parentAlias+"."+s.db.Quote(colName))
 		return alias, target, nil
 	}
+	p.aliasFor = aliasFor
 	for _, vc := range v.Columns {
 		alias, t, err := aliasFor(vc.Path)
 		if err != nil {
 			return nil, err
+		}
+		if vc.Aggregate != "" {
+			// A total over the group: a number, never a link.
+			p.exprs = append(p.exprs, s.aggregate(vc.Aggregate, alias+"."+s.db.Quote(vc.Column)))
+			p.tables = append(p.tables, t.Name)
+			p.labels = append(p.labels, "")
+			continue
 		}
 		p.exprs = append(p.exprs, alias+"."+s.db.Quote(vc.Column))
 		p.tables = append(p.tables, t.Name)
@@ -88,6 +98,9 @@ func (s *Store) ViewList(ctx context.Context, name string, lp ListParams) (*List
 	}
 	if len(lp.Filters) > 0 || lp.Parent != nil {
 		return nil, invalid("views support search and sort, not filters")
+	}
+	if v.GroupBy != nil {
+		return s.groupList(ctx, v, lp)
 	}
 	p, err := s.planView(v)
 	if err != nil {
@@ -214,6 +227,152 @@ func (s *Store) ViewList(ctx context.Context, name string, lp ListParams) (*List
 				}
 				li++
 			}
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, s.dbError(err)
+	}
+	return &ListResult{Rows: out, Total: total, Page: page, PerPage: perPage}, nil
+}
+
+// aggregate is the SQL for a total. An average keeps two decimals, the same
+// on every engine.
+func (s *Store) aggregate(fn, expr string) string {
+	switch fn {
+	case "count":
+		return "COUNT(*)"
+	case "avg":
+		return "CAST(AVG(" + expr + ") AS DECIMAL(30,2))"
+	}
+	return strings.ToUpper(fn) + "(" + expr + ")"
+}
+
+// groupList returns one page of a grouped view: a row per value of the
+// group column, with its totals. Search covers the group's value; sort
+// takes the group's key or a total's ("count", "sum(total)"), and starts at
+// the biggest count.
+func (s *Store) groupList(ctx context.Context, v *model.View, lp ListParams) (*ListResult, error) {
+	p, err := s.planView(v)
+	if err != nil {
+		return nil, err
+	}
+	if !p.base.Permissions.Read {
+		return nil, ErrForbidden
+	}
+	page, perPage, err := pageParams(lp)
+	if err != nil {
+		return nil, err
+	}
+	g := v.GroupBy
+	gAlias, gTable, err := p.aliasFor(g.Path)
+	if err != nil {
+		return nil, err
+	}
+	group := gAlias + "." + s.db.Quote(g.Column)
+	label := ""
+	if c := gTable.Column(g.Column); c != nil && c.Relation != nil {
+		la, _, err := p.aliasFor(append(append([]string{}, g.Path...), gTable.Name+"."+g.Column))
+		if err != nil {
+			return nil, err
+		}
+		label = la + "." + s.db.Quote(c.Relation.Display)
+	}
+	groupBy := " GROUP BY " + group
+	if label != "" {
+		groupBy += ", " + label
+	}
+
+	from := " FROM " + s.db.Quote(p.base.Name) + " b" + strings.Join(p.joins, "")
+	where := s.db.NewQuery()
+	if search := strings.TrimSpace(lp.Search); search != "" {
+		expr := label
+		if expr == "" {
+			expr = group
+		}
+		where.Write(s.asText(expr), " ", s.db.Like(), " ").Arg("%" + db.EscapeLike(search) + "%").Write(s.db.LikeEscapeClause())
+	}
+	whereSQL := ""
+	if where.SQL() != "" {
+		whereSQL = " WHERE " + where.SQL()
+	}
+
+	var total int64
+	if err := s.db.SQL.QueryRowContext(ctx, "SELECT COUNT(*) FROM (SELECT "+group+from+whereSQL+groupBy+") g", where.Args...).Scan(&total); err != nil {
+		return nil, s.dbError(err)
+	}
+
+	order := " ORDER BY " + group + " ASC"
+	for i, vc := range v.Columns {
+		if vc.Aggregate == "count" {
+			order = " ORDER BY " + p.exprs[i] + " DESC, " + group + " ASC"
+		}
+	}
+	if lp.Sort != nil && lp.Sort.Column != "" {
+		expr := ""
+		if lp.Sort.Column == g.Key {
+			expr = group
+			if label != "" {
+				expr = label
+			}
+		}
+		for i, vc := range v.Columns {
+			if vc.Key == lp.Sort.Column {
+				expr = p.exprs[i]
+			}
+		}
+		if expr == "" {
+			return nil, invalid("sort: no view column %q", lp.Sort.Column)
+		}
+		dir := " ASC"
+		if lp.Sort.Desc {
+			dir = " DESC"
+		}
+		order = " ORDER BY " + expr + dir + ", " + group + " ASC"
+	}
+
+	sel := "SELECT " + group
+	if label != "" {
+		sel += ", " + label
+	}
+	sel += ", " + strings.Join(p.exprs, ", ")
+	q := sel + from + whereSQL + groupBy + order + " LIMIT " + strconv.Itoa(perPage) + " OFFSET " + strconv.Itoa((page-1)*perPage)
+	rows, err := s.db.SQL.QueryContext(ctx, q, where.Args...)
+	if err != nil {
+		return nil, s.dbError(err)
+	}
+	defer rows.Close()
+	out := []Row{}
+	for rows.Next() {
+		n := 1 + len(p.exprs)
+		if label != "" {
+			n++
+		}
+		vals := make([]any, n)
+		ptrs := make([]any, n)
+		for i := range vals {
+			ptrs[i] = &vals[i]
+		}
+		if err := rows.Scan(ptrs...); err != nil {
+			return nil, s.dbError(err)
+		}
+		r := Row{Values: map[string]any{g.Key: readValue(s.kind(gTable.Name, g.Column), vals[0])}}
+		at := 1
+		if label != "" {
+			if vals[1] != nil {
+				r.Labels = map[string]string{g.Key: fmt.Sprint(readValue("", vals[1]))}
+			}
+			at = 2
+		}
+		for i, vc := range v.Columns {
+			kind := s.kind(p.tables[i], vc.Column)
+			switch vc.Aggregate {
+			case "count":
+				kind = dbschema.KindInt
+			case "avg":
+				kind = dbschema.KindDecimal
+			}
+			r.Values[vc.Key] = readValue(kind, vals[at+i])
 		}
 		out = append(out, r)
 	}

@@ -315,13 +315,17 @@
           "type": "string",
           "description": "The table the rows come from: one row per row of it."
         },
+        "group_by": {
+          "type": "string",
+          "description": "Makes one row per value of this column (status, or outlets.city through links) instead of one per row; columns are then totals: count, sum(total), avg(total), min(total), max(total). Each row opens the table filtered to its group."
+        },
         "columns": {
           "type": "array",
           "minItems": 1,
           "items": {
             "type": "string"
           },
-          "description": "A column of the table (total), or table.column from any table reachable through links (customers.email, outlets.city)."
+          "description": "A column of the table (total), or table.column from any table reachable through links (customers.email, outlets.city). With group_by: count, sum(column), avg(column), min(column) or max(column)."
         }
       }
     }

@@ -20,7 +20,7 @@ It is not a dashboard, a reporting tool, or a place for business logic.
 
 | Part | What it does |
 |---|---|
-| Lists | Paging, search across text and linked names, sorting, and filters: text, from–to ranges, yes/no, and "any of these" with a "None" choice. The whole list state lives in the URL, so a filtered list can be bookmarked or shared. |
+| Lists | Paging, search across text and linked names, sorting, and filters: text, from–to ranges, yes/no, and "any of these" with a "None" choice, each choice showing how many rows it has. The whole list state lives in the URL, so a filtered list can be bookmarked or shared. |
 | Links between tables | Foreign keys become dropdowns that show a name, not an id. Each record shows tabs of the rows in other tables that point to it, and each tab has an Add button that fills the link in. |
 | Forms | One input per column type, with the error beside the field. When the database refuses a change, you get a plain explanation ("Other rows still point to this one"). |
 | Many rows at once | Select rows, then change a status or a link on all of them, or delete them. A refused bulk delete deletes nothing. |
@@ -159,6 +159,18 @@ views:
 ```
 
 Each row is one row of `table`. A column is either one of its own or `table.column` from any table reachable through links. The path is found by itself, and the column is named after the link that reached it ("Outlet city").
+
+A view with `group_by` has one row per value of that column instead, with totals for each group; clicking a group opens the table's list filtered to it:
+
+```yaml
+views:
+  sales_by_city:
+    table: orders
+    group_by: outlets.city
+    columns: [count, sum(total), avg(total)]
+```
+
+The totals are `count`, `sum(column)`, `avg(column)`, `min(column)` and `max(column)`, where a column can again come through links.
 
 ## Running it on a server
 

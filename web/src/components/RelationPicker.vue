@@ -13,6 +13,7 @@ const props = defineProps({
   modelValue: null,
   multiple: Boolean,
   allowNone: Boolean, // offer "None" (null), for filters on a nullable column
+  counts: Object, // rows per value, for filters: {"5": 12, "null": 3}
   inputId: String,
   invalid: Boolean,
   disabled: Boolean,
@@ -176,6 +177,7 @@ function blur(e) {
           <Icon v-if="isPicked(o.value)" name="check" :size="16" />
         </span>
         <span class="grow-1 text-nowrap text-ellipsis" :class="o.value === null ? 'text-muted' : ''">{{ o.label }}</span>
+        <span v-if="counts && counts[String(o.value)] !== undefined" class="shrink-0 text-body-3 text-muted">{{ counts[String(o.value)].toLocaleString() }}</span>
       </button>
       <p v-if="!shown.length" class="text-body-3 text-muted padding-x-12 padding-y-8">{{ loading ? 'Searching...' : 'Nothing matches.' }}</p>
       <p v-else-if="!complete && options.length >= 100" class="text-body-4 text-muted padding-x-12 padding-y-4">Showing the first 100. Type to narrow down.</p>

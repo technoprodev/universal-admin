@@ -17,3 +17,8 @@ databases:
         label: Sales
         table: orders
         columns: [id, total, customers.email, outlets.city, customer_id]
+      by_city:
+        label: Sales by city
+        table: orders
+        group_by: outlets.city
+        columns: [count, sum(total)]

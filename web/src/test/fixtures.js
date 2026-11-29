@@ -72,6 +72,7 @@ export const model = {
       name: 'sales',
       label: 'Sales',
       table: 'orders',
+      group_by: null,
       columns: [{ key: 'outlets.city', label: 'Outlet city', table: 'outlets', column: 'city', path: ['orders.customer_id', 'customers.outlet_id'], type: 'string' }],
     },
   ],

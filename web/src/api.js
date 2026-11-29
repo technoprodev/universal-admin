@@ -65,6 +65,7 @@ export const api = {
     return call('GET', `tables/${e(table)}/columns/${e(column)}/options?${p}`)
   },
   viewList: (view, params) => call('POST', `views/${e(view)}/list`, params),
+  counts: (table, params) => call('POST', `tables/${e(table)}/counts`, params),
   query: (sql, allowChanges = false) => call('POST', 'query', allowChanges ? { sql, allow_changes: true } : { sql }),
   // queryCSV fetches every row of a reading query as a CSV file (a Blob).
   queryCSV: async (sql) => {

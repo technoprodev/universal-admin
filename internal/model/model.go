@@ -74,9 +74,12 @@ type Related struct {
 }
 
 type View struct {
-	Name    string       `json:"name"`
-	Label   string       `json:"label"`
-	Table   string       `json:"table"` // one row per row of it
+	Name  string `json:"name"`
+	Label string `json:"label"`
+	Table string `json:"table"` // one row per row of it, unless grouped
+	// GroupBy is the column whose values make the rows of a grouped view;
+	// its Columns are then totals over each group.
+	GroupBy *ViewColumn  `json:"group_by"`
 	Columns []ViewColumn `json:"columns"`
 }
 
@@ -90,6 +93,9 @@ type ViewColumn struct {
 	Column string   `json:"column"`
 	Path   []string `json:"path"` // relation columns walked, base first
 	Type   string   `json:"type"`
+	// Aggregate is count, sum, avg, min or max in a grouped view; Column is
+	// "" for count.
+	Aggregate string `json:"aggregate,omitempty"`
 }
 
 func (m *Model) Table(name string) *Table {
@@ -509,20 +515,73 @@ func (r *resolver) view(m *Model, name string, vc *config.View) *View {
 	if v.Label == "" {
 		v.Label = Humanize(name)
 	}
+	if vc.GroupBy != "" {
+		g, err := ColumnPath(m, base, vc.GroupBy)
+		if err != nil {
+			r.missing("%s.group_by: %s", where, err)
+			return nil
+		}
+		v.GroupBy = &g
+	}
 	for _, key := range vc.Columns {
-		vcol, err := viewColumn(m, base, key)
+		fn, arg, isTotal := parseAggregate(key)
+		switch {
+		case isTotal && v.GroupBy == nil:
+			r.fail("%s.columns: %s is a total, for a view with group_by", where, key)
+			continue
+		case !isTotal && v.GroupBy != nil:
+			r.fail("%s.columns: %s: a view with group_by shows totals: count, sum(column), avg(column), min(column) or max(column)", where, key)
+			continue
+		case fn == "count":
+			v.Columns = append(v.Columns, ViewColumn{Key: key, Label: base.Label, Table: base.Name, Path: []string{}, Type: "int", Aggregate: "count"})
+			continue
+		}
+		col := key
+		if isTotal {
+			col = arg
+		}
+		vcol, err := ColumnPath(m, base, col)
 		if err != nil {
 			r.missing("%s.columns: %s", where, err)
 			continue
+		}
+		if isTotal {
+			if (fn == "sum" || fn == "avg") && vcol.Type != "int" && vcol.Type != "decimal" {
+				r.fail("%s.columns: %s adds up %s, which isn't a number", where, key, col)
+				continue
+			}
+			vcol.Key, vcol.Aggregate = key, fn
+			vcol.Label = aggregateWords[fn] + " " + strings.ToLower(vcol.Label)
+			if fn == "avg" {
+				vcol.Type = "decimal"
+			}
 		}
 		v.Columns = append(v.Columns, vcol)
 	}
 	return v
 }
 
-// viewColumn finds "column" on the base table, or "table.column" by walking
+var aggregateWords = map[string]string{"sum": "Sum of", "avg": "Average", "min": "Lowest", "max": "Highest"}
+
+// parseAggregate reads count, sum(total), avg(outlets.size) and the like.
+func parseAggregate(key string) (fn, arg string, ok bool) {
+	if key == "count" {
+		return "count", "", true
+	}
+	open := strings.Index(key, "(")
+	if open < 0 || !strings.HasSuffix(key, ")") {
+		return "", "", false
+	}
+	fn, arg = key[:open], strings.TrimSpace(key[open+1:len(key)-1])
+	if aggregateWords[fn] == "" || arg == "" {
+		return "", "", false
+	}
+	return fn, arg, true
+}
+
+// ColumnPath finds "column" on the base table, or "table.column" by walking
 // relations out from the base, breadth first, so the shortest path wins.
-func viewColumn(m *Model, base *Table, key string) (ViewColumn, error) {
+func ColumnPath(m *Model, base *Table, key string) (ViewColumn, error) {
 	tableName, colName, dotted := strings.Cut(key, ".")
 	if !dotted {
 		tableName, colName = base.Name, key

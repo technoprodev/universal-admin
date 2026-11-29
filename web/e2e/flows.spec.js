@@ -35,6 +35,33 @@ test('search and filters narrow the list, and live in the URL', async ({ page })
   expect(errors).toEqual([])
 })
 
+test('the filter panel counts the rows behind each choice', async ({ page }) => {
+  const errors = watch(page, ['/counts'])
+  await login(page)
+  await page.goto('t/customers')
+  await page.getByRole('button', { name: 'Filters' }).click()
+  const status = page.locator('label', { hasText: 'Active' })
+  await expect(status).toContainText('2')
+  await expect(page.locator('label', { hasText: 'Banned' })).toContainText('1')
+  await page.locator('#f-outlet_id').click()
+  await expect(page.getByRole('option', { name: /Airport/ })).toContainText('1')
+  expect(errors).toEqual([])
+})
+
+test('a grouped view totals each group, and a group opens its rows', async ({ page }) => {
+  const errors = watch(page)
+  await login(page)
+  await page.getByRole('link', { name: 'Sales by city' }).filter({ visible: true }).first().click()
+  await expect(page.locator('thead th')).toContainText(['Outlet city', 'Orders', 'Sum of total'])
+  const jakarta = page.locator('tbody tr', { hasText: 'Jakarta' })
+  await expect(jakarta).toContainText('2')
+  await jakarta.click()
+  await expect(page).toHaveURL(/\/t\/orders\?f=/)
+  await expect(page.locator('tbody tr')).toHaveCount(2)
+  await expect(page.getByText('Outlet city: Jakarta')).toBeVisible()
+  expect(errors).toEqual([])
+})
+
 test('the sort menu orders the list and says how in words', async ({ page }) => {
   const errors = watch(page)
   await login(page)
