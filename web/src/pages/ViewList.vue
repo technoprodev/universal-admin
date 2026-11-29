@@ -7,6 +7,7 @@ import { readSort, writeSort } from '../format.js'
 import DataTable from '../components/DataTable.vue'
 import Pager from '../components/Pager.vue'
 import Icon from '../components/Icon.vue'
+import PageHeader from '../components/PageHeader.vue'
 
 // A list built from several tables, as the config's views describe.
 const route = useRoute()
@@ -51,13 +52,10 @@ const rowLink = (row) => (base.value?.primary_key && row.id !== undefined && row
 <template>
   <p v-if="!v" class="text-body-2 text-secondary">There's no view called "{{ route.params.view }}". <router-link to="/" class="a">Back to the start</router-link></p>
   <template v-else>
-    <div class="margin-bottom-16">
-      <h1 class="h5 font-weight-700 text-primary">{{ v.label }}</h1>
-      <p class="text-body-3 text-muted">
-        <template v-if="result">{{ result.total.toLocaleString() }} {{ result.total === 1 ? 'row' : 'rows' }} · </template>
-        Each row is one of <router-link :to="`/t/${v.base}`" class="a">{{ base?.label || v.base }}</router-link>
-      </p>
-    </div>
+    <PageHeader :title="v.label">
+      <template v-if="result">{{ result.total.toLocaleString() }} {{ result.total === 1 ? 'row' : 'rows' }} · </template>
+      Each row is one of <router-link :to="`/t/${v.base}`" class="a">{{ base?.label || v.base }}</router-link>
+    </PageHeader>
     <div class="relative margin-bottom-12" style="max-width: 360px">
       <span class="absolute top-0 bottom-0 left-0 flex flex-items-center flex-justify-center text-muted" style="width: 32px; pointer-events: none"><Icon name="search" :size="16" /></span>
       <input v-model="searchText" class="field field-sm padding-left-32" type="search" :placeholder="'Search ' + v.label.toLowerCase()" :aria-label="'Search ' + v.label">

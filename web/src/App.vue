@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { state } from './state.js'
 import { api } from './api.js'
 import Icon from './components/Icon.vue'
+import { theme, nextTheme, themeLabel } from './theme.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -20,6 +21,7 @@ const tables = computed(() => {
   return q ? all.filter((t) => t.label.toLowerCase().includes(q) || t.name.includes(q)) : all
 })
 const views = computed(() => state.schema?.views || [])
+const themeIcon = computed(() => ({ system: 'device', light: 'sun', dark: 'moon' })[theme.value])
 
 function current(kind, name) {
   return route.path.startsWith(`/${kind}/${name}`) && (route.path.length === name.length + 3 || route.path[name.length + 3] === '/')
@@ -56,14 +58,18 @@ async function logout() {
 
 <template>
   <router-view v-if="route.meta.bare" />
-  <div v-else class="flex bg-base" style="min-height: 100vh">
+  <div v-else class="flex bg-base" style="min-height: 100dvh">
     <aside id="nav" ref="nav" popover class="drawer bg-raised border-right border-subtle">
       <div class="flex flex-column" style="height: 100%">
-        <div class="padding-x-16 padding-y-12 border-bottom border-subtle">
-          <router-link to="/" class="a a-color-reset flex flex-items-center flex-gap-8 text-primary">
+        <div class="flex flex-items-center flex-gap-8 padding-x-16 padding-y-12 border-bottom border-subtle">
+          <router-link to="/" class="a a-color-reset flex flex-items-center flex-gap-8 grow-1 min-width-0 text-primary">
             <span class="inline-flex flex-items-center flex-justify-center shrink-0 size-28px rounded-4 bg-primary-1 text-white font-weight-700 text-body-2" aria-hidden="true">{{ appName.slice(0, 1).toUpperCase() }}</span>
             <span class="font-weight-700 text-nowrap text-ellipsis">{{ appName }}</span>
           </router-link>
+          <span class="hidden-md"><button type="button" class="tooltip tooltip-end inline-flex flex-items-center flex-justify-center size-32px rounded-4 bg-transparent border-transparent text-muted cursor-pointer hover-bg-surface hover-text-primary shrink-0" :aria-label="themeLabel[theme]" @click="nextTheme">
+            <Icon :name="themeIcon" :size="18" />
+            <span class="tip bg-raised text-primary border border-subtle shadow-2 text-body-3 font-weight-500 padding-x-8 padding-y-4 rounded-4 text-nowrap" aria-hidden="true">{{ themeLabel[theme] }}</span>
+          </button></span>
         </div>
         <div v-if="(state.schema?.tables.length || 0) > 8" class="padding-x-12 padding-top-12">
           <input v-model="navFilter" class="field field-sm" type="search" placeholder="Find a table" aria-label="Find a table">
@@ -117,13 +123,18 @@ async function logout() {
     </aside>
 
     <main class="grow-1 min-width-0">
-      <div class="hidden-md-greater sticky top-0 z-3 flex flex-items-center flex-gap-12 bg-raised border-bottom border-subtle padding-x-16 padding-y-8">
+      <!-- On a phone: the menu icon sits on the content's left edge (16px). -->
+      <div class="hidden-md-greater sticky top-0 z-3 flex flex-items-center flex-gap-8 bg-raised border-bottom border-subtle padding-x-8 padding-y-8">
         <button type="button" popovertarget="nav" class="button button-sm bg-transparent border-transparent text-primary padding-x-8" aria-label="Open the menu">
           <Icon name="menu" />
         </button>
-        <span class="font-weight-700 text-primary text-nowrap text-ellipsis">{{ appName }}</span>
+        <span class="grow-1 font-weight-700 text-primary text-nowrap text-ellipsis">{{ appName }}</span>
+        <button type="button" class="tooltip tooltip-end inline-flex flex-items-center flex-justify-center size-32px rounded-4 bg-transparent border-transparent text-muted cursor-pointer hover-bg-surface hover-text-primary shrink-0" :aria-label="themeLabel[theme]" @click="nextTheme">
+            <Icon :name="themeIcon" :size="18" />
+            <span class="tip bg-raised text-primary border border-subtle shadow-2 text-body-3 font-weight-500 padding-x-8 padding-y-4 rounded-4 text-nowrap" aria-hidden="true">{{ themeLabel[theme] }}</span>
+          </button>
       </div>
-      <div class="padding-x-24 padding-y-20 padding-x-16-sm padding-y-16-sm">
+      <div class="padding-x-24 padding-y-20 padding-x-16-md padding-y-16-sm">
         <router-view :key="route.path" />
       </div>
     </main>

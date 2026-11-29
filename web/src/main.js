@@ -1,6 +1,7 @@
 import { createApp } from 'vue'
 import '@alloyhtml/css/dist/alloy.min.css'
 import './app.css'
+import './theme.js'
 import App from './App.vue'
 import { router } from './router.js'
 import { whenLoggedOut } from './api.js'

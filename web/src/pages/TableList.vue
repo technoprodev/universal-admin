@@ -11,6 +11,7 @@ import FieldInput from '../components/FieldInput.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import SidePanel from '../components/SidePanel.vue'
 import Icon from '../components/Icon.vue'
+import PageHeader from '../components/PageHeader.vue'
 
 const PER_PAGE = 50
 const route = useRoute()
@@ -198,17 +199,14 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
 <template>
   <p v-if="!t" class="text-body-2 text-secondary">There's no table called "{{ route.params.table }}". <router-link to="/" class="a">Back to the start</router-link></p>
   <template v-else>
-    <div class="flex flex-items-center flex-justify-between flex-gap-12 flex-wrap margin-bottom-16">
-      <div class="min-width-0">
-        <h1 class="h5 font-weight-700 text-primary">{{ t.label }}</h1>
-        <p class="text-body-3 text-muted">
-          <template v-if="result">{{ result.total.toLocaleString() }} {{ result.total === 1 ? 'row' : 'rows' }}<template v-if="chips.length || search"> match</template> · </template><code>{{ t.name }}</code>
-        </p>
-      </div>
-      <router-link v-if="t.permissions.create" :to="`/t/${t.name}/new`" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 flex flex-items-center flex-gap-4 padding-x-12">
-        <Icon name="plus" :size="16" /> New
-      </router-link>
-    </div>
+    <PageHeader :title="t.label">
+      <template v-if="result">{{ result.total.toLocaleString() }} {{ result.total === 1 ? 'row' : 'rows' }}<template v-if="chips.length || search"> match</template> · </template><code>{{ t.name }}</code>
+      <template #actions>
+        <router-link v-if="t.permissions.create" :to="`/t/${t.name}/new`" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 flex flex-items-center flex-gap-4 padding-x-12">
+          <Icon name="plus" :size="16" /> New
+        </router-link>
+      </template>
+    </PageHeader>
 
     <div class="flex flex-items-center flex-gap-8 flex-wrap margin-bottom-12">
       <div class="relative grow-1 width-100-xs" style="max-width: 360px">

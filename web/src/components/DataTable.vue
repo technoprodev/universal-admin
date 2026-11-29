@@ -83,7 +83,7 @@ function open(row, e) {
             :key="c.key"
             role="cell"
             :data-label="ci === 0 ? null : c.label"
-            :class="[ci === 0 ? 'equal' : '', c.key === primaryKey ? 'text-muted' : c.key === display ? 'text-primary font-weight-500' : 'text-secondary', numeric(c) ? 'text-right' : '']"
+            :class="[ci === 0 ? 'equal' : '', c.key === primaryKey ? 'text-muted' : c.key === display ? 'text-primary font-weight-500' : 'text-secondary', numeric(c) ? 'text-right' : '', ['date', 'datetime', 'time'].includes(c.type) ? 'text-nowrap' : '']"
             :data-clip="c.type === 'text' || c.type === 'json' || c.type === 'string' ? '' : null"
             :data-mono="c.type === 'json' || c.key === primaryKey ? '' : null"
             :data-num="numeric(c) ? '' : null"

@@ -1,6 +1,3 @@
-/* Follow the device: Alloy's dark theme when it asks for dark. */
-@import '@alloyhtml/css/dist/themes/dark.min.css' (prefers-color-scheme: dark);
-
 /* The brand: Seller Centre's deep navy from Alloy's Admin template, so the
    tool reads as a calm work tool, not a storefront. */
 :root {
@@ -107,6 +104,23 @@ dialog[data-panel] [data-panel-body] {
 
 [data-suggest] [aria-selected='true'] {
   background: var(--color-bg-surface);
+}
+
+/* The sidebar stays in view with its bottom links (Setup, log out) showing,
+   however many tables there are. dvh, not vh: on a phone, 100vh runs behind
+   the browser's toolbar and hides the bottom. */
+@media (min-width: 993px) {
+  aside[popover] {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+  }
+}
+
+@media (max-width: 992px) {
+  aside[popover] {
+    height: 100dvh;
+  }
 }
 
 /* The configuration as YAML on the Setup page. */

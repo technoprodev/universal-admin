@@ -1,13 +1,13 @@
 <script setup>
 import { state } from '../state.js'
+import PageHeader from '../components/PageHeader.vue'
 </script>
 
 <template>
-  <div class="container-960">
-    <h1 class="h4 font-weight-700 text-primary margin-bottom-4">{{ state.schema.app_name }}</h1>
-    <p class="text-body-2 text-secondary margin-bottom-24">
+  <div style="max-width: 960px">
+    <PageHeader :title="state.schema.app_name">
       {{ state.schema.tables.length }} tables<template v-if="state.schema.views.length">, {{ state.schema.views.length }} views</template>. Pick one to start.
-    </p>
+    </PageHeader>
     <div class="flex flex-wrap flex-gutter-12">
       <div v-for="v in state.schema.views" :key="'v-' + v.name" class="width-1-3 width-50-md width-100-xs">
         <router-link :to="`/v/${v.name}`" class="a a-color-reset block bg-raised border border-subtle rounded-8 padding-16 hover-bg-surface margin-bottom-12">
