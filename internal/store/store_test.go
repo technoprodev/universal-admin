@@ -159,17 +159,17 @@ func TestFilters(t *testing.T) {
 	each(t, func(t *testing.T, s *store.Store) {
 		sortID := &store.SortParam{Column: "id"}
 		cases := map[string]string{
-			`{"email": "an"}`:                                           "ana@x.com",
-			`{"status": ["banned"]}`:                                     "budi@x.com",
-			`{"outlet_id": [null]}`:                                      "cici@x.com",
-			`{"outlet_id": [2, null]}`:                                   "budi@x.com,cici@x.com",
-			`{"outlet_id": []}`:                                          "ana@x.com,budi@x.com,cici@x.com",
-			`{"vip": true}`:                                              "ana@x.com",
-			`{"vip": false}`:                                             "budi@x.com,cici@x.com",
-			`{"joined_on": {"min": "2024-02-01"}}`:                       "budi@x.com,cici@x.com",
+			`{"email": "an"}`:                      "ana@x.com",
+			`{"status": ["banned"]}`:               "budi@x.com",
+			`{"outlet_id": [null]}`:                "cici@x.com",
+			`{"outlet_id": [2, null]}`:             "budi@x.com,cici@x.com",
+			`{"outlet_id": []}`:                    "ana@x.com,budi@x.com,cici@x.com",
+			`{"vip": true}`:                        "ana@x.com",
+			`{"vip": false}`:                       "budi@x.com,cici@x.com",
+			`{"joined_on": {"min": "2024-02-01"}}`: "budi@x.com,cici@x.com",
 			`{"joined_on": {"min": "2024-02-01", "max": "2024-05-01"}}`: "budi@x.com",
-			`{"id": {"max": 2}}`:                                         "ana@x.com,budi@x.com",
-			`{"status": ["active"], "membership_id": [2]}`:               "ana@x.com",
+			`{"id": {"max": 2}}`:                           "ana@x.com,budi@x.com",
+			`{"status": ["active"], "membership_id": [2]}`: "ana@x.com",
 		}
 		for f, want := range cases {
 			if got := emails(list(t, s, "customers", store.ListParams{Filters: filters(t, f), Sort: sortID})); got != want {

@@ -124,7 +124,8 @@ func (r *resolver) fail(format string, a ...any) {
 }
 
 func (r *resolver) run() *Model {
-	m := &Model{AppName: r.cfg.AppName}
+	// Empty lists are [] rather than null in JSON, so the UI needs no checks.
+	m := &Model{AppName: r.cfg.AppName, Tables: []*Table{}, Views: []*View{}}
 	if m.AppName == "" {
 		m.AppName = "Universal Admin"
 	}
@@ -139,7 +140,9 @@ func (r *resolver) run() *Model {
 	}
 	// Related lists need every table resolved first, since they point both ways.
 	for _, t := range m.Tables {
-		t.Related = r.related(m, t)
+		if t.Related = r.related(m, t); t.Related == nil {
+			t.Related = []Related{}
+		}
 	}
 	for _, name := range r.cfg.Views.Keys {
 		if v := r.view(m, name, r.cfg.Views.Values[name]); v != nil {
@@ -190,6 +193,8 @@ func (r *resolver) table(dt *dbschema.Table) *Table {
 		Label:      tc.Label,
 		PrimaryKey: dt.SinglePrimaryKey(),
 		Display:    displayColumn(dt),
+		Columns:    []*Column{},
+		BulkEdit:   []string{},
 	}
 	if t.Label == "" {
 		t.Label = Humanize(dt.Name)
@@ -215,6 +220,7 @@ func (r *resolver) table(dt *dbschema.Table) *Table {
 
 	t.ListColumns = r.names(where+".list_columns", t, tc.ListColumns)
 	if len(tc.ListColumns) == 0 {
+		t.ListColumns = []string{}
 		for _, c := range t.Columns {
 			if c.Type != "text" && c.Type != "json" && c.Type != "binary" {
 				t.ListColumns = append(t.ListColumns, c.Name)
@@ -416,7 +422,7 @@ func (r *resolver) view(m *Model, name string, vc *config.View) *View {
 		r.fail("%s.base: no such table %q (or it is hidden)", where, vc.Base)
 		return nil
 	}
-	v := &View{Name: name, Label: vc.Label, Base: vc.Base}
+	v := &View{Name: name, Label: vc.Label, Base: vc.Base, Columns: []ViewColumn{}}
 	if v.Label == "" {
 		v.Label = Humanize(name)
 	}
@@ -456,7 +462,11 @@ func viewColumn(m *Model, base *Table, key string) (ViewColumn, error) {
 			if len(cur.path) > 0 {
 				label = cur.table.Label + " " + strings.ToLower(c.Label)
 			}
-			return ViewColumn{Key: key, Label: label, Table: tableName, Column: colName, Path: cur.path, Type: c.Type}, nil
+			path := cur.path
+			if path == nil {
+				path = []string{}
+			}
+			return ViewColumn{Key: key, Label: label, Table: tableName, Column: colName, Path: path, Type: c.Type}, nil
 		}
 		for _, c := range cur.table.Columns {
 			if c.Relation == nil || seen[c.Relation.Table] {

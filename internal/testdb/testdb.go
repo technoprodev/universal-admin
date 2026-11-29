@@ -1,7 +1,7 @@
 // Package testdb gives tests a fresh copy of the same small shop database on
 // every engine that is available. SQLite always is; MySQL and Postgres join
 // when UA_TEST_MYSQL and UA_TEST_POSTGRES hold their URLs (see
-// tests/docker-compose.yml and `make test`).
+// scripts/test.sh, which starts them).
 package testdb
 
 import (
