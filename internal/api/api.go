@@ -26,6 +26,7 @@ import (
 	"io"
 	"log/slog"
 	"mime"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -86,6 +87,18 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusInternalServerError, "something went wrong on the server", nil)
 		}
 	}()
+	if !s.accounts.LoginRequired() {
+		if why := notFromThisMachine(r); why != "" {
+			s.log.Warn("refused a request from outside this machine", "host", r.Host, "reason", why)
+			msg := "This admin has no login, so it only opens on the computer it runs on (http://localhost), and this request " + why + ". To share it, leave the account out of the database URL so people log in with their own."
+			if strings.HasPrefix(r.URL.Path, "/api/") {
+				writeError(w, http.StatusForbidden, msg, nil)
+			} else {
+				http.Error(w, msg, http.StatusForbidden)
+			}
+			return
+		}
+	}
 	if strings.HasPrefix(r.URL.Path, "/api/") && r.Method != http.MethodGet && r.Method != http.MethodHead {
 		// Another site can't send Content-Type: application/json without the
 		// browser asking this server first, which it never allows. With the
@@ -101,6 +114,34 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.URL.Path, "/api/") {
 		s.log.Debug("request", "method", r.Method, "path", r.URL.Path, "took", time.Since(start))
 	}
+}
+
+// proxyHeaders are added by proxies and tunnels (nginx, Caddy, Cloudflare)
+// on the way in.
+var proxyHeaders = []string{"Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Real-Ip", "Cf-Connecting-Ip"}
+
+// notFromThisMachine says why a request can't be trusted as coming from the
+// computer the admin runs on, or "" when it can. Without a login, listening
+// on 127.0.0.1 is the only lock, and two things get around it: a proxy or
+// tunnel in front, which brings the internet in, and a web page in the
+// browser that points its own site name at 127.0.0.1 (DNS rebinding). The
+// first shows in the proxy's headers, the second in the Host the browser
+// sends.
+func notFromThisMachine(r *http.Request) string {
+	for _, h := range proxyHeaders {
+		if r.Header.Get(h) != "" {
+			return "came through a proxy or tunnel"
+		}
+	}
+	host := r.Host
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	switch strings.Trim(strings.ToLower(host), "[]") {
+	case "localhost", "127.0.0.1", "::1":
+		return ""
+	}
+	return "was addressed to " + r.Host
 }
 
 type workspaceKey struct{}

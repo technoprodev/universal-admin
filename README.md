@@ -56,7 +56,7 @@ To shape it, write a config file from your database and edit it:
 | MySQL, MariaDB | `mysql://user:pass@host:3306/name` |
 | PostgreSQL | `postgres://user:pass@host:5432/name?sslmode=disable` |
 
-Leave the account out (`postgres://localhost/shop`) and people log in with their own database accounts, as in Adminer; give staff accounts with only the rights they need. Put one in (`postgres://ana:pw@localhost/shop`) and the admin runs as that account, for your own machine only. SQLite has no accounts, so it's always for your own machine.
+Leave the account out (`postgres://localhost/shop`) and people log in with their own database accounts, as in Adminer; give staff accounts with only the rights they need. Put one in (`postgres://ana:pw@localhost/shop`) and the admin runs as that account, for your own machine only. SQLite has no accounts, so it's always for your own machine. Without a login it also refuses requests that come through a proxy or tunnel, or that a web page sends under another site name, so nothing can bring the internet in by the back door.
 
 In a config file, `${NAME}` is replaced with an environment variable, so a password can stay out of the file: `database: postgres://admin:${DB_PASSWORD}@db/shop`.
 

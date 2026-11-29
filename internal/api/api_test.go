@@ -352,6 +352,69 @@ func TestWebAppServedOutsideAPI(t *testing.T) {
 	}
 }
 
+// Without a login, only requests from this computer get in: not through a
+// proxy or tunnel, and not from a web page that renamed 127.0.0.1.
+func TestWithoutLoginsOnlyThisMachineGetsIn(t *testing.T) {
+	c := serve(t, "")
+	get := func(host string, header ...string) int {
+		req, _ := http.NewRequest("GET", c.base+"/api/session", nil)
+		if host != "" {
+			req.Host = host
+		}
+		if len(header) == 2 {
+			req.Header.Set(header[0], header[1])
+		}
+		res, err := c.http.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.StatusCode
+	}
+	if s := get(""); s != 200 {
+		t.Errorf("127.0.0.1: %d", s)
+	}
+	if s := get("localhost:8080"); s != 200 {
+		t.Errorf("localhost: %d", s)
+	}
+	if s := get("evil.example:8080"); s != 403 {
+		t.Errorf("another site name: %d", s)
+	}
+	if s := get("", "X-Forwarded-For", "203.0.113.9"); s != 403 {
+		t.Errorf("through a proxy: %d", s)
+	}
+	if s := get("", "Cf-Connecting-Ip", "203.0.113.9"); s != 403 {
+		t.Errorf("through a Cloudflare tunnel: %d", s)
+	}
+	req, _ := http.NewRequest("GET", c.base+"/t/customers", nil)
+	req.Host = "evil.example"
+	res, _ := c.http.Do(req)
+	res.Body.Close()
+	if res.StatusCode != 403 {
+		t.Errorf("the page too: %d", res.StatusCode)
+	}
+}
+
+// With logins, the database checks every person, so proxies are fine.
+func TestWithLoginsProxiesAreFine(t *testing.T) {
+	for _, e := range loginEngines(t) {
+		t.Run(e.Name, func(t *testing.T) {
+			c := serveLogins(t, e, "")
+			req, _ := http.NewRequest("GET", c.base+"/api/session", nil)
+			req.Host = "admin.example.com"
+			req.Header.Set("X-Forwarded-For", "203.0.113.9")
+			res, err := c.http.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			res.Body.Close()
+			if res.StatusCode != 200 {
+				t.Errorf("got %d", res.StatusCode)
+			}
+		})
+	}
+}
+
 func TestQueryReadsByDefault(t *testing.T) {
 	c := serve(t, "")
 	if r := c.do("GET", "/api/session", ""); r.Body["query"] != "read" {
