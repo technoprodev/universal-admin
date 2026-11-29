@@ -101,6 +101,16 @@ async function save() {
   }
 }
 
+// A table many others point to can have dozens of tabs: each loads its rows
+// the first time it is opened, not all at once with the page.
+const openTab = ref(0)
+const seenTabs = ref(new Set([0]))
+watch(openTab, (i) => (seenTabs.value = new Set([...seenTabs.value, i])))
+watch(() => props.id, () => {
+  openTab.value = 0
+  seenTabs.value = new Set([0])
+})
+
 const confirm = ref(null)
 async function remove() {
   const ok = await confirm.value.ask(`Delete ${title.value}?`, `This removes it from ${t.value.label} for good.`)
@@ -158,11 +168,11 @@ onBeforeRouteLeave(() => {
         <div class="tabs">
           <div class="flex flex-gap-24 border-bottom border-subtle overflow-x-auto">
             <label v-for="(r, i) in t.related" :key="r.table + r.via" class="tab padding-y-8 text-body-2 font-weight-600 text-nowrap">
-              <input type="radio" name="related" :checked="i === 0">{{ r.label }}
+              <input type="radio" name="related" :checked="i === openTab" @change="openTab = i">{{ r.label }}
             </label>
           </div>
           <div v-for="r in t.related" :key="'p-' + r.table + r.via" class="panel padding-y-16">
-            <RelatedList :related="r" :parent-id="row.id" />
+            <RelatedList v-if="seenTabs.has(t.related.indexOf(r))" :related="r" :parent-id="row.id" />
           </div>
         </div>
       </section>
