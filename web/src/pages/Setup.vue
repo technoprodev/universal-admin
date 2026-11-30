@@ -48,7 +48,7 @@ const summary = computed(() => {
   if (counters.length) out.push(`${plural(counters.length, 'counter is', 'counters are')} read-only, since the app keeps them.`)
   if (secrets.length) out.push(`${plural(secrets.length, 'column that looks', 'columns that look')} secret ${secrets.length === 1 ? 'is' : 'are'} hidden.`)
   out.push({ read: 'The query page is read-only.', write: 'The query page may change data, after asking, where the account is allowed to.', off: 'There is no query page.' }[s.query])
-  out.push(fromConfig ? `Your config file sets ${plural(fromConfig, 'thing', 'things')}; everything else was found in the database or guessed.` : 'Your config file changes nothing yet: everything here was found in the database or guessed.')
+  out.push(fromConfig ? `Your config file sets ${plural(fromConfig, 'thing', 'things')}; everything else comes from the database or was worked out from names.` : 'Your config file changes nothing yet: everything here comes from the database or was worked out from names.')
   return out
 })
 
@@ -57,7 +57,6 @@ const widgetWords = {
   time: 'Time', select: 'Dropdown', relation: 'Search and pick', json: 'JSON text', none: 'Not editable',
 }
 const filterWords = { contains: 'Contains text', range: 'From–to', in: 'Pick several', equals: 'Is exactly', none: 'No filter' }
-const guessWords = { hidden: 'looks secret', relation: 'link from the name', readonly: 'a counter', auto: 'fills itself' }
 
 function permissionWords(p) {
   const can = [p.create && 'add', p.read && 'view', p.update && 'change', p.delete && 'delete'].filter(Boolean)
@@ -86,15 +85,30 @@ function marks(t) {
   return { config, guessed }
 }
 
-function notes(c) {
-  const out = []
-  if (c.auto) out.push(c.auto === 'created' ? 'Filled in on create' : 'Filled in on every save')
-  if (c.relation) out.push(`Link to ${c.relation.table}, shows ${c.relation.display}`)
-  if (c.options?.length) out.push('Choices: ' + c.options.map((o) => optionLabel(c, o.value)).join(', '))
-  if (c.required) out.push('Required')
-  if (c.readonly && !c.auto) out.push('Read-only')
-  return out
+const kindWords = {
+  string: 'Text', text: 'Long text', int: 'Whole number', decimal: 'Number', bool: 'Yes or no', date: 'Date', datetime: 'Date and time',
+  time: 'Time', enum: 'Choice', json: 'JSON', binary: 'File data', relation: 'Link',
 }
+
+// columnLines: what the admin makes of a column, one labelled line each,
+// with where it came from: "config" (your file), "name" (worked out from
+// the column's name) or "" (the database).
+function columnLines(c) {
+  const src = (setting) => (from(c, setting) ? 'config' : c.guessed.includes(setting) ? 'name' : '')
+  const lines = [['Database type', c.db_type, '']]
+  if (c.hidden) return [...lines, ['Shown', 'Hidden', src('hidden')]]
+  lines.push(['View', kindWords[c.type] || c.type, src('type') || (c.relation ? src('relation') : '')])
+  lines.push(['Input', widgetWords[c.widget] || c.widget, src('widget')])
+  lines.push(['Filter', filterWords[c.filter] || c.filter, src('filter')])
+  if (c.relation) lines.push(['Links to', `${c.relation.table}, showing ${c.relation.display}`, src('relation')])
+  if (c.options?.length) lines.push(['Choices', c.options.map((o) => optionLabel(c, o.value)).join(', '), src('options')])
+  if (c.auto) lines.push(['Fills itself', c.auto === 'created' ? 'When a row is added' : 'On every save', src('auto')])
+  if (c.required) lines.push(['Required', 'Yes', src('required')])
+  if (c.readonly && !c.auto) lines.push(['Read-only', 'Yes', src('readonly')])
+  return lines
+}
+const sourceClass = { config: 'text-green-dark-1 font-weight-600', name: 'text-blue-dark-1 font-weight-600', '': 'text-primary' }
+const sourceTitle = { config: 'Set in your config file', name: "Worked out from the column's name", '': 'From the database' }
 
 const from = (item, setting) => item.config.includes(setting)
 
@@ -157,11 +171,8 @@ async function copyYAML() {
 
       <h2 class="text-body-1 font-weight-700 text-primary margin-bottom-4">Tables</h2>
       <p class="text-body-3 text-muted margin-bottom-12">
-        Open one to see its columns. Inside,
-        <ConfigMark />
-        marks what your config file set, and
-        <ConfigMark text="guessed" muted />
-        what was guessed from column names, such as a created_at that fills itself in.
+        Open one to see its columns. A value in <span class="text-green-dark-1 font-weight-600">green</span> is set in your config file, one in
+        <span class="text-blue-dark-1 font-weight-600">blue</span> was worked out from the column's name (a created_at fills itself in); the rest comes from the database.
       </p>
       <details v-for="t in [...shown, ...hidden]" :key="t.name" class="bg-raised border border-subtle rounded-8 margin-bottom-8">
         <summary class="padding-x-16 padding-y-12 cursor-pointer">
@@ -174,7 +185,7 @@ async function copyYAML() {
             <span v-if="t.hidden" class="grow-1 min-width-0 text-body-3 text-muted text-ellipsis">{{ { only_listed: 'Hidden: not listed in the config', guess: "Hidden: a framework's bookkeeping table" }[t.hidden_by] || 'Hidden by the config' }}</span>
             <span v-else class="grow-1 min-width-0 text-body-3 text-muted text-ellipsis">{{ columnPreview(t) }}</span>
             <ConfigMark v-if="marks(t).config" :text="marks(t).config + ' config'" class="shrink-0" />
-            <ConfigMark v-if="marks(t).guessed" :text="marks(t).guessed + ' guessed'" muted class="shrink-0" />
+            <ConfigMark v-if="marks(t).guessed" :text="marks(t).guessed + ' from names'" muted class="shrink-0" />
           </div>
         </summary>
 
@@ -195,53 +206,28 @@ async function copyYAML() {
                 <dd class="width-75 width-100-sm text-primary padding-y-4 margin-0">
                   {{ row[1] }}
                   <ConfigMark v-if="row[2] && from(t, row[2])" class="margin-left-4" />
-                  <ConfigMark v-else-if="row[2] && t.guessed.includes(row[2])" text="guessed" muted class="margin-left-4" />
+                  <ConfigMark v-else-if="row[2] && t.guessed.includes(row[2])" text="from the name" muted class="margin-left-4" />
                 </dd>
               </template>
             </template>
           </dl>
 
-          <div class="overflow-x-auto" tabindex="0" role="region" :aria-label="t.label + ' columns'">
-            <table class="table table-compact text-body-2" style="min-width: 640px">
-              <thead>
-                <tr>
-                  <th class="text-left text-body-3 font-weight-500 text-muted">Column</th>
-                  <th class="text-left text-body-3 font-weight-500 text-muted">Type</th>
-                  <th class="text-left text-body-3 font-weight-500 text-muted">Input</th>
-                  <th class="text-left text-body-3 font-weight-500 text-muted">Filter</th>
-                  <th class="text-left text-body-3 font-weight-500 text-muted">Notes</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="c in t.columns" :key="c.name" :class="c.hidden ? 'text-muted' : 'text-secondary'">
-                  <td>
-                    <div class="font-weight-500" :class="c.hidden ? 'text-muted' : 'text-primary'">
-                      {{ c.label }}
-                      <ConfigMark v-if="from(c, 'label')" />
-                    </div>
-                    <code class="text-muted">{{ c.name }}</code>
-                  </td>
-                  <td>
-                    {{ c.type }}
-                    <ConfigMark v-if="from(c, 'type')" />
-                    <div><code class="text-muted">{{ c.db_type }}</code></div>
-                  </td>
-                  <td>
-                    {{ c.hidden ? 'Hidden' : widgetWords[c.widget] || c.widget }}
-                    <ConfigMark v-if="from(c, 'hidden') || from(c, 'widget')" />
-                  </td>
-                  <td>
-                    {{ c.hidden ? '—' : filterWords[c.filter] || c.filter }}
-                    <ConfigMark v-if="from(c, 'filter')" />
-                  </td>
-                  <td>
-                    <div v-for="n in notes(c)" :key="n">{{ n }}</div>
-                    <ConfigMark v-for="s in c.config.filter((s) => ['relation', 'options', 'required', 'readonly', 'auto'].includes(s))" :key="s" :text="s + ': config'" class="margin-right-4" />
-                    <ConfigMark v-for="g in c.guessed" :key="'g' + g" :text="'guessed: ' + (guessWords[g] || g)" muted class="margin-right-4" />
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+          <div class="flex flex-wrap flex-gutter-12">
+            <div v-for="c in t.columns" :key="c.name" class="width-1-3 width-50-md width-100-sm margin-bottom-12" data-setup-column>
+              <div class="bg-surface rounded-8 padding-x-12 padding-y-8" style="height: 100%">
+                <div class="text-body-2 font-weight-600 margin-bottom-4" :class="c.hidden ? 'text-muted' : from(c, 'label') ? 'text-green-dark-1' : 'text-primary'" :title="from(c, 'label') ? sourceTitle.config : null">{{ c.label }}</div>
+                <dl class="margin-0 text-body-3">
+                  <div class="flex flex-gap-8 padding-y-2">
+                    <dt class="text-muted shrink-0" style="width: 96px">Column</dt>
+                    <dd class="margin-0 min-width-0" data-mono>{{ c.name }}</dd>
+                  </div>
+                  <div v-for="[label, value, source] in columnLines(c)" :key="label" class="flex flex-gap-8 padding-y-2">
+                    <dt class="text-muted shrink-0" style="width: 96px">{{ label }}</dt>
+                    <dd class="margin-0 min-width-0" :class="sourceClass[source]" :title="sourceTitle[source]" :data-mono="label === 'Database type' ? '' : null" style="overflow-wrap: anywhere">{{ value }}</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
           </div>
         </div>
       </details>

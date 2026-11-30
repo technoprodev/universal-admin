@@ -82,8 +82,9 @@ test('the Setup page reads the config and offers it as YAML', async ({ page }) =
   await expect(page.getByText('SQLite', { exact: true })).toBeVisible()
   await expect(page.getByText('No login', { exact: true })).toBeVisible()
   await page.locator('summary', { hasText: 'Customers' }).click()
-  // Status's choices come from e2e/config.yaml, so they carry the mark.
-  await expect(page.getByText('options: config')).toBeVisible()
+  // Status's choices come from e2e/config.yaml, so they read as set in the config.
+  const status = page.locator('[data-setup-column]', { hasText: 'status' }).filter({ hasText: 'Choices' })
+  await expect(status.locator('dd', { hasText: 'Active, Banned' })).toHaveAttribute('title', 'Set in your config file')
   await page.locator('summary', { hasText: 'Show the YAML' }).click()
   await expect(page.locator('pre')).toContainText('connect: sqlite:./.e2e/shop.db')
   await expect(page.locator('pre')).not.toContainText('$2a$')
