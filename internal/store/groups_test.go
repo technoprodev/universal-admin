@@ -92,3 +92,18 @@ func TestGroupedView(t *testing.T) {
 		}
 	})
 }
+
+func TestRelatedCounts(t *testing.T) {
+	each(t, func(t *testing.T, s *store.Store) {
+		c, err := s.RelatedCounts(ctx, "customers", "1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if c["orders.customer_id"] != 2 || c["customer_tags.customer_id"] != 2 {
+			t.Errorf("ana: %v", c)
+		}
+		if _, err := s.RelatedCounts(ctx, "customers", "x"); err == nil {
+			t.Error("an id that isn't a number")
+		}
+	})
+}

@@ -45,17 +45,6 @@ th button[aria-sort] {
   font: inherit;
 }
 
-/* Date fields: a calendar mark instead of the phone's own arrow, which made
-   an empty date field look like a broken dropdown. */
-input[type='date']::-webkit-calendar-picker-indicator,
-input[type='datetime-local']::-webkit-calendar-picker-indicator {
-  background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16v14H4z'/%3E%3Cpath d='M4 10h16M9 3v4M15 3v4'/%3E%3C/svg%3E") center / 18px no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16v14H4z'/%3E%3Cpath d='M4 10h16M9 3v4M15 3v4'/%3E%3C/svg%3E") center / 18px no-repeat;
-  opacity: 0.55;
-  cursor: pointer;
-}
-
 /* A side panel (filters, bulk change): slides in from the right on a wide
    screen and fills the screen on a phone, with its header and buttons
    pinned and the fields scrolling between them. */

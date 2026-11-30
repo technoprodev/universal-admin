@@ -230,3 +230,24 @@ func TestInitYAMLForRails(t *testing.T) {
 		}
 	}
 }
+
+func TestTabsAndLinkingTables(t *testing.T) {
+	if got := tabLabel("Announcement read receipts", "Announcements"); got != "Read receipts" {
+		t.Errorf("tab: %q", got)
+	}
+	if got := tabLabel("Orders", "Customers"); got != "Orders" {
+		t.Errorf("nothing to drop: %q", got)
+	}
+	if got := tabLabel("Category items", "Categories"); got != "Items" {
+		t.Errorf("-ies: %q", got)
+	}
+	link := func(n string) *Column { return &Column{Name: n, Relation: &config.Relation{Table: n}} }
+	tags := &Table{PrimaryKey: "id", Columns: []*Column{{Name: "id"}, link("customer_id"), link("tag_id"), {Name: "created_at", Auto: "created"}}}
+	if !linkingTable(tags) {
+		t.Error("customer_tags links customers and tags")
+	}
+	orders := &Table{PrimaryKey: "id", Columns: []*Column{{Name: "id"}, link("customer_id"), link("referrer_id"), {Name: "total"}}}
+	if linkingTable(orders) {
+		t.Error("orders have their own data")
+	}
+}

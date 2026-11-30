@@ -39,7 +39,8 @@ test('every table, record, link and tab opens a real page', async ({ page }) => 
 
     for (const r of t.related) {
       await page.goto(record)
-      const exact = new RegExp('^' + r.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$')
+      // The tab's name, then how many rows it has.
+      const exact = new RegExp('^' + r.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[\\d,]*$')
       await page.locator('label.tab', { hasText: exact }).click()
       const panel = page.locator('.panel:visible')
       await expect(panel.getByText(/\d+ rows?|yet\./).first()).toBeVisible()

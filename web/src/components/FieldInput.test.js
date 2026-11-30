@@ -60,6 +60,23 @@ test('a field error is shown and tied to the input', () => {
   expect(w.find('input').attributes('aria-describedby')).toBe('in-email-error')
 })
 
-test('readonly columns can\'t be edited', () => {
-  expect(field(column('id'), 1).find('input').attributes('disabled')).toBeDefined()
+test('read-only columns are plain text, not a greyed-out box', () => {
+  const w = field(column('id'), 1)
+  expect(w.find('input').exists()).toBe(false)
+  expect(w.find('[data-readonly]').text()).toBe('1')
+})
+
+test('an empty date waits as "Not set" until clicked', async () => {
+  const w = field({ ...column('joined_on'), readonly: false }, null)
+  expect(w.find('input').exists()).toBe(false)
+  expect(w.find('button').text()).toBe('Not set')
+  await w.find('button').trigger('click')
+  expect(w.find('input[type=date]').exists()).toBe(true)
+})
+
+test('JSON is checked as you type', () => {
+  const json = { name: 'meta', label: 'Meta', type: 'json', widget: 'json', filter: 'none', required: false, readonly: false, nullable: true }
+  expect(field(json, '{"a": 1').text()).toContain('Not valid JSON')
+  expect(field(json, '{"a": 1}').text()).toContain('Format')
+  expect(field({ ...json, readonly: true }, '{"plan": "gold", "seats": 3}').findAll('dt').map((d) => d.text())).toEqual(['plan', 'seats'])
 })

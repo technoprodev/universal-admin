@@ -503,7 +503,8 @@
         "sort",
         "permissions",
         "bulk_edit",
-        "related"
+        "related",
+        "linking"
       ],
       "properties": {
         "name": {
@@ -600,6 +601,10 @@
               }
             }
           }
+        },
+        "linking": {
+          "type": "boolean",
+          "description": "Mostly links two other tables (a join table); the sidebar tucks it away."
         }
       }
     },
@@ -1248,6 +1253,22 @@
             "additionalProperties": {
               "$ref": "#/$defs/rights"
             }
+          }
+        }
+      }
+    },
+    "relatedCounts": {
+      "description": "GET /api/tables/{table}/rows/{id}/related: rows of each related table pointing to the row, by table.via; slow or unreadable ones are left out.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "counts"
+      ],
+      "properties": {
+        "counts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
           }
         }
       }

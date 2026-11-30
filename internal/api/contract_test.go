@@ -62,6 +62,7 @@ var routes = []route{
 	{"POST", regexp.MustCompile(`^/api/(tables|views)/[^/]+/list$`), "listRequest", "listResult"},
 	{"POST", regexp.MustCompile(`^/api/tables/[^/]+/rows$`), "rowData", "row"},
 	{"GET", regexp.MustCompile(`^/api/tables/[^/]+/rows/[^/]+$`), "", "row"},
+	{"GET", regexp.MustCompile(`^/api/tables/[^/]+/rows/[^/]+/related$`), "", "relatedCounts"},
 	{"PATCH", regexp.MustCompile(`^/api/tables/[^/]+/rows/[^/]+$`), "rowData", "row"},
 	{"DELETE", regexp.MustCompile(`^/api/tables/[^/]+/rows/[^/]+$`), "", "deleteResult"},
 	{"POST", regexp.MustCompile(`^/api/tables/[^/]+/bulk$`), "bulkRequest", "bulkResult"},

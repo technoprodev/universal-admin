@@ -9,6 +9,8 @@ import ConfirmDialog from '../components/ConfirmDialog.vue'
 import Icon from '../components/Icon.vue'
 import PageHeader from '../components/PageHeader.vue'
 import NotFound from './NotFound.vue'
+import CellValue from '../components/CellValue.vue'
+import { fieldWidth, systemColumn } from '../meaning.js'
 
 // One record: a form to create it (id null) or to change it, and below it
 // the lists of rows in other tables that point to it.
@@ -28,6 +30,11 @@ const saving = ref(false)
 
 // On a new record, readonly columns (auto ids, timestamps) have nothing to show.
 const fields = computed(() => t.value.columns.filter((c) => !(creating.value && c.readonly)))
+// The row's key, timestamps, counters and bookkeeping flags sit apart, in a
+// System section, read-only: facts about the row, not things to edit.
+const mainFields = computed(() => fields.value.filter((c) => creating.value || !systemColumn(t.value, c)))
+const systemFields = computed(() => (creating.value ? [] : fields.value.filter((c) => systemColumn(t.value, c))))
+const systemPeek = computed(() => systemFields.value.filter((c) => c.name === t.value.primary_key || c.auto).slice(0, 3))
 const editable = computed(() => (creating.value ? t.value.permissions.create : t.value.permissions.update))
 const title = computed(() => {
   if (creating.value) return 'New ' + singular(t.value.label)
@@ -60,6 +67,7 @@ async function load() {
   }
   try {
     row.value = await api.get(t.value.name, props.id)
+    loadCounts()
     for (const [col, label] of Object.entries(row.value.labels || {})) rememberLabel(t.value.name, col, row.value.values[col], label)
     fill(row.value.values)
     loadError.value = ''
@@ -117,9 +125,39 @@ watch(() => props.id, () => {
   seenTabs.value = new Set([0])
 })
 
+// How many rows of each related table point here: on the tabs, in a line
+// under the title, and in what Delete says it touches.
+const counts = ref({})
+async function loadCounts() {
+  counts.value = {}
+  if (!t.value.related.length) return
+  try {
+    counts.value = (await api.relatedCounts(t.value.name, props.id)).counts
+  } catch {
+    // the tabs work without numbers
+  }
+}
+const countOf = (r) => counts.value[r.table + '.' + r.via]
+const linked = computed(() =>
+  t.value.related
+    .map((r, i) => ({ r, i, n: countOf(r) }))
+    .filter((x) => x.n > 0),
+)
+const tabsEl = ref(null)
+function jumpTo(i) {
+  openTab.value = i
+  tabsEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+const linkedWords = () => linked.value.map((x) => `${x.n.toLocaleString()} ${x.n === 1 ? singular(x.r.label).toLowerCase() : x.r.label.toLowerCase()}`)
+
 const confirm = ref(null)
 async function remove() {
-  const ok = await confirm.value.ask(`Delete ${title.value}?`, `This removes it from ${t.value.label} for good.`)
+  if (!Object.keys(counts.value).length) await loadCounts()
+  const words = linkedWords()
+  const message = words.length
+    ? `This removes it from ${t.value.label} for good. Rows that point to it: ${words.join(', ')}. The database decides whether they go with it or the delete is refused.`
+    : `This removes it from ${t.value.label} for good. Nothing else points to it.`
+  const ok = await confirm.value.ask(`Delete ${title.value}?`, message)
   if (!ok) return
   try {
     await api.remove(t.value.name, props.id)
@@ -153,6 +191,9 @@ onBeforeRouteLeave(() => {
 
     <template v-else-if="creating || row">
       <PageHeader :title="title">
+        <template v-if="!creating && linked.length">
+          <template v-for="(x, k) in linked" :key="x.i">{{ k ? ' · ' : '' }}<button type="button" class="a a-color-reset text-primary-1 bg-transparent border-none padding-0 cursor-pointer text-body-3" @click="jumpTo(x.i)">{{ linkedWords()[k] }}</button></template>
+        </template>
         <template #actions>
           <button v-if="!creating && t.permissions.delete" type="button" class="inline-flex flex-items-center flex-gap-4 bg-transparent border-none padding-0 cursor-pointer text-body-2 font-weight-600 text-red-dark-1 hover-text-primary" @click="remove">
             <Icon name="trash" :size="14" /> Delete
@@ -162,13 +203,26 @@ onBeforeRouteLeave(() => {
 
       <form class="bg-raised border border-subtle rounded-8 padding-20 padding-16-xs" @submit.prevent="save">
         <div class="flex flex-wrap flex-gutter-12">
-          <div v-for="c in fields" :key="c.name" :class="c.widget === 'textarea' || c.widget === 'json' ? 'width-100' : 'width-50 width-100-sm'" class="margin-bottom-12">
+          <div v-for="c in mainFields" :key="c.name" :class="fieldWidth(c)" class="margin-bottom-12">
             <label :for="'in-' + c.name" class="block text-body-3 font-weight-600 text-primary margin-bottom-4">
               {{ c.label }}<span v-if="c.required && !c.readonly" class="text-red-dark-1" aria-hidden="true"> *</span>
             </label>
             <FieldInput :id="'in-' + c.name" :table="t.name" :column="editable ? c : { ...c, readonly: true }" v-model="form[c.name]" :error="errors[c.name]" />
           </div>
         </div>
+        <details v-if="systemFields.length" class="margin-bottom-12 border-top border-subtle padding-top-8">
+          <summary class="flex flex-items-center flex-wrap flex-gap-8 cursor-pointer text-body-3 text-muted padding-y-4">
+            <Icon name="down" :size="14" class="rotate-when-open" />
+            <span class="font-weight-600 text-secondary">System</span>
+            <span v-for="c in systemPeek" :key="c.name">· {{ c.label }} <CellValue :col="c" :value="form[c.name]" empty="not set" /></span>
+          </summary>
+          <div class="flex flex-wrap flex-gutter-12 padding-top-8">
+            <div v-for="c in systemFields" :key="c.name" class="width-25 width-50-md width-100-xs margin-bottom-8">
+              <div class="text-body-3 font-weight-600 text-muted margin-bottom-4">{{ c.label }}</div>
+              <FieldInput :id="'in-' + c.name" :table="t.name" :column="{ ...c, readonly: true }" :model-value="form[c.name]" />
+            </div>
+          </div>
+        </details>
         <div v-if="editable" class="flex flex-items-center flex-gap-12 border-top border-subtle padding-top-12">
           <button type="submit" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 padding-x-20" :disabled="saving">
             {{ saving ? 'Saving...' : creating ? 'Create' : 'Save' }}
@@ -177,11 +231,11 @@ onBeforeRouteLeave(() => {
         </div>
       </form>
 
-      <section v-if="!creating && t.related.length" class="margin-top-24">
+      <section v-if="!creating && t.related.length" ref="tabsEl" class="margin-top-24">
         <div class="tabs">
           <div class="flex flex-gap-24 border-bottom border-subtle overflow-x-auto">
             <label v-for="(r, i) in t.related" :key="r.table + r.via" class="tab padding-y-8 text-body-2 font-weight-600 text-nowrap">
-              <input type="radio" name="related" :checked="i === openTab" @change="openTab = i">{{ r.label }}
+              <input type="radio" name="related" :checked="i === openTab" @change="openTab = i">{{ r.label }}<span v-if="countOf(r) !== undefined" class="text-muted font-weight-500 margin-left-4">{{ countOf(r).toLocaleString() }}</span>
             </label>
           </div>
           <div v-for="r in t.related" :key="'p-' + r.table + r.via" class="panel padding-y-16">

@@ -201,3 +201,42 @@ func guessListColumns(dt *dbschema.Table, t *Table) []string {
 	}
 	return out
 }
+
+// tabLabel names a tab on a record without repeating the record's kind: on
+// an announcement, "Announcement read receipts" is "Read receipts".
+func tabLabel(child, parent string) string {
+	for _, prefix := range []string{singular(parent), parent} {
+		if rest, ok := strings.CutPrefix(strings.ToLower(child), strings.ToLower(prefix)+" "); ok && rest != "" {
+			return strings.ToUpper(rest[:1]) + rest[1:]
+		}
+	}
+	return child
+}
+
+func singular(label string) string {
+	switch {
+	case strings.HasSuffix(label, "ies"):
+		return strings.TrimSuffix(label, "ies") + "y"
+	case strings.HasSuffix(label, "ses"), strings.HasSuffix(label, "xes"):
+		return strings.TrimSuffix(label, "es")
+	case strings.HasSuffix(label, "s") && !strings.HasSuffix(label, "ss"):
+		return strings.TrimSuffix(label, "s")
+	}
+	return label
+}
+
+// linkingTable says a table is mostly two links (and its key, timestamps
+// and a position): a join table people reach through the tables it links.
+func linkingTable(t *Table) bool {
+	links := 0
+	for _, c := range t.Columns {
+		switch {
+		case c.Relation != nil:
+			links++
+		case c.Name == t.PrimaryKey, c.Auto != "", c.Name == "position":
+		default:
+			return false
+		}
+	}
+	return links >= 2
+}

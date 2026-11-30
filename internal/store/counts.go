@@ -155,3 +155,37 @@ func (s *Store) writePathFilter(q *db.Query, t *model.Table, name string, raw js
 	q.Write(")", strings.Repeat(")", len(vc.Path)))
 	return nil
 }
+
+// RelatedCounts says how many rows of each related table point to one row,
+// by "table.via": for the counts on a record's tabs, and what a delete would
+// touch. A count that's slow, or that the account may not read, is left out.
+func (s *Store) RelatedCounts(ctx context.Context, name, id string) (map[string]int64, error) {
+	t, _, err := s.table(name)
+	if err != nil {
+		return nil, err
+	}
+	if !t.Permissions.Read || t.PrimaryKey == "" {
+		return nil, ErrForbidden
+	}
+	key, err := writeValue(s.kind(t.Name, t.PrimaryKey), id)
+	if err != nil {
+		return nil, invalid("id: %v", err)
+	}
+	out := map[string]int64{}
+	for _, r := range t.Related {
+		child := s.Model.Table(r.Table)
+		if child == nil || !child.Permissions.Read {
+			continue
+		}
+		q := s.db.NewQuery().Write("SELECT COUNT(*) FROM ", s.db.Quote(child.Name), " WHERE ", s.db.Quote(r.Via), " = ").Arg(key)
+		cctx, cancel := context.WithTimeout(ctx, CountTime)
+		var n int64
+		err := s.db.SQL.QueryRowContext(cctx, q.SQL(), q.Args...).Scan(&n)
+		cancel()
+		if err != nil {
+			continue // slow, or not allowed: the tab just shows no number
+		}
+		out[r.Table+"."+r.Via] = n
+	}
+	return out, nil
+}

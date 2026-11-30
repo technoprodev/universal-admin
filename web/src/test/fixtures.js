@@ -50,6 +50,7 @@ export const customers = {
   permissions: { create: true, read: true, update: true, delete: true },
   bulk_edit: ['status', 'outlet_id'],
   related: [{ table: 'orders', via: 'customer_id', label: 'Orders' }],
+  linking: false,
 }
 
 export const outlets = {
@@ -63,6 +64,7 @@ export const outlets = {
   permissions: { create: true, read: true, update: true, delete: true },
   bulk_edit: [],
   related: [{ table: 'customers', via: 'outlet_id', label: 'Customers' }],
+  linking: false,
 }
 
 export const model = {

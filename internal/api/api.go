@@ -13,6 +13,7 @@
 //	POST   /api/tables/{table}/bulk              {ids, set} or {ids, delete: true}
 //	GET    /api/tables/{table}/columns/{column}/options?q=&ids=1,2&limit=
 //	POST   /api/tables/{table}/counts            {search, filters}: rows per filter choice
+//	GET    /api/tables/{table}/rows/{id}/related rows of each related table pointing here
 //	POST   /api/views/{view}/list                {page, per_page, sort, search}
 //	GET    /api/people                           who can do what, for accounts that manage accounts
 //	POST   /api/people                           {name, password}: a new account
@@ -72,6 +73,7 @@ func New(cfg *config.Config, accounts *workspace.Manager, web http.Handler, secr
 	guarded("POST /api/tables/{table}/list", s.list)
 	guarded("POST /api/tables/{table}/rows", s.create)
 	guarded("GET /api/tables/{table}/rows/{id}", s.get)
+	guarded("GET /api/tables/{table}/rows/{id}/related", s.relatedCounts)
 	guarded("PATCH /api/tables/{table}/rows/{id}", s.update)
 	guarded("DELETE /api/tables/{table}/rows/{id}", s.delete)
 	guarded("POST /api/tables/{table}/bulk", s.bulk)
@@ -381,6 +383,16 @@ func (s *Server) people(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, access)
+}
+
+// relatedCounts says how many rows of each related table point to a row.
+func (s *Server) relatedCounts(w http.ResponseWriter, r *http.Request) {
+	res, err := ws(r).Store.RelatedCounts(r.Context(), r.PathValue("table"), r.PathValue("id"))
+	if err != nil {
+		s.respond(w, http.StatusOK, nil, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"counts": res})
 }
 
 // counts says how many rows each filter choice has, for the list as filtered.

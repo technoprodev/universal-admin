@@ -739,3 +739,11 @@ func TestManageAccountsThroughThePage(t *testing.T) {
 		})
 	}
 }
+
+func TestRelatedCountsRoute(t *testing.T) {
+	c := serve(t, "")
+	r := c.do("GET", "/api/tables/customers/rows/1/related", "")
+	if r.Status != 200 || r.Body["counts"].(map[string]any)["orders.customer_id"] != 2.0 {
+		t.Errorf("counts: %+v", r)
+	}
+}

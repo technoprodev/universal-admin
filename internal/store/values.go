@@ -62,7 +62,7 @@ func readValue(kind dbschema.Kind, v any) any {
 	case dbschema.KindDateTime:
 		switch x := v.(type) {
 		case time.Time:
-			return x.Format("2006-01-02 15:04:05")
+			return x.UTC().Format("2006-01-02 15:04:05")
 		case string:
 			if t, err := time.Parse(time.RFC3339Nano, x); err == nil {
 				return t.Format("2006-01-02 15:04:05")

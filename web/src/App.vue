@@ -1,7 +1,8 @@
 <script setup>
 import { computed, ref, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { state, picking } from './state.js'
+import { state, picking, table } from './state.js'
+import { pins, isPinned } from './pins.js'
 import { api } from './api.js'
 import Icon from './components/Icon.vue'
 import DatabasePicker from './pages/DatabasePicker.vue'
@@ -18,10 +19,25 @@ const appName = computed(() => state.session?.app_name || 'Universal Admin')
 const database = computed(() => (state.session?.picks ? state.session.database : null))
 
 // A long list of tables gets a quick filter at the top of the sidebar.
+// Linking tables (customer_tags: two links and nothing else) are reached
+// through the tables they link, so they wait behind a toggle; pinned and
+// recent tables come first.
+const showLinking = ref(false)
+const allTables = computed(() => state.schema?.tables || [])
+const linkingCount = computed(() => allTables.value.filter((t) => t.linking).length)
 const tables = computed(() => {
   const q = navFilter.value.trim().toLowerCase()
-  const all = state.schema?.tables || []
-  return q ? all.filter((t) => t.label.toLowerCase().includes(q) || t.name.includes(q)) : all
+  if (q) return allTables.value.filter((t) => t.label.toLowerCase().includes(q) || t.name.includes(q))
+  return allTables.value.filter((t) => !t.linking || showLinking.value)
+})
+const shortcuts = computed(() => {
+  if (navFilter.value.trim()) return []
+  const pinned = pins.pinned.map(table).filter(Boolean)
+  const recent = allTables.value.length > 8 ? pins.recent.filter((n) => !isPinned(n)).map(table).filter(Boolean) : []
+  return [
+    ['Pinned', pinned],
+    ['Recent', recent],
+  ].filter(([, list]) => list.length)
 })
 const views = computed(() => state.schema?.views || [])
 const themeIcon = computed(() => ({ system: 'device', light: 'sun', dark: 'moon' })[theme.value])
@@ -84,6 +100,20 @@ async function logout() {
           <input v-model="navFilter" class="field field-sm" type="search" placeholder="Find a table" aria-label="Find a table">
         </div>
         <nav class="grow-1 overflow-y-auto padding-8" aria-label="Tables">
+          <template v-for="[title, list] in shortcuts" :key="title">
+            <div class="flex flex-justify-between text-body-4 font-weight-600 text-uppercase letter-spacing-1 text-muted padding-x-8 padding-y-8"><span>{{ title }}</span></div>
+            <router-link
+              v-for="t in list"
+              :key="title + t.name"
+              :to="`/t/${t.name}`"
+              :aria-current="current('t', t.name) ? 'page' : null"
+              :class="current('t', t.name) ? 'bg-primary-light-1 text-primary-1 font-weight-600' : 'text-secondary hover-bg-surface'"
+              class="a a-color-reset flex flex-items-center flex-gap-8 padding-y-4 padding-x-8 rounded-4 text-body-2"
+            >
+              <Icon :name="title === 'Pinned' ? 'pin' : 'table'" :size="16" />
+              <span class="grow-1 text-nowrap text-ellipsis">{{ t.label }}</span>
+            </router-link>
+          </template>
           <template v-if="views.length">
             <div class="flex flex-justify-between text-body-4 font-weight-600 text-uppercase letter-spacing-1 text-muted padding-x-8 padding-y-8"><span>Views</span><span>{{ views.length }}</span></div>
             <router-link
@@ -98,7 +128,7 @@ async function logout() {
               <span class="grow-1 text-nowrap text-ellipsis">{{ v.label }}</span>
             </router-link>
           </template>
-          <div class="flex flex-justify-between text-body-4 font-weight-600 text-uppercase letter-spacing-1 text-muted padding-x-8 padding-bottom-8" :class="views.length ? 'padding-top-16' : 'padding-top-4'"><span>Tables</span><span>{{ state.schema?.tables.length || 0 }}</span></div>
+          <div class="flex flex-justify-between text-body-4 font-weight-600 text-uppercase letter-spacing-1 text-muted padding-x-8 padding-bottom-8" :class="views.length ? 'padding-top-16' : 'padding-top-4'"><span>Tables</span><span>{{ allTables.length }}</span></div>
           <router-link
             v-for="t in tables"
             :key="t.name"
@@ -111,6 +141,9 @@ async function logout() {
             <span class="grow-1 text-nowrap text-ellipsis">{{ t.label }}</span>
           </router-link>
           <p v-if="!tables.length" class="text-body-3 text-muted padding-x-8 padding-y-8">No tables match.</p>
+          <button v-if="linkingCount && !navFilter.trim()" type="button" class="a bg-transparent border-none padding-x-8 padding-y-8 cursor-pointer text-body-3 text-left" @click="showLinking = !showLinking">
+            {{ showLinking ? 'Hide linking tables' : `Show ${linkingCount} linking ${linkingCount === 1 ? 'table' : 'tables'}` }}
+          </button>
         </nav>
         <div class="flex flex-column flex-gap-4 padding-8 border-top border-subtle">
           <router-link

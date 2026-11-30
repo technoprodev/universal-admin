@@ -34,6 +34,10 @@ type Table struct {
 	Permissions Permissions `json:"permissions"`
 	BulkEdit    []string    `json:"bulk_edit"`
 	Related     []Related   `json:"related"`
+	// Linking says the table mostly links two others (customer_tags:
+	// customer_id, tag_id): people reach it through those, so the sidebar
+	// tucks it away.
+	Linking bool `json:"linking"`
 	// Guessed lists the settings guessed from names, and HiddenColumns why
 	// each hidden column is hidden ("config" or "guess"). Setup page only.
 	Guessed       []string          `json:"-"`
@@ -187,6 +191,7 @@ func (r *resolver) run() *Model {
 		if t.Related = r.related(m, t); t.Related == nil {
 			t.Related = []Related{}
 		}
+		t.Linking = linkingTable(t)
 	}
 	for _, name := range r.cfg.Views.Keys {
 		if v := r.view(m, name, r.cfg.Views.Values[name]); v != nil {
@@ -486,7 +491,7 @@ func (r *resolver) related(m *Model, t *Table) []Related {
 	for _, child := range m.Tables {
 		for _, c := range child.Columns {
 			if c.Relation != nil && c.Relation.Table == t.Name && c.Relation.Key == t.PrimaryKey {
-				label := child.Label
+				label := tabLabel(child.Label, t.Label)
 				if child.Name != t.Name && countRelationsTo(child, t.Name) > 1 {
 					label += " (" + c.Label + ")"
 				}

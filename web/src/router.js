@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { state, loadSession, loadSchema, needsLogin, picking } from './state.js'
+import { visited } from './pins.js'
 import Login from './pages/Login.vue'
 import Home from './pages/Home.vue'
 import TableList from './pages/TableList.vue'
@@ -29,6 +30,12 @@ export const router = createRouter({
     { path: '/people', component: People },
     { path: '/:rest(.*)*', component: NotFound },
   ],
+})
+
+// Opening a table counts as a visit, for the sidebar's recent tables.
+router.afterEach((to) => {
+  const name = to.path.match(/^\/t\/([^/]+)/)?.[1]
+  if (name && state.schema?.tables.some((t) => t.name === name)) visited(decodeURIComponent(name))
 })
 
 router.beforeEach(async (to) => {
