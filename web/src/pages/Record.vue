@@ -34,6 +34,7 @@ const fields = computed(() => t.value.columns.filter((c) => !(creating.value && 
 // System section, read-only: facts about the row, not things to edit.
 const mainFields = computed(() => fields.value.filter((c) => creating.value || !systemColumn(t.value, c)))
 const systemFields = computed(() => (creating.value ? [] : fields.value.filter((c) => systemColumn(t.value, c))))
+const systemOpen = ref(false)
 const systemPeek = computed(() => systemFields.value.filter((c) => c.name === t.value.primary_key || c.auto).slice(0, 3))
 const editable = computed(() => (creating.value ? t.value.permissions.create : t.value.permissions.update))
 const title = computed(() => {
@@ -210,11 +211,12 @@ onBeforeRouteLeave(() => {
             <FieldInput :id="'in-' + c.name" :table="t.name" :column="editable ? c : { ...c, readonly: true }" v-model="form[c.name]" :error="errors[c.name]" />
           </div>
         </div>
-        <details v-if="systemFields.length" class="margin-bottom-12 border-top border-subtle padding-top-8">
+        <details v-if="systemFields.length" class="margin-bottom-12 border-top border-subtle padding-top-8" @toggle="systemOpen = $event.target.open">
           <summary class="flex flex-items-center flex-wrap flex-gap-8 cursor-pointer text-body-3 text-muted padding-y-4">
             <Icon name="down" :size="14" class="rotate-when-open" />
             <span class="font-weight-600 text-secondary">System</span>
-            <span v-for="c in systemPeek" :key="c.name">· {{ c.label }} <CellValue :col="c" :value="form[c.name]" empty="not set" /></span>
+            <!-- The key facts while closed; open, they are right below. -->
+            <span v-for="c in systemOpen ? [] : systemPeek" :key="c.name">· {{ c.label }} <CellValue :col="c" :value="form[c.name]" empty="not set" /></span>
           </summary>
           <div class="flex flex-wrap flex-gutter-12 padding-top-8">
             <div v-for="c in systemFields" :key="c.name" class="width-25 width-50-md width-100-xs margin-bottom-8">
