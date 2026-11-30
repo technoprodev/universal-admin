@@ -41,7 +41,7 @@ const summary = computed(() => {
   if (links.length) {
     out.push(
       `${plural(links.length, 'column links', 'columns link')} to another table` +
-        (guessedLinks.length ? `: ${(links.length - guessedLinks.length).toLocaleString()} by the database's own keys, ${guessedLinks.length.toLocaleString()} guessed from the column name.` : ', all by the database’s own keys.'),
+        (guessedLinks.length ? `: ${(links.length - guessedLinks.length).toLocaleString()} by the database's own keys, ${guessedLinks.length.toLocaleString()} worked out from the column's name.` : ', all by the database’s own keys.'),
     )
   }
   if (stamps.length) out.push(`${plural(stamps.length, 'timestamp', 'timestamps')} (created_at, updated_at) ${stamps.length === 1 ? 'fills itself' : 'fill themselves'} in on save.`)
@@ -108,7 +108,7 @@ function columnLines(c) {
   return lines
 }
 const sourceClass = { config: 'text-green-dark-1 font-weight-600', name: 'text-blue-dark-1 font-weight-600', '': 'text-primary' }
-const sourceTitle = { config: 'Set in your config file', name: "Worked out from the column's name", '': 'From the database' }
+const sourceTitle = { config: 'Set in your config file', name: 'Worked out from the name', '': 'From the database' }
 
 const from = (item, setting) => item.config.includes(setting)
 
@@ -203,11 +203,11 @@ async function copyYAML() {
                 ['Row key', t.primary_key || 'None: rows can be viewed and added, not changed', ''],
               ]" :key="row[0]">
                 <dt class="width-25 width-100-sm text-muted padding-y-4">{{ row[0] }}</dt>
-                <dd class="width-75 width-100-sm text-primary padding-y-4 margin-0">
-                  {{ row[1] }}
-                  <ConfigMark v-if="row[2] && from(t, row[2])" class="margin-left-4" />
-                  <ConfigMark v-else-if="row[2] && t.guessed.includes(row[2])" text="from the name" muted class="margin-left-4" />
-                </dd>
+                <dd
+                  class="width-75 width-100-sm padding-y-4 margin-0"
+                  :class="sourceClass[row[2] && from(t, row[2]) ? 'config' : row[2] && t.guessed.includes(row[2]) ? 'name' : '']"
+                  :title="row[2] && from(t, row[2]) ? sourceTitle.config : row[2] && t.guessed.includes(row[2]) ? sourceTitle.name : null"
+                >{{ row[1] }}</dd>
               </template>
             </template>
           </dl>

@@ -141,7 +141,7 @@ async function logout() {
             <span class="grow-1 text-nowrap text-ellipsis">{{ t.label }}</span>
           </router-link>
           <p v-if="!tables.length" class="text-body-3 text-muted padding-x-8 padding-y-8">No tables match.</p>
-          <button v-if="linkingCount && !navFilter.trim()" type="button" class="a bg-transparent border-none padding-x-8 padding-y-8 cursor-pointer text-body-3 text-left" @click="showLinking = !showLinking">
+          <button v-if="linkingCount && !navFilter.trim()" type="button" class="a a-color-reset text-primary-1 bg-transparent border-none padding-x-8 padding-y-8 cursor-pointer text-body-3 text-left" @click="showLinking = !showLinking">
             {{ showLinking ? 'Hide linking tables' : `Show ${linkingCount} linking ${linkingCount === 1 ? 'table' : 'tables'}` }}
           </button>
         </nav>
