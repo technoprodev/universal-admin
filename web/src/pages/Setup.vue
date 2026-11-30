@@ -70,7 +70,7 @@ function columnLabel(t, name) {
 }
 
 function sortWords(t) {
-  if (!t.sort.column) return 'Database order'
+  if (!t.sort.column) return 'Unsorted'
   return `${columnLabel(t, t.sort.column)}, ${t.sort.desc ? 'descending' : 'ascending'}`
 }
 
