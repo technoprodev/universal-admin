@@ -70,6 +70,7 @@ test('an empty date waits as "Not set" until clicked', async () => {
   const w = field({ ...column('joined_on'), readonly: false }, null)
   expect(w.find('input').exists()).toBe(false)
   expect(w.find('button').text()).toBe('Not set')
+  expect(w.find('button svg').exists()).toBe(true)
   await w.find('button').trigger('click')
   expect(w.find('input[type=date]').exists()).toBe(true)
 })

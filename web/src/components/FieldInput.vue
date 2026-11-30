@@ -3,6 +3,7 @@ import { computed, nextTick, ref } from 'vue'
 import RelationPicker from './RelationPicker.vue'
 import CellValue from './CellValue.vue'
 import CopyButton from './CopyButton.vue'
+import Icon from './Icon.vue'
 import { optionLabel } from '../format.js'
 import { knownLabel } from '../state.js'
 import { imageURL, copyable } from '../meaning.js'
@@ -109,7 +110,9 @@ const selectValue = computed({
       <CopyButton v-if="copyable(column, modelValue)" :value="modelValue" :label="column.label" />
     </div>
 
-    <button v-else-if="dateLike && empty && !opened" :id="id" type="button" class="field text-left text-muted cursor-pointer" @click="openDate">Not set</button>
+    <button v-else-if="dateLike && empty && !opened" :id="id" type="button" class="field flex flex-items-center flex-justify-between text-left text-muted cursor-pointer" @click="openDate">
+      Not set<Icon :name="column.widget === 'time' ? 'clock' : 'calendar'" :size="16" class="shrink-0" />
+    </button>
 
     <label v-else-if="column.widget === 'toggle'" class="switch">
       <input type="checkbox" :id="id" :checked="!!modelValue" :aria-describedby="describedBy" @change="emit('update:modelValue', $event.target.checked)">
