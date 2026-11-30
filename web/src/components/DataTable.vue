@@ -46,7 +46,8 @@ function open(row, e) {
 
 <template>
   <div class="relative overflow-x-auto bg-raised border border-subtle rounded-8" tabindex="0" role="region" :aria-label="label">
-    <table class="table table-compact table-hovered table-stack-sm text-body-2" role="table">
+    <!-- On a phone, rows become cards only when there are too many columns to fit; one or two stay a plain table. -->
+    <table class="table table-compact table-hovered text-body-2" :class="{ 'table-stack-sm': columns.length > 2 }" role="table">
       <thead role="rowgroup">
         <tr role="row">
           <th v-if="selectable" role="columnheader" class="th-shrink">

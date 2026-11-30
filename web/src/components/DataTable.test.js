@@ -38,3 +38,8 @@ test('on a phone each cell carries its column name', () => {
   const labels = table().findAll('tbody tr')[0].findAll('td').map((td) => td.attributes('data-label') ?? '')
   expect(labels).toEqual(['', 'Email', 'Outlet', 'Status', 'Vip'])
 })
+
+test('only a table too wide for a phone turns into cards there', () => {
+  expect(table().find('table').classes()).toContain('table-stack-sm')
+  expect(table({ columns: columns.slice(0, 1) }).find('table').classes()).not.toContain('table-stack-sm')
+})

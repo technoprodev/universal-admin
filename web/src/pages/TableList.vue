@@ -82,7 +82,7 @@ function orderWords(c, desc) {
 }
 const sortLabel = computed(() => {
   const c = sort.value && column(t.value, sort.value.column)
-  return c ? `${c.label}, ${orderWords(c, sort.value.desc)}` : 'None'
+  return c ? `${c.label}, ${orderWords(c, sort.value.desc)}` : 'Database order'
 })
 function pickSort(name, desc) {
   onSort({ column: name, desc })
