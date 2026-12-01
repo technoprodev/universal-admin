@@ -38,7 +38,9 @@ function reset() {
 <template>
   <SidePanel ref="panel" title="Appearance" @submit="panel.close()">
     <p class="text-body-2 text-muted">Applies at once, kept in this browser only.</p>
-    <div v-for="[label, key, options] in choices" :key="label">
+    <!-- Reading pages only changes anything on a wide screen: a phone is
+         always full width, so it isn't offered there (the choice is kept). -->
+    <div v-for="[label, key, options] in choices" :key="label" :class="key === 'width' ? 'hidden-sm' : null">
       <div class="text-body-2 font-weight-600 text-primary margin-bottom-8">{{ label }}</div>
       <div class="flex flex-wrap flex-gap-4" role="radiogroup" :aria-label="label">
         <button
