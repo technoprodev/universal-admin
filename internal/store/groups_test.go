@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/technoprodev/universal-admin/internal/store"
 )
@@ -104,6 +105,28 @@ func TestRelatedCounts(t *testing.T) {
 		}
 		if _, err := s.RelatedCounts(ctx, "customers", "x"); err == nil {
 			t.Error("an id that isn't a number")
+		}
+	})
+}
+
+// A table changed under a running admin (a migration) keeps working: the
+// database doesn't reuse a plan made for the old table.
+func TestTableChangedUnderARunningAdmin(t *testing.T) {
+	each(t, func(t *testing.T, s *store.Store) {
+		if _, err := s.List(ctx, "outlets", store.ListParams{}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.Query(ctx, "SELECT 1", store.QueryOptions{Write: true, AllowChanges: true, Timeout: 10 * time.Second}); err != nil {
+			t.Fatal(err)
+		}
+		alter := map[string]string{"sqlite": "ALTER TABLE outlets ADD COLUMN extra INTEGER", "mysql": "ALTER TABLE outlets MODIFY name TEXT NOT NULL", "postgres": "ALTER TABLE outlets ALTER COLUMN name TYPE TEXT"}[s.Driver()]
+		if _, err := s.Query(ctx, alter, store.QueryOptions{Write: true, AllowChanges: true, Timeout: 10 * time.Second}); err != nil {
+			t.Fatal(err)
+		}
+		for i := 0; i < 3; i++ { // every pooled connection
+			if _, err := s.List(ctx, "outlets", store.ListParams{}); err != nil {
+				t.Fatalf("after the table changed: %v", err)
+			}
 		}
 	})
 }

@@ -47,7 +47,7 @@ func Open(ctx context.Context, databaseURL string) (*DB, error) {
 		}
 	case "postgres":
 		sqlDriver = "pgx"
-		dsn = databaseURL
+		dsn = postgresDSN(databaseURL)
 	}
 	conn, err := sql.Open(sqlDriver, dsn)
 	if err != nil {
@@ -179,4 +179,22 @@ func (d *DB) LikeEscapeClause() string {
 		return ` ESCAPE '\\'`
 	}
 	return ` ESCAPE '\'`
+}
+
+// postgresDSN keeps Postgres from reusing a query's plan after a table
+// changes under a running admin (a migration adds a column): a kept plan
+// then fails every query on that table with "cached plan must not change
+// result type". Each query is described afresh instead, unless the URL
+// asks for another mode.
+func postgresDSN(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return raw
+	}
+	q := u.Query()
+	if q.Get("default_query_exec_mode") == "" {
+		q.Set("default_query_exec_mode", "describe_exec")
+	}
+	u.RawQuery = q.Encode()
+	return u.String()
 }
