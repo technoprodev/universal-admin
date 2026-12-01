@@ -228,15 +228,19 @@ pre[data-mono] {
    soft shadow upward, so it reads as a layer on top. At rest at the form's
    end it keeps only its top line. */
 /* It spans the whole card: out through the card's own padding (20px,
-   16px on a phone) to its edges, so line and shadow run edge to edge. */
+   16px on a phone) to its edges, so line and shadow run edge to edge. At
+   rest it also takes the card's bottom padding, so the button has the same
+   space above and below it. */
 [data-actionbar] {
   margin-inline: -20px;
   padding-inline: 20px;
+  margin-bottom: -20px;
 }
 @media (max-width: 576px) {
   [data-actionbar] {
     margin-inline: -16px;
     padding-inline: 16px;
+    margin-bottom: -16px;
   }
 }
 [data-actionbar][data-stuck] {

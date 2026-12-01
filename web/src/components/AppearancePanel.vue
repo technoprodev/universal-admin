@@ -15,7 +15,16 @@ const choices = [
   ['Rows in lists', 'density', [['compact', 'Compact'], ['comfortable', 'Comfortable']]],
   ['Reading pages', 'width', [['centred', 'Centred'], ['full', 'Full width']]],
   ['Sidebar', 'sidebar', [['plain', 'Plain'], ['navy', 'Navy']]],
+  ['Cards', 'cards', [['outlined', 'Outlined'], ['raised', 'Raised'], ['flat', 'Flat']]],
 ]
+// The three looks for cards, each setting the switches below it in one go.
+// When the switches match none of them (picked one by one), none is lit.
+const looks = {
+  outlined: { border: true, shadow: false, cardFill: true, pageFill: false },
+  raised: { border: false, shadow: true, cardFill: true, pageFill: false },
+  flat: { border: false, shadow: false, cardFill: false, pageFill: false },
+}
+const look = () => Object.keys(looks).find((name) => Object.entries(looks[name]).every(([k, v]) => appearance[k] === v)) ?? null
 const switches = [
   ['border', 'Card border'],
   ['shadow', 'Card shadow'],
@@ -24,9 +33,10 @@ const switches = [
   ['pageFill', 'Filled layout'],
   ['stripes', 'Striped rows'],
 ]
-const value = (key) => (key ? appearance[key] : theme.value)
+const value = (key) => (key === 'cards' ? look() : key ? appearance[key] : theme.value)
 function pick(key, v) {
-  if (key) appearance[key] = v
+  if (key === 'cards') Object.assign(appearance, looks[v])
+  else if (key) appearance[key] = v
   else theme.value = v
 }
 function reset() {

@@ -280,7 +280,7 @@ onBeforeRouteLeave(() => {
             <p v-if="c.comment" class="text-body-3 text-muted margin-top-4">{{ c.comment }}</p>
           </div>
         </div>
-        <details v-if="systemFields.length" class="border-top border-subtle padding-y-8" @toggle="systemOpen = $event.target.open">
+        <details v-if="systemFields.length" class="padding-y-8" @toggle="systemOpen = $event.target.open">
           <summary class="flex flex-items-center flex-wrap flex-gap-8 cursor-pointer text-body-3 text-muted padding-y-4">
             <Icon name="down" :size="14" class="rotate-when-open" />
             <span class="font-weight-600 text-secondary">System</span>
@@ -298,7 +298,7 @@ onBeforeRouteLeave(() => {
           </div>
         </details>
         <!-- Stays at the bottom of the screen while the form scrolls. -->
-        <div v-if="editable" data-actionbar :data-stuck="barStuck ? '' : null" class="flex flex-items-center flex-wrap flex-gap-12 border-top border-subtle padding-y-12 sticky bottom-0 z-2 bg-raised">
+        <div v-if="editable" data-actionbar :data-stuck="barStuck ? '' : null" class="flex flex-items-center flex-wrap flex-gap-12 border-top border-subtle padding-y-16 sticky bottom-0 z-2 bg-raised">
           <span v-if="missingRequired.length" class="flex flex-wrap flex-items-center flex-gap-4" aria-live="polite">
             <span class="text-body-3 text-secondary">Still needed:</span>
             <button v-for="c in missingRequired" :key="c.name" type="button" class="cursor-pointer text-body-3 font-weight-600 padding-x-8 padding-y-2 rounded-8 border border-subtle bg-base text-primary hover-border-primary-1" @click="focusField(c.name)">{{ c.label }}</button>
