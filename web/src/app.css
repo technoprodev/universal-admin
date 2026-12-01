@@ -254,7 +254,7 @@ td[data-editing] .field {
   font-size: 14px;
 }
 td[data-saved] {
-  background-color: var(--color-green-light-2);
+  background-color: color-mix(in srgb, var(--color-green-1) 22%, transparent); /* a tint, so it reads on any theme */
 }
 /* A relation's suggestions drop below the cell: the list's sideways
    scrolling would cut them off, so it lets them out while they're open. */
