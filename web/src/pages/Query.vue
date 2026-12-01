@@ -52,7 +52,7 @@ async function stopProcess(p) {
   if (!ok) return
   try {
     await api.stopProcess(p.id)
-    toast('Stopped.')
+    toast('Stopped.', 'done')
   } catch (e) {
     toast(e.message, 'error')
   }
@@ -126,7 +126,7 @@ async function openFile(e) {
   if (f.size > 2 * 1024 * 1024) return toast('That file is over 2 MB: run it with the database\'s own tools instead.', 'error')
   const text = (await f.text()).trim()
   script.value = script.value.trim() ? script.value.trimEnd() + '\n\n' + text + '\n' : text + '\n'
-  toast(`Added ${f.name} to the end of the script.`)
+  toast(`Added ${f.name} to the end of the script.`, 'done')
 }
 
 async function runAll() {
@@ -138,7 +138,7 @@ async function runAll() {
       return
     }
   }
-  if (list.length > 1) toast(`Ran ${list.length} statements.`)
+  if (list.length > 1) toast(`Ran ${list.length} statements.`, 'done')
 }
 
 function keydown(e) {

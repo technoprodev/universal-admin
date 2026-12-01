@@ -89,7 +89,7 @@ async function save() {
     const res = body.every || Object.keys(body.tables).length || Object.keys(body.columns).length || body.password ? await api.changeAccount(who, body) : await api.people()
     accounts.value = res.accounts
     panel.value.close()
-    toast(creating ? `Created ${who}.` : `Changed ${who}.`)
+    toast(creating ? `Created ${who}.` : `Changed ${who}.`, 'done')
   } catch (e) {
     ed.errors = { ...e.fields }
     if (!Object.keys(e.fields || {}).length) ed.errors.form = e.message
@@ -103,7 +103,7 @@ async function remove() {
   try {
     accounts.value = (await api.dropAccount(who)).accounts
     panel.value.close()
-    toast(`Removed ${who}.`)
+    toast(`Removed ${who}.`, 'done')
   } catch (e) {
     ed.errors = { form: e.message }
   }

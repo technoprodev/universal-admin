@@ -46,7 +46,8 @@ export function column(t, name) {
   return t?.columns.find((c) => c.name === name)
 }
 
-// toast shows a short message in the corner; App.vue displays it.
+// toast shows a short message; App.vue displays it. kind: 'done' (something
+// happened: a green check), 'info' (a note) or 'error' (red, stays longer).
 export function toast(text, kind = 'info') {
   state.toast = { text, kind, seq: state.toast.seq + 1 }
 }

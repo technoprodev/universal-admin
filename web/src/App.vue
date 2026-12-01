@@ -225,11 +225,13 @@ async function logout() {
     ref="toastEl"
     popover="manual"
     role="status"
-    class="toast flex flex-items-center flex-gap-12 rounded-8 shadow-3 padding-x-16 padding-y-12"
-    :class="state.toast.kind === 'error' ? 'bg-red-1 text-white' : 'bg-inverse text-inverse'"
+    class="toast flex flex-items-center flex-gap-12 bg-raised border border-subtle rounded-8 shadow-3 padding-left-16 padding-right-8 padding-y-8 text-primary"
   >
+    <span class="inline-flex shrink-0" :class="state.toast.kind === 'error' ? 'text-red-1' : state.toast.kind === 'done' ? 'text-green-1' : 'text-primary-1'">
+      <Icon :name="state.toast.kind === 'error' ? 'alert' : state.toast.kind === 'done' ? 'check' : 'info'" :size="18" />
+    </span>
     <span class="text-body-2 grow-1">{{ state.toast.text }}</span>
-    <button type="button" popovertarget="toast" popovertargetaction="hide" class="button button-sm bg-transparent border-transparent padding-x-4" :class="state.toast.kind === 'error' ? 'text-white' : 'text-inverse'" aria-label="Close">
+    <button type="button" popovertarget="toast" popovertargetaction="hide" class="button button-sm bg-transparent border-transparent text-muted hover-text-primary padding-x-4" aria-label="Close">
       <Icon name="close" :size="16" />
     </button>
   </div>

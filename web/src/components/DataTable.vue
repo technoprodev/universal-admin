@@ -1,8 +1,10 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import CellValue from './CellValue.vue'
+import CellEditor from './CellEditor.vue'
 import Icon from './Icon.vue'
+import { rememberLabel } from '../state.js'
 
 // A list of rows. columns: [{ key, label, type, options, relation }].
 // rowLink(row) gives the page a row opens, or null. primaryKey's column
@@ -18,6 +20,11 @@ const props = defineProps({
   primaryKey: String,
   display: String,
   label: String,
+  // Changing a cell in place: editable(column) says which can be, and
+  // saveCell(row, key, value) saves one (it throws the server's refusal).
+  table: String,
+  editable: Function,
+  saveCell: Function,
 })
 const emit = defineEmits(['sort', 'toggle', 'toggle-all'])
 const router = useRouter()
@@ -35,12 +42,60 @@ function ariaSort(key) {
   return props.sort.desc ? 'descending' : 'ascending'
 }
 
+// Double-click a cell to change it, on a screen with a mouse only: on a
+// touch screen a row is a card, and tapping it opens the form.
+const mouse = typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches
+const canEdit = (c) => mouse && !!props.saveCell && !!props.editable?.(c)
+const editing = ref(null) // { id, key, error, saving }
+const saved = ref('') // the cell just saved, lit for a moment
+const cellKey = (row, c) => row.id + '\u0000' + c.key
+const isEditing = (row, c) => editing.value?.id === row.id && editing.value?.key === c.key
+let clickTimer = 0
+let closedAt = 0
+
 function open(row, e) {
   const to = props.rowLink?.(row)
   if (!to) return
-  if (e.target.closest('a, button, input, label')) return
-  if (e.metaKey || e.ctrlKey) window.open(router.resolve(to).href, '_blank')
-  else router.push(to)
+  if (e.target.closest('a, button, input, label, select, textarea, [data-cell-editor]')) return
+  // A click that ends a change (leaving the cell) doesn't also open the row.
+  if (editing.value || Date.now() - closedAt < 400) return
+  if (e.metaKey || e.ctrlKey) return window.open(router.resolve(to).href, '_blank')
+  // On a cell that can be changed, wait a moment: a second click changes it.
+  if (!e.target.closest('td[data-editable]')) return router.push(to)
+  clearTimeout(clickTimer)
+  if (e.detail === 1) clickTimer = setTimeout(() => router.push(to), 250)
+}
+
+function startEdit(row, c) {
+  if (!canEdit(c)) return
+  clearTimeout(clickTimer)
+  window.getSelection?.()?.removeAllRanges() // the double-click selected a word
+  if (c.relation && row.labels?.[c.key] !== undefined) rememberLabel(props.table, c.key, row.values[c.key], row.labels[c.key])
+  editing.value = { id: row.id, key: c.key, error: '', saving: false }
+}
+
+// leaving: the change ended by clicking elsewhere, and that click mustn't
+// also open a row.
+function close(leaving = false) {
+  editing.value = null
+  if (leaving) closedAt = Date.now()
+}
+
+async function save(row, c, value, leaving) {
+  const ed = editing.value
+  if (!ed || ed.saving || !isEditing(row, c)) return
+  if (JSON.stringify(value ?? null) === JSON.stringify(row.values[c.key] ?? null)) return close(leaving)
+  ed.saving = true
+  try {
+    await props.saveCell(row, c.key, value)
+    close(leaving)
+    const k = cellKey(row, c)
+    saved.value = k
+    setTimeout(() => saved.value === k && (saved.value = ''), 1200)
+  } catch (err) {
+    ed.error = err.fields?.[c.key] || err.message
+    ed.saving = false
+  }
 }
 </script>
 
@@ -83,13 +138,19 @@ function open(row, e) {
             v-for="(c, ci) in columns"
             :key="c.key"
             role="cell"
+            :data-editable="canEdit(c) ? '' : null"
+            :data-editing="isEditing(row, c) ? '' : null"
+            :data-saved="saved === cellKey(row, c) ? '' : null"
+            :title="canEdit(c) && !isEditing(row, c) ? 'Double-click to change' : null"
+            @dblclick="startEdit(row, c)"
             :data-label="ci === 0 ? null : c.label"
             :class="[ci === 0 ? 'equal' : '', c.key === primaryKey ? 'text-muted' : c.key === display ? 'text-primary font-weight-500' : 'text-secondary', numeric(c) ? 'text-right' : '', ['date', 'datetime', 'time'].includes(c.type) ? 'text-nowrap' : '']"
             :data-clip="c.type === 'text' || c.type === 'json' || c.type === 'string' ? '' : null"
             :data-mono="c.type === 'json' || c.key === primaryKey ? '' : null"
             :data-num="numeric(c) ? '' : null"
           >
-            <CellValue :col="c" :value="row.values[c.key]" :label="row.labels?.[c.key]" link />
+            <CellEditor v-if="isEditing(row, c)" :id="'cell-' + c.key" :table="table" :column="c" :value="row.values[c.key]" :error="editing.error" @save="(v, leaving) => save(row, c, v, leaving)" @cancel="close()" />
+            <CellValue v-else :col="c" :value="row.values[c.key]" :label="row.labels?.[c.key]" link />
           </td>
         </tr>
       </tbody>

@@ -30,7 +30,7 @@ async function put(data) {
   try {
     const row = await api.setFile(props.table, props.rowId, props.column.name, data)
     emit('changed', row.values[props.column.name] ?? null)
-    toast(data === null ? 'File removed.' : 'File saved.')
+    toast(data === null ? 'File removed.' : 'File saved.', 'done')
   } catch (e) {
     toast(e.message, 'error')
   } finally {

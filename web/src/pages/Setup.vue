@@ -130,7 +130,7 @@ const from = (item, setting) => item.config.includes(setting)
 async function copyYAML() {
   try {
     await navigator.clipboard.writeText(setup.value.yaml)
-    toast('Copied. Paste it into config.yaml and restart to use it.')
+    toast('Copied. Paste it into config.yaml and restart to use it.', 'done')
   } catch {
     toast("Your browser didn't allow copying. Select the text below instead.", 'error')
   }

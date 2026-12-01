@@ -208,6 +208,44 @@ test('a refused delete explains why', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
+test('a cell changes in place: double-click, Enter saves, Esc puts back', async ({ page }) => {
+  const errors = watch(page, ['/rows/2'])
+  await login(page)
+  await page.goto('t/customers')
+  const cell = page.locator('tbody tr', { hasText: 'budi' }).locator('td[data-editable]', { hasText: 'budi' })
+  const before = (await cell.innerText()).trim()
+  const box = page.locator('[data-cell-editor] input')
+
+  await cell.dblclick()
+  await expect(box).toBeFocused()
+  await expect(page).toHaveURL(/\/t\/customers$/) // the double-click didn't open the row
+  await box.press('End')
+  await box.pressSequentially('.id')
+  await box.press('Enter')
+  await expect(cell).toHaveText(before + '.id')
+  await page.reload()
+  await expect(cell).toHaveText(before + '.id')
+
+  await cell.dblclick()
+  await box.pressSequentially('zzz')
+  await box.press('Escape')
+  await expect(cell).toHaveText(before + '.id')
+
+  // A refusal stays in the cell, with the reason, until fixed or Esc.
+  await cell.dblclick()
+  await box.fill('')
+  await box.press('Enter')
+  await expect(page.locator('[data-cell-editor]')).toContainText('is required')
+  await box.fill(before)
+  await box.press('Enter')
+  await expect(cell).toHaveText(before)
+
+  // A single click still opens the row.
+  await cell.click()
+  await expect(page).toHaveURL(/\/t\/customers\/r\/2$/)
+  expect(errors).toEqual([]) // only the 400 of the emptied email
+})
+
 test('change many rows at once', async ({ page }) => {
   const errors = watch(page)
   await login(page)

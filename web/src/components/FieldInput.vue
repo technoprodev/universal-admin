@@ -17,6 +17,9 @@ const props = defineProps({
   modelValue: null,
   error: String,
   id: String,
+  // In a list's cell: no copy button or picture beside the box, and an empty
+  // date opens straight away instead of waiting as "Not set".
+  compact: Boolean,
 })
 const emit = defineEmits(['update:modelValue'])
 
@@ -117,7 +120,7 @@ const selectValue = computed({
       <CopyButton v-if="copyable(column, modelValue)" :value="modelValue" :label="column.label" />
     </div>
 
-    <button v-else-if="dateLike && empty && !opened" :id="id" type="button" class="field flex flex-items-center flex-justify-between text-left text-muted cursor-pointer" @click="openDate">
+    <button v-else-if="dateLike && empty && !opened && !compact" :id="id" type="button" class="field flex flex-items-center flex-justify-between text-left text-muted cursor-pointer" @click="openDate">
       Not set<Icon :name="column.widget === 'time' ? 'clock' : 'calendar'" :size="16" class="shrink-0" />
     </button>
 
@@ -183,9 +186,9 @@ const selectValue = computed({
     <template v-else>
       <div class="flex flex-items-center flex-gap-4">
         <input :id="id" v-model="text" class="field" :type="column.name.includes('email') ? 'email' : 'text'" :aria-invalid="error ? 'true' : null" :aria-describedby="describedBy">
-        <CopyButton v-if="copyable(column, modelValue)" :value="modelValue" :label="column.label" />
+        <CopyButton v-if="!compact && copyable(column, modelValue)" :value="modelValue" :label="column.label" />
       </div>
-      <img v-if="imageURL(column, modelValue)" :src="modelValue" alt="" class="size-64px rounded-4 border border-subtle margin-top-8" style="object-fit: cover" loading="lazy">
+      <img v-if="!compact && imageURL(column, modelValue)" :src="modelValue" alt="" class="size-64px rounded-4 border border-subtle margin-top-8" style="object-fit: cover" loading="lazy">
     </template>
 
     <span v-if="error" :id="id + '-error'" class="error-message">{{ error }}</span>

@@ -82,7 +82,7 @@ async function send(check) {
     } else if (res.errors.length) {
       checked.value = res
     } else {
-      toast(`Added ${res.rows.toLocaleString()} ${res.rows === 1 ? 'row' : 'rows'} to ${props.table.label}.`)
+      toast(`Added ${res.rows.toLocaleString()} ${res.rows === 1 ? 'row' : 'rows'} to ${props.table.label}.`, 'done')
       panel.value.close()
       emit('imported')
     }

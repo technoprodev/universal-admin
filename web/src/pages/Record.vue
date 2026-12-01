@@ -144,21 +144,18 @@ async function save() {
       for (const [k, v] of Object.entries(form)) if (v !== null && v !== '') data[k] = v
       const saved = await api.create(t.value.name, data)
       original.value = JSON.parse(JSON.stringify(form)) // nothing unsaved any more
-      toast(`${singular(t.value.label)} created.`)
+      toast(`${singular(t.value.label)} created.`, 'done')
       if (t.value.primary_key && saved.id !== undefined && saved.id !== null) router.replace(`/t/${t.value.name}/r/${encodeURIComponent(saved.id)}`)
       else router.push(`/t/${t.value.name}`)
     } else {
-      if (!changed.value.length) {
-        toast('Nothing has changed.')
-        return
-      }
+      if (!changed.value.length) return // the bar already says "No changes"
       const data = {}
       for (const k of changed.value) data[k] = form[k]
       row.value = await api.update(t.value.name, props.id, data)
       for (const [col, label] of Object.entries(row.value.labels || {})) rememberLabel(t.value.name, col, row.value.values[col], label)
       const newId = row.value.id
       fill(row.value.values)
-      toast('Saved.')
+      toast('Saved.', 'done')
       if (newId !== undefined && String(newId) !== props.id) router.replace(`/t/${t.value.name}/r/${encodeURIComponent(newId)}`)
     }
   } catch (e) {
@@ -221,7 +218,7 @@ async function remove() {
   try {
     await api.remove(t.value.name, props.id)
     original.value = JSON.parse(JSON.stringify(form))
-    toast(`${singular(t.value.label)} deleted.`)
+    toast(`${singular(t.value.label)} deleted.`, 'done')
     router.push(`/t/${t.value.name}`)
   } catch (e) {
     toast(e.message, 'error')
@@ -305,7 +302,7 @@ onBeforeRouteLeave(() => {
           </span>
           <span class="flex flex-items-center flex-gap-12 margin-left-auto">
           <span class="text-body-3 text-muted hidden-md">Ctrl/⌘ + Enter</span>
-          <span v-if="!creating && changed.length" class="text-body-3 text-muted">{{ changed.length }} unsaved {{ changed.length === 1 ? 'change' : 'changes' }}</span>
+          <span v-if="!creating" class="text-body-3 text-muted">{{ changed.length ? `${changed.length} unsaved ${changed.length === 1 ? 'change' : 'changes'}` : 'No changes' }}</span>
           <button type="submit" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 padding-x-20" :disabled="saving">
             {{ saving ? 'Saving...' : creating ? 'Create' : 'Save' }}
           </button>

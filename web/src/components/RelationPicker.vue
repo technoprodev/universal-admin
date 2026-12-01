@@ -115,6 +115,7 @@ function key(e) {
     e.preventDefault()
     pick(list[active.value])
   } else if (e.key === 'Escape') {
+    if (open.value) e.preventDefault() // closing the list, not leaving the field
     open.value = false
   } else if (e.key === 'Backspace' && !query.value && values.value.length && props.multiple) {
     unpick(values.value[values.value.length - 1])

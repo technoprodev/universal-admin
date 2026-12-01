@@ -224,6 +224,44 @@ pre[data-mono] {
   color: var(--brand-primary-2);
 }
 
+/* The toast: bottom right on a wide screen (Alloy's place); on a phone at
+   the top, across the screen, clear of the Save bar and the thumb. */
+@media (max-width: 576px) {
+  #toast {
+    inset: 12px 16px auto 16px;
+    width: auto;
+    margin: 0;
+    max-width: none;
+  }
+}
+
+/* Changing a cell in place (DataTable, on a screen with a mouse): a cell
+   that can be changed shows its edges on hover; the one being changed
+   makes room for its input; the one just saved lights green for a moment. */
+td[data-editable]:hover {
+  box-shadow: inset 0 0 0 1px var(--color-border-default);
+}
+td[data-editing] {
+  padding-top: 4px;
+  padding-bottom: 4px;
+  min-width: 220px;
+  max-width: none;
+  overflow: visible;
+  white-space: normal;
+}
+td[data-editing] .field {
+  --control-h: 32px;
+  font-size: 14px;
+}
+td[data-saved] {
+  background-color: var(--color-green-light-2);
+}
+/* A relation's suggestions drop below the cell: the list's sideways
+   scrolling would cut them off, so it lets them out while they're open. */
+[role='region']:has(td[data-editing] [data-suggest]) {
+  overflow: visible;
+}
+
 /* The record form's Save bar, while it floats over the fields below it:
    its top line turns darker, so it reads as a layer on top. At rest at the
    form's end it keeps the usual light line. */

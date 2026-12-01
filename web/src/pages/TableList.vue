@@ -2,7 +2,8 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, save } from '../api.js'
-import { state, table, column, toast, knownLabel, fetchLabels } from '../state.js'
+import { state, table, column, toast, knownLabel, fetchLabels, rememberLabel } from '../state.js'
+import { systemColumn } from '../meaning.js'
 import { readSort, writeSort, readFilters, activeFilters, optionLabel, isEmpty } from '../format.js'
 import DataTable from '../components/DataTable.vue'
 import Pager from '../components/Pager.vue'
@@ -87,7 +88,7 @@ async function emptyTable() {
   if (!ok) return
   try {
     const r = await api.emptyTable(t.value.name, t.value.name)
-    toast(`Deleted ${r.deleted.toLocaleString()} ${r.deleted === 1 ? 'row' : 'rows'}.`)
+    toast(`Deleted ${r.deleted.toLocaleString()} ${r.deleted === 1 ? 'row' : 'rows'}.`, 'done')
     load()
   } catch (e) {
     toast(e.message, 'error')
@@ -202,7 +203,7 @@ async function deleteSelected() {
   if (!ok) return
   try {
     const res = await api.bulkDelete(t.value.name, [...selected.value])
-    toast(`Deleted ${res.affected} ${res.affected === 1 ? 'row' : 'rows'}.`)
+    toast(`Deleted ${res.affected} ${res.affected === 1 ? 'row' : 'rows'}.`, 'done')
     selected.value = new Set()
     load()
   } catch (e) {
@@ -229,13 +230,25 @@ watch(
 async function applyBulk() {
   try {
     const res = await api.bulkSet(t.value.name, [...selected.value], { [bulk.column]: bulk.value })
-    toast(`Changed ${res.affected} ${res.affected === 1 ? 'row' : 'rows'}.`)
+    toast(`Changed ${res.affected} ${res.affected === 1 ? 'row' : 'rows'}.`, 'done')
     bulkPanel.value.close()
     selected.value = new Set()
     load()
   } catch (e) {
     bulk.error = e.fields?.[bulk.column] || e.message
   }
+}
+
+// Changing one cell in place (double-click, on a screen with a mouse): any
+// column the form would let you change, except long text, JSON and files,
+// which need the form's room.
+const inlineEditable = (c) =>
+  !!t.value.permissions.update && !!t.value.primary_key && c.key !== t.value.primary_key && !c.readonly && !systemColumn(t.value, c) && !['textarea', 'json', 'none'].includes(c.widget) && c.type !== 'binary'
+async function saveCell(row, key, value) {
+  const res = await api.update(t.value.name, row.id, { [key]: value })
+  for (const [col, label] of Object.entries(res.labels || {})) rememberLabel(t.value.name, col, res.values[col], label)
+  const i = result.value.rows.findIndex((r) => r.id === row.id)
+  if (i >= 0) result.value.rows[i] = { ...row, values: { ...row.values, ...res.values }, labels: { ...row.labels, ...res.labels } }
 }
 
 const rowLink = (row) => (t.value.primary_key && row.id !== undefined && row.id !== null ? `/t/${t.value.name}/r/${encodeURIComponent(row.id)}` : null)
@@ -330,6 +343,9 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
         :primary-key="t.primary_key"
         :display="t.display"
         :label="t.label"
+        :table="t.name"
+        :editable="inlineEditable"
+        :save-cell="saveCell"
         :style="loading ? 'opacity: 0.6' : ''"
         @sort="onSort"
         @toggle="toggle"
