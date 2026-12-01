@@ -10,7 +10,7 @@ import Icon from '../components/Icon.vue'
 import PageHeader from '../components/PageHeader.vue'
 import NotFound from './NotFound.vue'
 import CellValue from '../components/CellValue.vue'
-import { fieldWidth, systemColumn } from '../meaning.js'
+import { fieldGroups, systemColumn } from '../meaning.js'
 
 // One record: a form to create it (id null) or to change it, and below it
 // the lists of rows in other tables that point to it.
@@ -37,6 +37,36 @@ const systemFields = computed(() => (creating.value ? [] : fields.value.filter((
 const systemOpen = ref(false)
 const systemPeek = computed(() => systemFields.value.filter((c) => c.name === t.value.primary_key || c.auto).slice(0, 3))
 const editable = computed(() => (creating.value ? t.value.permissions.create : t.value.permissions.update))
+
+// Sections of the form, and what is still needed before it can be saved:
+// shown in the bar that stays at the bottom of the screen, so nobody has to
+// scroll back up to find the one empty required field.
+const groups = computed(() => fieldGroups(mainFields.value))
+const requiredFields = computed(() => (editable.value ? mainFields.value.filter((c) => c.required && !c.readonly) : []))
+const isEmpty = (v) => v === null || v === undefined || v === ''
+const missingRequired = computed(() => requiredFields.value.filter((c) => isEmpty(form[c.name])))
+function focusField(name) {
+  const el = document.getElementById('in-' + name)
+  const box = el?.closest('[data-field]') || el
+  box?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  const target = el?.matches('input, select, textarea, button') ? el : el?.querySelector('input, select, textarea, button')
+  target?.focus({ preventScroll: true })
+}
+
+// A new row whose key is text the database doesn't fill in (an id column
+// without a default): offer to make one instead of asking for a UUID.
+const canGenerate = (c) => creating.value && c.name === t.value.primary_key && c.type === 'string' && !c.readonly && typeof crypto !== 'undefined' && !!crypto.randomUUID
+function generate(c) {
+  form[c.name] = crypto.randomUUID()
+}
+
+// Ctrl/Cmd+Enter saves from anywhere in the form.
+function onKey(e) {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && editable.value && !saving.value) {
+    e.preventDefault()
+    save()
+  }
+}
 const title = computed(() => {
   if (creating.value) return 'New ' + singular(t.value.label)
   // A row's name, when it has one; otherwise its kind and key ("Order 12"),
@@ -183,7 +213,7 @@ onBeforeRouteLeave(() => {
     :detail="`There's no ${singular(t.label).toLowerCase()} ${props.id}. It may have been deleted.`"
     :back="{ to: `/t/${t.name}`, label: `Back to ${t.label}` }"
   />
-  <div v-else style="max-width: 960px">
+  <div v-else data-record style="max-width: 1320px">
     <router-link :to="`/t/${t.name}`" class="a a-color-reset inline-flex flex-items-center flex-gap-4 text-body-3 text-secondary hover-text-primary margin-bottom-8">
       <Icon name="back" :size="14" /> Back to {{ t.label }}
     </router-link>
@@ -202,16 +232,25 @@ onBeforeRouteLeave(() => {
         </template>
       </PageHeader>
 
-      <form class="bg-raised border border-subtle rounded-8 padding-20 padding-16-xs" @submit.prevent="save">
-        <div class="flex flex-wrap flex-gutter-12">
-          <div v-for="c in mainFields" :key="c.name" :class="fieldWidth(c)" class="margin-bottom-12">
-            <label :for="'in-' + c.name" class="block text-body-3 font-weight-600 text-primary margin-bottom-4">
-              {{ c.label }}<span v-if="c.required && !c.readonly" class="text-red-dark-1" aria-hidden="true"> *</span>
-            </label>
-            <FieldInput :id="'in-' + c.name" :table="t.name" :column="editable ? c : { ...c, readonly: true }" v-model="form[c.name]" :error="errors[c.name]" />
+      <form data-record-form @submit.prevent="save" @keydown="onKey">
+        <fieldset v-for="g in groups" :key="g.key" data-group class="border-none margin-0 padding-0 margin-bottom-24">
+          <legend v-if="groups.length > 1" class="flex flex-items-baseline flex-gap-8 padding-0 margin-bottom-12">
+            <span class="text-body-2 font-weight-700 text-primary">{{ g.label }}</span>
+            <span class="text-body-3 text-muted">{{ g.fields.length }} {{ g.fields.length === 1 ? 'field' : 'fields' }}<template v-if="g.fields.some((c) => c.required && !c.readonly && editable)"> · {{ g.fields.filter((c) => c.required && !c.readonly && !isEmpty(form[c.name])).length }}/{{ g.fields.filter((c) => c.required && !c.readonly).length }} required filled</template></span>
+          </legend>
+          <div data-fields :data-long="g.key === 'long' ? '' : null">
+            <div v-for="c in g.fields" :key="c.name" data-field :data-missing="editable && c.required && !c.readonly && isEmpty(form[c.name]) ? '' : null">
+              <div class="flex flex-items-center flex-justify-between flex-gap-8 margin-bottom-4">
+                <label :for="'in-' + c.name" class="block text-body-3 font-weight-600 text-primary">
+                  {{ c.label }}<span v-if="c.required && !c.readonly" class="text-red-dark-1" aria-hidden="true"> *</span><span v-if="c.required && !c.readonly" class="visually-hidden"> (required)</span>
+                </label>
+                <button v-if="canGenerate(c)" type="button" class="bg-transparent border-none padding-0 cursor-pointer text-body-3 font-weight-600 text-primary-1 hover-text-primary" @click="generate(c)">Generate</button>
+              </div>
+              <FieldInput :id="'in-' + c.name" :table="t.name" :column="editable ? c : { ...c, readonly: true }" v-model="form[c.name]" :error="errors[c.name]" />
+            </div>
           </div>
-        </div>
-        <details v-if="systemFields.length" class="margin-bottom-12 border-top border-subtle padding-top-8" @toggle="systemOpen = $event.target.open">
+        </fieldset>
+        <details v-if="systemFields.length" class="margin-bottom-12 padding-top-8" @toggle="systemOpen = $event.target.open">
           <summary class="flex flex-items-center flex-wrap flex-gap-8 cursor-pointer text-body-3 text-muted padding-y-4">
             <Icon name="down" :size="14" class="rotate-when-open" />
             <span class="font-weight-600 text-secondary">System</span>
@@ -225,11 +264,22 @@ onBeforeRouteLeave(() => {
             </div>
           </div>
         </details>
-        <div v-if="editable" class="flex flex-items-center flex-gap-12 border-top border-subtle padding-top-12">
-          <button type="submit" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 padding-x-20" :disabled="saving">
-            {{ saving ? 'Saving...' : creating ? 'Create' : 'Save' }}
-          </button>
+        <div v-if="editable" data-actionbar class="flex flex-items-center flex-wrap flex-gap-12 border-top border-subtle padding-y-12 sticky bottom-0 z-2 bg-base">
+          <span v-if="requiredFields.length" class="text-body-3 font-weight-600" :class="missingRequired.length ? 'text-secondary' : 'text-green-dark-1'" aria-live="polite">
+            {{ missingRequired.length ? `Required: ${requiredFields.length - missingRequired.length} of ${requiredFields.length} filled` : 'All required fields filled' }}
+          </span>
+          <span v-if="missingRequired.length" class="flex flex-wrap flex-items-center flex-gap-4">
+            <span class="text-body-3 text-muted">Still needed:</span>
+            <button v-for="c in missingRequired" :key="c.name" type="button" class="cursor-pointer text-body-3 font-weight-600 padding-x-8 padding-y-2 rounded-8 border border-subtle bg-base text-primary hover-border-primary-1" @click="focusField(c.name)">{{ c.label }}</button>
+          </span>
           <span v-if="!creating && changed.length" class="text-body-3 text-muted">{{ changed.length }} unsaved {{ changed.length === 1 ? 'change' : 'changes' }}</span>
+          <span class="flex flex-items-center flex-gap-16 margin-left-auto">
+            <span class="text-body-3 text-muted hidden-md">Ctrl/⌘ + Enter</span>
+            <router-link :to="`/t/${t.name}`" class="a a-color-reset text-body-2 font-weight-600 text-secondary hover-text-primary">Cancel</router-link>
+            <button type="submit" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 padding-x-20" :disabled="saving">
+              {{ saving ? 'Saving...' : creating ? 'Create' : 'Save' }}
+            </button>
+          </span>
         </div>
       </form>
 
