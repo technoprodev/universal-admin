@@ -26,11 +26,29 @@ function sheet(href) {
 const link = sheet(darkTheme)
 const midnight = sheet(midnightTheme)
 
+// A phone's browser paints its own bar above the page in the colour the
+// page names; without one it picks a grey that doesn't match the header.
+// The header is the raised surface, so the bar takes that colour, read
+// from the theme in use once its stylesheet has applied.
+const meta = document.createElement('meta')
+meta.name = 'theme-color'
+document.head.appendChild(meta)
+function syncBar() {
+  requestAnimationFrame(() => {
+    const c = getComputedStyle(document.documentElement).getPropertyValue('--color-bg-raised').trim()
+    if (c) meta.content = c
+  })
+}
+link.addEventListener('load', syncBar)
+midnight.addEventListener('load', syncBar)
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncBar)
+
 function apply(t) {
   link.media = t === 'dark' ? 'all' : t === 'system' ? '(prefers-color-scheme: dark)' : 'not all'
   midnight.media = t === 'midnight' ? 'all' : 'not all'
   // Native parts (scrollbars, date pickers) follow the choice too.
   document.documentElement.style.colorScheme = t === 'system' ? '' : t === 'light' ? 'light' : 'dark'
+  syncBar()
 }
 apply(theme.value)
 
