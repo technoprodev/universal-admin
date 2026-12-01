@@ -28,6 +28,7 @@ const errors = ref({})
 const loadError = ref('')
 const missing = ref(false)
 const saving = ref(false)
+const copiedFrom = ref(null)
 
 // On a new record, readonly columns (auto ids, timestamps) have nothing to show.
 const fields = computed(() => t.value.columns.filter((c) => !(creating.value && c.readonly)))
@@ -60,6 +61,21 @@ async function load() {
     try {
       prefill = JSON.parse(route.query.prefill || '{}')
     } catch {}
+    // A copy of another row: its values, except the key and what the
+    // database or the admin fills in (timestamps, counters).
+    copiedFrom.value = null
+    if (route.query.copy) {
+      try {
+        const src = await api.get(t.value.name, route.query.copy)
+        copiedFrom.value = src.values[t.value.display] ?? route.query.copy
+        for (const c of t.value.columns) {
+          if (c.name !== t.value.primary_key && !c.readonly && !c.auto) prefill[c.name] = src.values[c.name]
+        }
+        for (const [col, label] of Object.entries(src.labels || {})) rememberLabel(t.value.name, col, src.values[col], label)
+      } catch (e) {
+        toast(e.message, 'error')
+      }
+    }
     fill(prefill)
     return
   }
@@ -199,7 +215,9 @@ onBeforeRouteLeave(() => {
         </template>
         <!-- The line stays, so the page doesn't move when the counts arrive. -->
         <template v-else-if="!creating && t.related.length">Nothing points to it yet.</template>
+        <template v-else-if="creating && copiedFrom !== null">A copy of {{ copiedFrom }}. Change what differs, then create it.</template>
         <template #actions>
+          <router-link v-if="!creating && t.permissions.create" :to="{ path: `/t/${t.name}/new`, query: { copy: String(props.id) } }" class="a text-body-2">Duplicate</router-link>
           <button v-if="!creating && t.permissions.delete" type="button" class="a a-color-reset bg-transparent border-none padding-0 cursor-pointer text-body-2 text-red-dark-1" @click="remove">Delete</button>
         </template>
       </PageHeader>
