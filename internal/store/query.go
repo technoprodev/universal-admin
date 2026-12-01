@@ -47,6 +47,7 @@ type QueryOptions struct {
 	AllowChanges bool          // the person confirmed this one
 	Timeout      time.Duration //
 	Rows         int           // the most rows to return; QueryRows when 0
+	Explain      bool          // show how the database would run it, without running it
 }
 
 // Query runs one statement. It always runs read-only first, so the database,
@@ -60,6 +61,9 @@ func (s *Store) Query(ctx context.Context, query string, o QueryOptions) (*Query
 	ctx, cancel := context.WithTimeout(ctx, o.Timeout)
 	defer cancel()
 	begin := time.Now()
+	if o.Explain {
+		return s.explain(ctx, query, o, begin)
+	}
 
 	res, err := s.inTx(ctx, true, o.Timeout, func(tx *sql.Tx) (*QueryResult, error) {
 		rows, err := tx.QueryContext(ctx, query)
@@ -141,9 +145,43 @@ func (s *Store) QueryCSV(ctx context.Context, query string, timeout time.Duratio
 	return nil
 }
 
+// explain shows how the database would run a statement, without running
+// it: EXPLAIN without ANALYZE only plans. Postgres and SQLite plan inside a
+// read-only transaction. MySQL won't plan a change there, so it plans in one
+// that is always rolled back, and with FORMAT=TRADITIONAL, which leaves no
+// room for an ANALYZE (that would run it).
+func (s *Store) explain(ctx context.Context, query string, o QueryOptions, begin time.Time) (*QueryResult, error) {
+	prefix := map[string]string{"sqlite": "EXPLAIN QUERY PLAN ", "mysql": "EXPLAIN FORMAT=TRADITIONAL "}[s.db.Driver]
+	if prefix == "" {
+		prefix = "EXPLAIN "
+	}
+	readOnly := s.db.Driver != "mysql"
+	res, err := s.tx(ctx, readOnly, false, o.Timeout, func(tx *sql.Tx) (*QueryResult, error) {
+		rows, err := tx.QueryContext(ctx, prefix+query)
+		if err != nil {
+			return nil, err
+		}
+		return readRows(rows, o.Rows)
+	})
+	if err != nil {
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			return nil, &QueryTimeoutError{o.Timeout}
+		}
+		return nil, s.queryError(err)
+	}
+	res.TookMS = time.Since(begin).Milliseconds()
+	return res, nil
+}
+
 // inTx runs fn on one connection in a transaction that is read-only when
 // asked, and rolled back unless it changed data on purpose.
 func (s *Store) inTx(ctx context.Context, readOnly bool, timeout time.Duration, fn func(*sql.Tx) (*QueryResult, error)) (*QueryResult, error) {
+	return s.tx(ctx, readOnly, !readOnly, timeout, fn)
+}
+
+// tx is inTx with the commit chosen apart: a transaction that may write but
+// is rolled back all the same.
+func (s *Store) tx(ctx context.Context, readOnly, commit bool, timeout time.Duration, fn func(*sql.Tx) (*QueryResult, error)) (*QueryResult, error) {
 	conn, err := s.db.SQL.Conn(ctx)
 	if err != nil {
 		return nil, err
@@ -182,7 +220,7 @@ func (s *Store) inTx(ctx context.Context, readOnly bool, timeout time.Duration, 
 	if err != nil {
 		return nil, err
 	}
-	if !readOnly {
+	if commit {
 		if err := tx.Commit(); err != nil {
 			return nil, err
 		}

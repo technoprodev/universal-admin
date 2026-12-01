@@ -32,7 +32,7 @@ It is not a dashboard, a reporting tool, or a place for business logic.
 | Setup page | How the admin is set up, in words: an overview of what the database had and what the admin adds, each table's size, indexes and notes, which settings came from your config, which were guessed, which tables and columns are hidden, and the whole setup as YAML to copy. |
 | Login | Adminer's way: people log in with their own database account, and pick a database when the config names none. The database checks the password, and the account's rights decide what each person sees and may change. Superuser accounts are refused unless the config allows them. |
 | People | For accounts that may create accounts: who can do what, in words ("Can view Customers and Outlets", "Can edit only Email in Customers"), read from the database's own rights. New accounts, passwords, and view, add, edit or delete per table or per column, each confirmed in words first and logged; never your own account or a superuser. Rights from a group or row rules are named as set elsewhere and left alone. |
-| Query | A SQL scratchpad: Ctrl/Cmd+Enter runs the selection or the statement the cursor is in, the script stays in your browser, results show as a table or download as CSV. Read-only unless the config says `query: write`, and then it asks before changing data. |
+| Query | A SQL scratchpad: Ctrl/Cmd+Enter runs the selection or the statement the cursor is in, the script stays in your browser, results show as a table or download as CSV. Explain shows how the database would run a statement without running it, and a .sql file can be opened into the script. Read-only unless the config says `query: write`, and then it asks before changing data. |
 
 ## Quick start
 

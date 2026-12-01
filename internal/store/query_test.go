@@ -1,6 +1,7 @@
 package store_test
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"testing"
@@ -96,6 +97,27 @@ func TestQueryTimeLimit(t *testing.T) {
 		}
 		if _, err := s.Query(ctx, "SELECT 1", readOnly); err != nil {
 			t.Errorf("the connection works after a stopped query: %v", err)
+		}
+	})
+}
+
+func TestExplainShowsThePlanWithoutRunningIt(t *testing.T) {
+	each(t, func(t *testing.T, s *store.Store) {
+		ctx := context.Background()
+		o := store.QueryOptions{Timeout: 5 * time.Second, Explain: true, Write: true, AllowChanges: true}
+		r, err := s.Query(ctx, "SELECT * FROM customers WHERE email = 'ana@x.com'", o)
+		if err != nil || len(r.Rows) == 0 || r.Changed != nil {
+			t.Fatalf("explain select: %+v %v", r, err)
+		}
+		if _, err := s.Query(ctx, "DELETE FROM orders", o); err != nil {
+			t.Fatalf("explain delete: %v", err)
+		}
+		if _, err := s.Query(ctx, "ANALYZE DELETE FROM orders", o); err == nil && s.Driver() == "mysql" {
+			t.Error("MySQL's EXPLAIN ANALYZE would run it")
+		}
+		left, _ := s.List(ctx, "orders", store.ListParams{})
+		if left.Total != 3 {
+			t.Errorf("explaining a delete deleted %d rows", 3-left.Total)
 		}
 	})
 }

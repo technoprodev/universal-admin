@@ -38,6 +38,8 @@ const result = ref(null)
 const error = ref('')
 const ran = ref('')
 const running = ref(false)
+const explained = ref(false) // the result is a plan, not rows
+const fileInput = ref(null)
 
 let saveTimer
 watch(script, (s) => {
@@ -50,13 +52,14 @@ function remember(sql) {
   store(HISTORY, JSON.stringify(history.value))
 }
 
-async function run(sql, allowChanges = false) {
+async function run(sql, allowChanges = false, explain = false) {
   running.value = true
   error.value = ''
   ran.value = sql
+  explained.value = explain
   try {
-    result.value = await api.query(sql, allowChanges)
-    remember(sql)
+    result.value = await api.query(sql, allowChanges, explain)
+    if (!explain) remember(sql)
     return true
   } catch (e) {
     if (e.needsConfirm && !allowChanges) {
@@ -81,6 +84,25 @@ function runCurrent() {
   const st = current()
   if (!st) return toast('Nothing to run: write a query first.')
   run(st.text)
+}
+
+// How the database would run the statement, without running it.
+function explainCurrent() {
+  const st = current()
+  if (!st) return toast('Nothing to explain: write a query first.')
+  run(st.text, false, true)
+}
+
+// A .sql file from this computer goes at the end of the script, to read
+// through and run statement by statement or all at once.
+async function openFile(e) {
+  const f = e.target.files?.[0]
+  e.target.value = ''
+  if (!f) return
+  if (f.size > 2 * 1024 * 1024) return toast('That file is over 2 MB: run it with the database\'s own tools instead.', 'error')
+  const text = (await f.text()).trim()
+  script.value = script.value.trim() ? script.value.trimEnd() + '\n\n' + text + '\n' : text + '\n'
+  toast(`Added ${f.name} to the end of the script.`)
 }
 
 async function runAll() {
@@ -124,6 +146,7 @@ const summary = computed(() => {
   const r = result.value
   if (!r) return ''
   const took = `${r.took_ms.toLocaleString()} ms`
+  if (explained.value) return `How the database would run it (nothing was run) · ${took}`
   if (r.changed !== null) return `${r.changed.toLocaleString()} ${r.changed === 1 ? 'row' : 'rows'} changed · ${took}`
   if (r.truncated) return `The first ${r.rows.length.toLocaleString()} rows · ${took} · Download CSV for all of them`
   return `${r.rows.length.toLocaleString()} ${r.rows.length === 1 ? 'row' : 'rows'} · ${took}`
@@ -156,6 +179,11 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
         <Icon name="play" :size="14" /> Run
       </button>
       <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" :disabled="running" @click="runAll">Run all</button>
+      <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" :disabled="running" title="How the database would run it, without running it" @click="explainCurrent">Explain</button>
+      <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12" @click="fileInput.click()">
+        <Icon name="upload" :size="14" /> Open .sql file
+      </button>
+      <input ref="fileInput" type="file" accept=".sql,.txt,text/plain" hidden @change="openFile">
       <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12" @click="download">
         <Icon name="download" :size="14" /> Download CSV
       </button>

@@ -510,6 +510,7 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 type queryBody struct {
 	SQL          string `json:"sql"`
 	AllowChanges bool   `json:"allow_changes"`
+	Explain      bool   `json:"explain"`
 }
 
 func (s *Server) queryBody(w http.ResponseWriter, r *http.Request) (queryBody, bool) {
@@ -539,6 +540,7 @@ func (s *Server) query(w http.ResponseWriter, r *http.Request) {
 	res, err := ws(r).Store.Query(r.Context(), body.SQL, store.QueryOptions{
 		Write:        s.cfg.QueryMode() == "write",
 		AllowChanges: body.AllowChanges,
+		Explain:      body.Explain,
 		Timeout:      s.cfg.QueryLimit(),
 	})
 	var timeout *store.QueryTimeoutError

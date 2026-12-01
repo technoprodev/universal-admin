@@ -469,6 +469,10 @@
         },
         "allow_changes": {
           "type": "boolean"
+        },
+        "explain": {
+          "type": "boolean",
+          "description": "Show how the database would run the statement (EXPLAIN, or EXPLAIN QUERY PLAN on SQLite) instead of running it. Never changes data."
         }
       }
     },

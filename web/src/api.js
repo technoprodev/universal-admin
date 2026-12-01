@@ -73,7 +73,7 @@ export const api = {
   counts: (table, params) => call('POST', `tables/${e(table)}/counts`, params),
   relatedCounts: (table, id) => call('GET', `tables/${e(table)}/rows/${e(id)}/related`),
   search: (q) => call('POST', 'search', { q }),
-  query: (sql, allowChanges = false) => call('POST', 'query', allowChanges ? { sql, allow_changes: true } : { sql }),
+  query: (sql, allowChanges = false, explain = false) => call('POST', 'query', { sql, ...(allowChanges && { allow_changes: true }), ...(explain && { explain: true }) }),
   // queryCSV fetches every row of a reading query as a CSV file (a Blob).
   queryCSV: (sql) => file('query/csv', { sql }),
   // listCSV fetches a table's list as filtered, every row, as a CSV file.
