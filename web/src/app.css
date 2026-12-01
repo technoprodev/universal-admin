@@ -246,3 +246,12 @@ pre[data-mono] {
 [data-actionbar][data-stuck] {
   border-top-color: var(--color-border-strong);
 }
+/* At rest it sits in the card's bottom corners: it rounds with them (the
+   card's 8px less its 1px border), and squares when they do. */
+[data-actionbar]:not([data-stuck]) {
+  border-bottom-left-radius: 7px;
+  border-bottom-right-radius: 7px;
+}
+[data-rounded='off'] [data-actionbar] {
+  border-radius: 0;
+}
