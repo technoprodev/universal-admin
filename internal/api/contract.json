@@ -24,7 +24,9 @@
         "only_listed",
         "tables",
         "views",
-        "yaml"
+        "yaml",
+        "types",
+        "types_fallback"
       ],
       "properties": {
         "database": {
@@ -115,6 +117,41 @@
         "yaml": {
           "type": "string",
           "description": "The whole configuration in effect as a config file, database password left out."
+        },
+        "types": {
+          "type": "array",
+          "description": "How this database's column types are read: which become which kind, with that kind's input and filter.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "types",
+              "widget",
+              "filter"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "types": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "widget": {
+                "type": "string"
+              },
+              "filter": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "types_fallback": {
+          "type": "string",
+          "description": "The kind any other type becomes."
         }
       }
     },

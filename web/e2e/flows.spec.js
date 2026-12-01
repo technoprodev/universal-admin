@@ -79,7 +79,9 @@ test('the Setup page reads the config and offers it as YAML', async ({ page }) =
   const errors = watch(page)
   await login(page)
   await page.goto('setup')
-  await expect(page.getByText('SQLite', { exact: true })).toBeVisible()
+  await expect(page.getByText('SQLite', { exact: true }).first()).toBeVisible()
+  await page.locator('summary', { hasText: 'How types are read' }).click()
+  await expect(page.locator('[data-types]')).toContainText('Any other type is read as text.')
   await expect(page.getByText('No login', { exact: true })).toBeVisible()
   await page.locator('summary', { hasText: 'Customers' }).click()
   // Status's choices come from e2e/config.yaml, so they read as set in the config.

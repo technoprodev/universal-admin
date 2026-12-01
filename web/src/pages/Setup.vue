@@ -107,6 +107,15 @@ function columnLines(c) {
   if (c.readonly && !c.auto) lines.push(['Read-only', 'Yes', src('readonly')])
   return lines
 }
+// What the admin works out from names when the database doesn't say; each
+// can be turned off in the config.
+const nameRules = [
+  ['A *_id column with no foreign key, when a table of that name exists', 'Links to it', 'type: int'],
+  ['created_at, updated_at', 'Fill themselves in', 'auto: none'],
+  ['A *_count column', 'Read-only', 'readonly: false'],
+  ['Names that look secret (password, token, digest)', 'Hidden', 'hidden: false'],
+  ['Framework tables (schema_migrations and the like)', 'Hidden', 'hidden: false'],
+]
 const sourceClass = { config: 'text-green-dark-1 font-weight-600', name: 'text-blue-dark-1 font-weight-600', '': 'text-primary' }
 const sourceTitle = { config: 'Set in your config file', name: 'Worked out from the name', '': 'From the database' }
 
@@ -168,6 +177,58 @@ async function copyYAML() {
       <ul class="text-body-2 text-secondary margin-bottom-24" style="padding-left: 20px">
         <li v-for="line in summary" :key="line" class="margin-bottom-4">{{ line }}</li>
       </ul>
+
+      <details class="bg-raised border border-subtle rounded-8 margin-bottom-24" data-types>
+        <summary class="flex flex-items-center flex-gap-8 padding-x-16 padding-y-12 cursor-pointer">
+          <span class="grow-1 text-body-2 font-weight-600 text-primary">How types are read</span>
+          <span class="text-body-3 text-muted">{{ driverName[setup.database.driver] }}</span>
+          <Icon name="down" :size="16" class="rotate-when-open shrink-0 text-muted" />
+        </summary>
+        <div class="border-top border-subtle padding-x-16 padding-y-8">
+          <div class="flex flex-wrap flex-gutter-24">
+            <div v-for="k in setup.types" :key="k.kind" class="width-50 width-100-sm border-bottom border-subtle padding-y-12">
+              <div class="text-body-2 font-weight-700 text-primary margin-bottom-8">{{ kindWords[k.kind] || k.kind }}</div>
+              <dl class="margin-0 text-body-3">
+                <div class="flex flex-gap-12 padding-y-2">
+                  <dt class="text-muted shrink-0" style="width: 80px">{{ driverName[setup.database.driver] }}</dt>
+                  <dd class="margin-0 flex flex-wrap flex-gap-4 min-width-0">
+                    <code v-for="ty in k.types" :key="ty" class="bg-sunken text-primary-1 rounded-4 padding-x-4">{{ ty }}</code>
+                  </dd>
+                </div>
+                <div class="flex flex-gap-12 padding-y-2">
+                  <dt class="text-muted shrink-0" style="width: 80px">Input</dt>
+                  <dd class="margin-0 text-primary">{{ widgetWords[k.widget] || k.widget }}</dd>
+                </div>
+                <div class="flex flex-gap-12 padding-y-2">
+                  <dt class="text-muted shrink-0" style="width: 80px">Filter</dt>
+                  <dd class="margin-0 text-primary">{{ filterWords[k.filter] || k.filter }}</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+          <p class="text-body-3 text-muted padding-y-12 margin-0">Any other type is read as {{ (kindWords[setup.types_fallback] || setup.types_fallback).toLowerCase() }}.</p>
+
+          <div class="border-top border-subtle padding-y-12">
+            <div class="text-body-2 font-weight-700 text-primary margin-bottom-8">From the database's rules</div>
+            <ul class="ul-unstyled margin-0 text-body-3 text-secondary">
+              <li class="padding-y-2">A foreign key makes a column a link: pick by name, filter by several.</li>
+              <li class="padding-y-2">A column that can't be empty and has no default is required.</li>
+              <li class="padding-y-2">A key the database numbers itself is read-only.</li>
+            </ul>
+          </div>
+
+          <div class="border-top border-subtle padding-y-12">
+            <div class="text-body-2 font-weight-700 text-blue-dark-1 margin-bottom-8">Worked out from names</div>
+            <dl class="margin-0 text-body-3">
+              <div v-for="[when, then, off] in nameRules" :key="when" class="flex flex-wrap flex-gap-x-12 padding-y-4 border-bottom border-subtle">
+                <dt class="text-secondary" style="flex: 1 1 220px">{{ when }}</dt>
+                <dd class="margin-0 text-primary" style="flex: 1 1 160px">{{ then }}</dd>
+                <dd class="margin-0 text-muted" style="flex: 1 1 180px">Turn off: <code>{{ off }}</code></dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </details>
 
       <h2 class="text-body-1 font-weight-700 text-primary margin-bottom-4">Tables</h2>
       <p class="text-body-3 text-muted margin-bottom-12">

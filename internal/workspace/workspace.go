@@ -283,12 +283,19 @@ func (m *Manager) build(ctx context.Context, l config.Login, database string) (*
 	if manages, err := conn.ManagesAccounts(ctx); err == nil {
 		mdl.People = manages
 	}
+	setup := model.Explain(m.cfg, database, schema, mdl, l.Username)
+	rows, fallback := db.TypeTable(conn.Driver)
+	setup.Types, setup.TypesFallback = []model.SetupType{}, string(fallback)
+	for _, r := range rows {
+		w, f := model.KindDefaults(string(r.Kind))
+		setup.Types = append(setup.Types, model.SetupType{Kind: string(r.Kind), Types: r.Types, Widget: w, Filter: f})
+	}
 	return &Workspace{
 		Account:  l.Username,
 		Database: database,
 		DB:       conn,
 		Store:    store.New(conn, schema, mdl),
-		Setup:    model.Explain(m.cfg, database, schema, mdl, l.Username),
+		Setup:    setup,
 		used:     time.Now(),
 	}, nil
 }

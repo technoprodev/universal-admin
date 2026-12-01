@@ -24,6 +24,22 @@ type Setup struct {
 	Tables     []SetupTable  `json:"tables"`
 	Views      []*View       `json:"views"`
 	YAML       string        `json:"yaml"`
+	// Types says how this database's column types are read: which become
+	// which kind, and the input and filter each kind gets.
+	Types         []SetupType `json:"types"`
+	TypesFallback string      `json:"types_fallback"`
+}
+
+type SetupType struct {
+	Kind   string   `json:"kind"`
+	Types  []string `json:"types"`
+	Widget string   `json:"widget"`
+	Filter string   `json:"filter"`
+}
+
+// KindDefaults is the input and filter a kind gets when nothing says otherwise.
+func KindDefaults(kind string) (widget, filter string) {
+	return defaultWidget[kind], defaultFilter[kind]
 }
 
 type SetupLogin struct {
