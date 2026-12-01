@@ -187,7 +187,7 @@ FROM generate_series(1, 14) AS i;
 INSERT INTO project_members (project_id, member_id)
 SELECT 1 + i % 14, 1 + (i * 7) % 24 FROM generate_series(1, 40) AS i;
 
-INSERT INTO tasks (project_id, assignee_id, title, state, hours, due_at, created_at)
+INSERT INTO tasks (project_id, assignee_id, title, state, hours, due_at, created_at, updated_at)
 SELECT
   1 + i % 14,
   CASE WHEN i % 6 = 0 THEN NULL ELSE 1 + (i * 3) % 24 END,
@@ -195,7 +195,9 @@ SELECT
   (ARRAY['todo', 'doing', 'done', 'done']::task_state[])[1 + i % 4],
   CASE WHEN i % 5 = 0 THEN NULL ELSE round((0.5 + i * 0.75)::numeric, 2) END,
   CASE WHEN i % 4 = 0 THEN NULL ELSE TIMESTAMPTZ '2026-11-25 17:00+07' + i * interval '19 hours' END,
-  date_trunc('hour', now()) - (131 - i) * interval '13 hours'  -- always in the past, the newest last
+  date_trunc('hour', now()) - (131 - i) * interval '13 hours',  -- always in the past, the newest last
+  -- changed some time after it was made, never in the future, in no order
+  date_trunc('hour', now()) - (131 - i) * interval '13 hours' + ((i * 7919) % ((131 - i) * 780)) * interval '1 minute'
 FROM generate_series(1, 130) AS i;
 
 INSERT INTO every_type (a_varchar, a_char, a_text, a_uuid, an_inet, a_cidr, a_macaddr, a_smallint, an_integer, a_bigint, a_numeric, a_real, a_double, a_money, a_boolean, a_date, a_timestamp, a_timestamptz, a_time, a_timetz, an_enum, a_json, a_jsonb, a_bytea, an_int_array, an_interval, an_xml) VALUES

@@ -298,9 +298,12 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
         <span class="absolute top-0 bottom-0 left-0 flex flex-items-center flex-justify-center text-muted" style="width: 32px; pointer-events: none"><Icon name="search" :size="16" /></span>
         <input v-model="searchText" class="field field-sm padding-left-32" type="search" :placeholder="'Search ' + t.label.toLowerCase()" :aria-label="'Search ' + t.label">
       </div>
-      <div class="flex flex-items-center flex-gap-8 margin-left-auto">
-        <button type="button" popovertarget="sort-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12">
-          <Icon name="sort" :size="16" class="shrink-0" /><span class="text-nowrap">Sort: {{ sortLabel }}</span>
+      <!-- On a phone the buttons fill the row: Sort takes what's left, and a
+           long sort ("Updated at, newest first") ends in "…" rather than
+           spilling out. -->
+      <div class="flex flex-items-center flex-gap-8 margin-left-auto width-100-xs">
+        <button type="button" popovertarget="sort-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-justify-center flex-gap-4 padding-x-12 min-width-0 grow-1-xs" :title="'Sort: ' + sortLabel">
+          <Icon name="sort" :size="16" class="shrink-0" /><span class="text-nowrap text-ellipsis min-width-0">Sort: {{ sortLabel }}</span>
         </button>
         <div id="sort-menu" ref="sortMenu" popover class="menu menu-end padding-4 bg-raised border border-subtle rounded-8 shadow-3">
           <template v-for="c in columns" :key="c.key">
@@ -318,12 +321,12 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
             </button>
           </template>
         </div>
-        <button v-if="filterable.length" type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12" @click="openFilters">
+        <button v-if="filterable.length" type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12 shrink-0" @click="openFilters">
           <Icon name="filter" :size="16" /> Filters
           <span v-if="chips.length" class="inline-flex flex-items-center flex-justify-center padding-x-4 rounded-4 text-body-4 font-weight-700 bg-primary-1 text-white" style="min-width: 18px; height: 18px">{{ chips.length }}</span>
         </button>
         <!-- Which columns the list shows, for this person, in this browser. -->
-        <button type="button" popovertarget="columns-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-8" aria-label="Columns" title="Columns"><Icon name="columns" :size="16" /></button>
+        <button type="button" popovertarget="columns-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-8 shrink-0" aria-label="Columns" title="Columns"><Icon name="columns" :size="16" /></button>
         <div id="columns-menu" popover class="menu menu-end padding-4 bg-raised border border-subtle rounded-8 shadow-3" style="max-height: 70vh; overflow-y: auto">
           <div class="padding-x-12 padding-y-8 text-body-3 font-weight-600 text-muted">Show in the list</div>
           <label v-for="c in t.columns" :key="c.name" class="flex flex-items-center flex-gap-8 padding-x-12 padding-y-4 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap">
@@ -336,7 +339,7 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
           </div>
         </div>
         <!-- Less frequent actions on the whole table. -->
-        <button type="button" popovertarget="table-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-8" aria-label="More actions"><Icon name="more" :size="16" /></button>
+        <button type="button" popovertarget="table-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-8 shrink-0" aria-label="More actions"><Icon name="more" :size="16" /></button>
         <div id="table-menu" ref="tableMenu" popover class="menu menu-end padding-4 bg-raised border border-subtle rounded-8 shadow-3">
           <button type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="downloadCSV">
             <Icon name="download" :size="16" /> {{ chips.length || search ? 'Download these rows (CSV)' : 'Download all rows (CSV)' }}
