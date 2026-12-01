@@ -283,6 +283,7 @@ func (m *Manager) build(ctx context.Context, l config.Login, database string) (*
 	if manages, err := conn.ManagesAccounts(ctx); err == nil {
 		mdl.People = manages
 	}
+	mdl.Processes = m.cfg.Processes && conn.Driver != "sqlite"
 	setup := model.Explain(m.cfg, database, schema, mdl, l.Username)
 	rows, fallback := db.TypeTable(conn.Driver)
 	setup.Types, setup.TypesFallback = []model.SetupType{}, string(fallback)

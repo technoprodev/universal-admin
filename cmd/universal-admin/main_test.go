@@ -92,7 +92,7 @@ func TestInitWritesAConfigThatLoads(t *testing.T) {
 	if err := run([]string{"init", "--db", dbURL, "--out", out}, nil, io.Discard, &stderr); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(stderr.String(), "7 tables") {
+	if !strings.Contains(stderr.String(), "8 tables") {
 		t.Errorf("summary: %s", stderr.String())
 	}
 	raw, _ := os.ReadFile(out)
@@ -153,7 +153,7 @@ func TestCheckAConfig(t *testing.T) {
 
 	os.WriteFile(path, []byte("connect: '"+dbURL+"'\ndatabases:\n  shop:\n    tables:\n      customers: {label: Members}\n"), 0o644)
 	var out strings.Builder
-	if err := run([]string{"check", "--config", path}, nil, &out, io.Discard); err != nil || !strings.Contains(out.String(), "databases.shop matches the database: 7 tables") {
+	if err := run([]string{"check", "--config", path}, nil, &out, io.Discard); err != nil || !strings.Contains(out.String(), "databases.shop matches the database: 8 tables") {
 		t.Errorf("a right config: %v\n%s", err, out.String())
 	}
 

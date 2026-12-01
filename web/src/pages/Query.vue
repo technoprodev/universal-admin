@@ -34,6 +34,30 @@ const script = ref(load(KEY, '-- Ctrl+Enter (Cmd+Enter on a Mac) runs the statem
 const history = ref(JSON.parse(load(HISTORY, '[]')))
 const editor = ref(null)
 const confirm = ref(null)
+
+// Queries running in the database now (config processes: true), with a way
+// to stop one; the database decides which this account sees and may stop.
+const processes = ref(null)
+const processError = ref('')
+async function loadProcesses() {
+  processError.value = ''
+  try {
+    processes.value = (await api.processes()).processes
+  } catch (e) {
+    processError.value = e.message
+  }
+}
+async function stopProcess(p) {
+  const ok = await confirm.value.ask('Stop this query?', `${p.account}, running for ${p.seconds}s:\n\n${p.query}`, 'Stop it')
+  if (!ok) return
+  try {
+    await api.stopProcess(p.id)
+    toast('Stopped.')
+  } catch (e) {
+    toast(e.message, 'error')
+  }
+  loadProcesses()
+}
 const result = ref(null)
 const error = ref('')
 const ran = ref('')
@@ -227,6 +251,38 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
           :title="'Add to the script: ' + h"
           @click="useAgain(h)"
         >{{ firstLine(h) }}</button>
+      </div>
+    </details>
+
+    <details v-if="state.schema?.processes" class="bg-raised border border-subtle rounded-8 margin-top-12" @toggle="$event.target.open && loadProcesses()">
+      <summary class="flex flex-items-center flex-gap-8 padding-x-16 padding-y-12 cursor-pointer">
+        <span class="grow-1 text-body-2 font-weight-600 text-primary">Running in the database</span>
+        <span v-if="processes" class="text-body-3 text-muted">{{ processes.length }}</span>
+        <Icon name="down" :size="16" class="rotate-when-open text-muted" />
+      </summary>
+      <div class="border-top border-subtle padding-16">
+        <div class="flex flex-items-center flex-gap-8 margin-bottom-12">
+          <p class="grow-1 text-body-3 text-muted">Other sessions on this database, as your account may see them. Stop ends the query, not the session.</p>
+          <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" @click="loadProcesses">Refresh</button>
+        </div>
+        <p v-if="processError" class="text-body-2 text-red-dark-1">{{ processError }}</p>
+        <p v-else-if="processes && !processes.length" class="text-body-2 text-secondary">Nothing else is running.</p>
+        <div v-else-if="processes" class="overflow-x-auto">
+          <table class="table table-compact text-body-2">
+            <thead>
+              <tr><th class="text-left text-muted font-weight-500 text-body-3">Account</th><th class="text-left text-muted font-weight-500 text-body-3">State</th><th class="text-right text-muted font-weight-500 text-body-3">For</th><th class="text-left text-muted font-weight-500 text-body-3">Query</th><th></th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="p in processes" :key="p.id">
+                <td class="text-nowrap">{{ p.account }}</td>
+                <td class="text-nowrap text-secondary">{{ p.state || '—' }}</td>
+                <td class="text-right text-nowrap text-secondary">{{ p.seconds }}s</td>
+                <td data-clip data-mono :title="p.query">{{ p.query || '—' }}</td>
+                <td class="text-right"><button v-if="p.query" type="button" class="a a-color-reset bg-transparent border-none padding-0 cursor-pointer text-body-2 text-red-dark-1" @click="stopProcess(p)">Stop</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </details>
 

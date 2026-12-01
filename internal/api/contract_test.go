@@ -61,6 +61,8 @@ var routes = []route{
 	{"DELETE", regexp.MustCompile(`^/api/people/[^/]+$`), "", "people"},
 	{"POST", regexp.MustCompile(`^/api/query$`), "queryRequest", "queryResult"},
 	{"POST", regexp.MustCompile(`^/api/search$`), "searchRequest", "searchResult"},
+	{"GET", regexp.MustCompile(`^/api/processes$`), "", "processes"},
+	{"POST", regexp.MustCompile(`^/api/processes/[^/]+/stop$`), "", "stopResult"},
 	{"POST", regexp.MustCompile(`^/api/(tables|views)/[^/]+/list$`), "listRequest", "listResult"},
 	{"POST", regexp.MustCompile(`^/api/tables/[^/]+/rows$`), "rowData", "row"},
 	{"GET", regexp.MustCompile(`^/api/tables/[^/]+/rows/[^/]+$`), "", "row"},
@@ -69,6 +71,8 @@ var routes = []route{
 	{"DELETE", regexp.MustCompile(`^/api/tables/[^/]+/rows/[^/]+$`), "", "deleteResult"},
 	{"POST", regexp.MustCompile(`^/api/tables/[^/]+/rows/[^/]+/files/[^/]+$`), "fileUpload", "row"},
 	{"POST", regexp.MustCompile(`^/api/tables/[^/]+/bulk$`), "bulkRequest", "bulkResult"},
+	{"POST", regexp.MustCompile(`^/api/tables/[^/]+/import$`), "importRequest", "importResult"},
+	{"POST", regexp.MustCompile(`^/api/tables/[^/]+/empty$`), "emptyRequest", "emptyResult"},
 	{"POST", regexp.MustCompile(`^/api/tables/[^/]+/counts$`), "listRequest", "countsResult"},
 	{"GET", regexp.MustCompile(`^/api/tables/[^/]+/columns/[^/]+/options$`), "", "optionsResult"},
 }

@@ -49,6 +49,8 @@ export const customers = {
   sort: { column: 'id', desc: true },
   permissions: { create: true, read: true, update: true, delete: true },
   bulk_edit: ['status', 'outlet_id'],
+  import: false,
+  empty: false,
   related: [{ table: 'orders', via: 'customer_id', label: 'Orders' }],
   linking: false,
 }
@@ -63,12 +65,15 @@ export const outlets = {
   sort: { column: 'id', desc: true },
   permissions: { create: true, read: true, update: true, delete: true },
   bulk_edit: [],
+  import: false,
+  empty: false,
   related: [{ table: 'customers', via: 'outlet_id', label: 'Customers' }],
   linking: false,
 }
 
 export const model = {
   people: false,
+  processes: false,
   tables: [customers, outlets],
   views: [
     {

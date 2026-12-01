@@ -18,6 +18,10 @@ type Model struct {
 	// People says the account may manage accounts, so it gets the page of
 	// who can do what. Set by whoever opens the database.
 	People bool `json:"people"`
+	// Processes says the query page shows running queries (the config's
+	// processes: true, on an engine that has them). Set by whoever opens
+	// the database.
+	Processes bool `json:"processes"`
 	// HiddenTables says why each table not in Tables is hidden: "config",
 	// "only_listed" or "guess". For the Setup page; the app never sees it.
 	HiddenTables map[string]string `json:"-"`
@@ -34,6 +38,8 @@ type Table struct {
 	Sort        Sort        `json:"sort"`
 	Permissions Permissions `json:"permissions"`
 	BulkEdit    []string    `json:"bulk_edit"`
+	Import      bool        `json:"import"` // rows can be added from a CSV file
+	Empty       bool        `json:"empty"`  // every row can be deleted at once
 	Related     []Related   `json:"related"`
 	// Linking says the table mostly links two others (customer_tags:
 	// customer_id, tag_id): people reach it through those, so the sidebar
@@ -310,10 +316,13 @@ func (r *resolver) table(dt *dbschema.Table) *Table {
 	}
 
 	t.Permissions = permissions(tc.Permissions)
+	// Emptying needs no key: it deletes every row, not one.
+	t.Empty = tc.Empty && t.Permissions.Delete
 	if t.PrimaryKey == "" {
 		// Without a single key a row can't be addressed, so it can't be edited.
 		t.Permissions.Update, t.Permissions.Delete = false, false
 	}
+	t.Import = tc.Import && t.Permissions.Create
 
 	for _, name := range r.names(where+".bulk_edit", t, tc.BulkEdit) {
 		c := t.Column(name)

@@ -635,23 +635,7 @@ func (s *Store) Create(ctx context.Context, name string, data map[string]any) (*
 	if err != nil {
 		return nil, err
 	}
-	q := s.db.NewQuery().Write("INSERT INTO ", s.db.Quote(t.Name))
-	if len(cols) == 0 {
-		if s.db.Driver == "mysql" {
-			q.Write(" () VALUES ()")
-		} else {
-			q.Write(" DEFAULT VALUES")
-		}
-	} else {
-		q.Write(" (")
-		for i, c := range cols {
-			if i > 0 {
-				q.Write(", ")
-			}
-			q.Write(s.db.Quote(c))
-		}
-		q.Write(") VALUES (").ArgList(vals).Write(")")
-	}
+	q := s.insert(t, cols, vals)
 
 	if t.PrimaryKey == "" {
 		if _, err := s.db.SQL.ExecContext(ctx, q.SQL(), q.Args...); err != nil {
@@ -692,6 +676,25 @@ func (s *Store) Create(ctx context.Context, name string, data map[string]any) (*
 		return nil, invalid("%s was saved, but its key wasn't sent or generated, so it can't be shown", t.Label)
 	}
 	return s.Get(ctx, name, readValue(s.kind(t.Name, t.PrimaryKey), id))
+}
+
+// insert is the INSERT of one row's prepared columns and values.
+func (s *Store) insert(t *model.Table, cols []string, vals []any) *db.Query {
+	q := s.db.NewQuery().Write("INSERT INTO ", s.db.Quote(t.Name))
+	if len(cols) == 0 {
+		if s.db.Driver == "mysql" {
+			return q.Write(" () VALUES ()")
+		}
+		return q.Write(" DEFAULT VALUES")
+	}
+	q.Write(" (")
+	for i, c := range cols {
+		if i > 0 {
+			q.Write(", ")
+		}
+		q.Write(s.db.Quote(c))
+	}
+	return q.Write(") VALUES (").ArgList(vals).Write(")")
 }
 
 // Update changes the given columns of one row and returns it as stored.

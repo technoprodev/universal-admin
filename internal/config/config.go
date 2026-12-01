@@ -39,6 +39,9 @@ type Config struct {
 	Query string `yaml:"query,omitempty"`
 	// QueryTimeout stops a query that runs longer, e.g. "30s" (the default).
 	QueryTimeout string `yaml:"query_timeout,omitempty"`
+	// Processes shows the database's running queries on the query page,
+	// with a way to stop one; the database's own rights decide which.
+	Processes bool `yaml:"processes,omitempty"`
 	// OnlyListed limits the database picker to the databases named under
 	// Databases.
 	OnlyListed bool `yaml:"only_listed,omitempty"`
@@ -66,6 +69,11 @@ type Table struct {
 	Sort        string           `yaml:"sort,omitempty"` // "column" or "column desc"
 	Permissions *Permissions     `yaml:"permissions,omitempty"`
 	BulkEdit    []string         `yaml:"bulk_edit,omitempty"`
+	// Import lets people add rows from a CSV file, checked before saving.
+	Import bool `yaml:"import,omitempty"`
+	// Empty lets people delete every row at once, after typing the table's
+	// name.
+	Empty bool `yaml:"empty,omitempty"`
 	// Related lists child tables shown on a record's page. When unset, every
 	// table with a foreign key to this one is shown.
 	Related []Related `yaml:"related,omitempty"`

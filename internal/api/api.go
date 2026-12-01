@@ -15,6 +15,8 @@
 //	GET    /api/tables/{table}/rows/{id}/files/{column}  a binary column's bytes, as a download
 //	POST   /api/tables/{table}/rows/{id}/files/{column}  {data}: put a file there (base64), or empty it (null)
 //	POST   /api/tables/{table}/bulk              {ids, set} or {ids, delete: true}
+//	POST   /api/tables/{table}/import            {rows, check}: add rows from a file, all or none
+//	POST   /api/tables/{table}/empty             {confirm}: delete every row
 //	GET    /api/tables/{table}/columns/{column}/options?q=&ids=1,2&limit=
 //	POST   /api/tables/{table}/counts            {search, filters}: rows per filter choice
 //	GET    /api/tables/{table}/rows/{id}/related rows of each related table pointing here
@@ -24,7 +26,9 @@
 //	PATCH  /api/people/{name}                    {password, tables, columns}: change one
 //	DELETE /api/people/{name}                    remove one
 //	POST   /api/search                           {q}: the first matches in every table
-//	POST   /api/query                            {sql, allow_changes}: one statement
+//	POST   /api/query                            {sql, allow_changes, explain}: one statement
+//	GET    /api/processes                        queries running in the database (config processes: true)
+//	POST   /api/processes/{id}/stop              stop one
 //	POST   /api/query/csv                        {sql}: every row, as CSV
 //
 // Errors are {"error": "...", "fields": {"column": "what is wrong"}}.
@@ -93,6 +97,8 @@ func New(cfg *config.Config, accounts *workspace.Manager, web http.Handler, secr
 	guarded("GET /api/tables/{table}/rows/{id}/files/{column}", s.file)
 	guarded("POST /api/tables/{table}/rows/{id}/files/{column}", s.setFile)
 	guarded("POST /api/tables/{table}/bulk", s.bulk)
+	guarded("POST /api/tables/{table}/import", s.importRows)
+	guarded("POST /api/tables/{table}/empty", s.empty)
 	guarded("POST /api/tables/{table}/counts", s.counts)
 	guarded("GET /api/tables/{table}/columns/{column}/options", s.options)
 	guarded("POST /api/views/{view}/list", s.viewList)
@@ -102,6 +108,8 @@ func New(cfg *config.Config, accounts *workspace.Manager, web http.Handler, secr
 	guarded("DELETE /api/people/{name}", s.dropAccount)
 	guarded("POST /api/search", s.search)
 	guarded("POST /api/query", s.query)
+	guarded("GET /api/processes", s.processes)
+	guarded("POST /api/processes/{id}/stop", s.stopProcess)
 	guarded("POST /api/query/csv", s.queryCSV)
 	open("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "no such API endpoint: "+r.Method+" "+r.URL.Path, nil)
@@ -154,7 +162,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		limit := int64(maxBody)
-		if strings.Contains(r.URL.Path, "/files/") {
+		if strings.Contains(r.URL.Path, "/files/") || strings.HasSuffix(r.URL.Path, "/import") {
 			limit = maxFileBody
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, limit)
@@ -514,6 +522,38 @@ func (s *Server) setFile(w http.ResponseWriter, r *http.Request) {
 	s.respond(w, http.StatusOK, row, err)
 }
 
+// importRows adds rows from a file the browser read, all or none; with
+// check, it only rehearses.
+func (s *Server) importRows(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Rows  []map[string]any `json:"rows"`
+		Check bool             `json:"check"`
+	}
+	if !s.decode(w, r, &body) {
+		return
+	}
+	res, err := ws(r).Store.Import(r.Context(), r.PathValue("table"), body.Rows, body.Check)
+	if err == nil && !body.Check && res.Rows > 0 {
+		s.log.Info("imported rows", "account", ws(r).Account, "table", r.PathValue("table"), "rows", res.Rows)
+	}
+	s.respond(w, http.StatusOK, res, err)
+}
+
+// empty deletes every row of a table, once its name is typed.
+func (s *Server) empty(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Confirm string `json:"confirm"`
+	}
+	if !s.decode(w, r, &body) {
+		return
+	}
+	n, err := ws(r).Store.EmptyTable(r.Context(), r.PathValue("table"), body.Confirm)
+	if err == nil {
+		s.log.Info("emptied a table", "account", ws(r).Account, "table", r.PathValue("table"), "rows", n)
+	}
+	s.respond(w, http.StatusOK, map[string]any{"deleted": n}, err)
+}
+
 func (s *Server) bulk(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		IDs    []any          `json:"ids"`
@@ -564,6 +604,48 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	hits, err := ws(r).Store.Search(ctx, body.Q)
 	s.respond(w, http.StatusOK, map[string]any{"results": hits}, err)
+}
+
+// processes lists the queries running in the database, as the account's
+// rights let it see them.
+func (s *Server) processes(w http.ResponseWriter, r *http.Request) {
+	wsp := ws(r)
+	if !wsp.Store.Model.Processes {
+		writeError(w, http.StatusNotFound, "running queries aren't shown here: set processes: true in the config (not on SQLite)", nil)
+		return
+	}
+	list, err := wsp.DB.Processes(r.Context())
+	if err != nil {
+		s.log.Error("listing processes", "err", err)
+		writeError(w, http.StatusInternalServerError, "reading the running queries: "+err.Error(), nil)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"processes": list})
+}
+
+// stopProcess asks the database to stop one running query.
+func (s *Server) stopProcess(w http.ResponseWriter, r *http.Request) {
+	wsp := ws(r)
+	if !wsp.Store.Model.Processes {
+		writeError(w, http.StatusNotFound, "running queries aren't shown here", nil)
+		return
+	}
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "no such query", nil)
+		return
+	}
+	if err := wsp.DB.StopQuery(r.Context(), id); err != nil {
+		if errors.Is(err, db.ErrNotStopped) {
+			writeError(w, http.StatusConflict, err.Error(), nil)
+			return
+		}
+		s.log.Error("stopping a query", "err", err)
+		writeError(w, http.StatusInternalServerError, "stopping the query: "+err.Error(), nil)
+		return
+	}
+	s.log.Info("stopped a query", "account", wsp.Account, "process", id)
+	writeJSON(w, http.StatusOK, map[string]any{"stopped": true})
 }
 
 type queryBody struct {

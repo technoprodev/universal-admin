@@ -77,3 +77,42 @@ export function bytesWords(n) {
   }
   return `${i ? n.toFixed(n < 10 ? 1 : 0) : n} ${units[i]}`
 }
+
+// parseCSV reads CSV text (RFC 4180: quotes, doubled quotes, line breaks in
+// quotes, CRLF or LF, a leading BOM) into rows of strings, skipping blank lines.
+export function parseCSV(text) {
+  const rows = []
+  let row = []
+  let cell = ''
+  let quoted = false
+  text = text.replace(/^\uFEFF/, '')
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') {
+        cell += '"'
+        i++
+      } else if (ch === '"') {
+        quoted = false
+      } else {
+        cell += ch
+      }
+    } else if (ch === '"') {
+      quoted = true
+    } else if (ch === ',') {
+      row.push(cell)
+      cell = ''
+    } else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i++
+      row.push(cell)
+      if (row.length > 1 || row[0] !== '') rows.push(row)
+      row = []
+      cell = ''
+    } else {
+      cell += ch
+    }
+  }
+  row.push(cell)
+  if (row.length > 1 || row[0] !== '') rows.push(row)
+  return rows
+}

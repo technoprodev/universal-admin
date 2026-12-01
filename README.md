@@ -23,7 +23,7 @@ It is not a dashboard, a reporting tool, or a place for business logic.
 | Lists | Paging, search across text and linked names, sorting, and filters: text, from–to ranges, yes/no, and "any of these" with a "None" choice, each choice showing how many rows it has. The whole list state lives in the URL, so a filtered list can be bookmarked or shared, or downloaded as CSV: every matching row, with each link's name beside its id. |
 | Links between tables | Foreign keys become dropdowns that show a name, not an id. Each record shows tabs of the rows in other tables that point to it, with how many each has and an Add button that fills the link in; a line under the title names the non-empty ones. Delete says what points to the row before asking. |
 | Forms | One input per column type, as wide as its values need, with the error beside the field. Read-only values are plain text, an empty date reads "Not set" until clicked, pictures show as pictures, file columns (BLOB, bytea) download and take an upload of up to 16 MB, emails and phone numbers have a copy button, JSON is checked as you type. The key, timestamps and counters sit in a collapsed System section. Duplicate opens a new form filled in from a row, without its key and timestamps. A column's comment in the database shows as help under its field. When the database refuses a change, you get a plain explanation ("Other rows still point to this one"). |
-| Many rows at once | Select rows, then change a status or a link on all of them, or delete them. A refused bulk delete deletes nothing. |
+| Many rows at once | Select rows, then change a status or a link on all of them, or delete them. A refused bulk delete deletes nothing. Where the config allows, a CSV file adds many rows (checked first, all or none), and a table can be emptied after typing its name. |
 | Views | Lists that join tables, such as orders with their customer's email and their outlet's city, or grouped lists with totals, such as sales by city; defined in the config. |
 | Dates | One format everywhere, "20 Nov 2026, 18:30" in your own time, "3 hours ago" when recent, the exact UTC time on hover. A datetime column without a time zone is taken as UTC, as Rails, Laravel and Django store them. |
 | Start page | Where you are (engine, database, login, query page), a search across every table, your pinned and recent tables, and every table with its row count: exact on small tables, the database's own estimate on big ones, so it stays quick on millions of rows. |
@@ -32,7 +32,7 @@ It is not a dashboard, a reporting tool, or a place for business logic.
 | Setup page | How the admin is set up, in words: an overview of what the database had and what the admin adds, each table's size, indexes and notes, which settings came from your config, which were guessed, which tables and columns are hidden, and the whole setup as YAML to copy. |
 | Login | Adminer's way: people log in with their own database account, and pick a database when the config names none. The database checks the password, and the account's rights decide what each person sees and may change. Superuser accounts are refused unless the config allows them. |
 | People | For accounts that may create accounts: who can do what, in words ("Can view Customers and Outlets", "Can edit only Email in Customers"), read from the database's own rights. New accounts, passwords, and view, add, edit or delete per table or per column, each confirmed in words first and logged; never your own account or a superuser. Rights from a group or row rules are named as set elsewhere and left alone. |
-| Query | A SQL scratchpad: Ctrl/Cmd+Enter runs the selection or the statement the cursor is in, the script stays in your browser, results show as a table or download as CSV. Explain shows how the database would run a statement without running it, and a .sql file can be opened into the script. Read-only unless the config says `query: write`, and then it asks before changing data. |
+| Query | A SQL scratchpad: Ctrl/Cmd+Enter runs the selection or the statement the cursor is in, the script stays in your browser, results show as a table or download as CSV. Explain shows how the database would run a statement without running it, and a .sql file can be opened into the script. Read-only unless the config says `query: write`, and then it asks before changing data. With `processes: true`, it also lists the database's running queries, with Stop. |
 
 ## Quick start
 
@@ -116,6 +116,7 @@ The first line lets editors such as VS Code check the file and complete settings
 | `allow_superuser` | `true` lets superuser accounts (`postgres`, `root`) log in. Off by default. |
 | `query` | The query page: `read` (default), `write` (may change data, after a confirmation, where the account is allowed to) or `off`. |
 | `query_timeout` | How long a query may run, such as `30s` (default) or `2m`. |
+| `processes` | `true` shows the database's running queries on the query page, with Stop. The database decides what each account sees and may stop: its own queries, or everyone's with the right grants. Not on SQLite. |
 | `only_listed` | `true` shows only the databases named under `databases` in the database picker. |
 | `databases` | Settings per database, by its name. A database not named here opens with no settings. |
 
@@ -139,6 +140,8 @@ The first line lets editors such as VS Code check the file and complete settings
 | `sort` | The list's default order, such as `created_at desc`. |
 | `permissions` | `{create, read, update, delete}`, each `true` or `false`. A table without a single-column primary key uses a unique column that can't be empty (a code, an email) to tell rows apart; with neither, its rows can be viewed and added to, not changed. |
 | `bulk_edit` | Columns that can be set on many rows at once (choices, links, yes/no). |
+| `import` | `true` lets people add rows from a CSV file: read in the browser, matched to columns by name or label, every row checked before any is saved, then all saved or none. A list downloaded as CSV imports back. |
+| `empty` | `true` lets people delete every row at once, after typing the table's name. Rows other tables still point to stop it, and then nothing is deleted. |
 | `related` | The tabs on a record: `[{table: orders, via: customer_id, label: Purchases}]`. `[]` turns them off. |
 
 ### Per column

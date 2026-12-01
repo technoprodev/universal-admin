@@ -48,6 +48,10 @@
       "pattern": "^[0-9]+(ms|s|m|h)$",
       "description": "How long a query may run before it is stopped, e.g. 30s (the default) or 2m."
     },
+    "processes": {
+      "type": "boolean",
+      "description": "Show the database's running queries on the query page, with a button to stop one. The database decides what each account sees and may stop (Postgres: its own queries, or all with pg_read_all_stats and pg_signal_backend; MySQL: its own, or all with PROCESS and CONNECTION_ADMIN). Not on SQLite."
+    },
     "only_listed": {
       "type": "boolean",
       "description": "Show only the databases named under databases in the database picker. Off by default: every database the account can open is shown."
@@ -145,6 +149,14 @@
             "type": "string"
           },
           "description": "Columns that can be set on many selected rows at once. Only enum, relation and bool columns."
+        },
+        "import": {
+          "type": "boolean",
+          "description": "Let people add rows from a CSV file. The file is read in the browser, matched to columns by name or label, and every row is checked before any is saved; then all are saved, or none."
+        },
+        "empty": {
+          "type": "boolean",
+          "description": "Let people delete every row of the table at once, after typing its name. The database's own links still apply: rows other tables point to stop it."
         },
         "related": {
           "type": "array",

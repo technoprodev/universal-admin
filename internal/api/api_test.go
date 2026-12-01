@@ -813,3 +813,41 @@ func TestFileUploadAndDownload(t *testing.T) {
 		t.Errorf("no file: %+v", r)
 	}
 }
+
+func TestImportAndEmpty(t *testing.T) {
+	c := serveSettings(t, "tables:\n  outlets: {import: true, empty: true}\n")
+	if r := c.do("POST", "/api/tables/outlets/import", `{"rows": [{"name": "Mall"}, {"city": "X"}], "check": true}`); r.Status != 200 || len(r.Body["errors"].([]any)) != 1 {
+		t.Errorf("check: %+v", r)
+	}
+	if r := c.do("POST", "/api/tables/outlets/import", `{"rows": [{"name": "Mall"}]}`); r.Status != 200 || r.Body["rows"] != 1.0 {
+		t.Errorf("import: %+v", r)
+	}
+	if r := c.do("POST", "/api/tables/orders/import", `{"rows": [{"total": "1"}]}`); r.Status != 403 {
+		t.Errorf("not allowed: %+v", r)
+	}
+	if r := c.do("POST", "/api/tables/outlets/empty", `{"confirm": "nope"}`); r.Status != 400 {
+		t.Errorf("wrong name: %+v", r)
+	}
+}
+
+func TestProcessesNeedTheSettingAndAnEngineThatHasThem(t *testing.T) {
+	c := serve(t, "processes: true\n")
+	engine := testdb.Engines(t)[0].Name
+	r := c.do("GET", "/api/schema", "")
+	want := engine != "sqlite"
+	if r.Body["processes"] != want {
+		t.Errorf("schema processes = %v on %s", r.Body["processes"], engine)
+	}
+	if !want {
+		if r := c.do("GET", "/api/processes", ""); r.Status != 404 {
+			t.Errorf("sqlite: %+v", r)
+		}
+		return
+	}
+	if r := c.do("GET", "/api/processes", ""); r.Status != 200 {
+		t.Errorf("list: %+v", r)
+	}
+	if r := c.do("POST", "/api/processes/999999/stop", ""); r.Status != 409 {
+		t.Errorf("stop nothing: %+v", r)
+	}
+}

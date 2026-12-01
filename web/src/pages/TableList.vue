@@ -10,6 +10,7 @@ import FilterField from '../components/FilterField.vue'
 import FieldInput from '../components/FieldInput.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import SidePanel from '../components/SidePanel.vue'
+import ImportPanel from '../components/ImportPanel.vue'
 import Icon from '../components/Icon.vue'
 import PageHeader from '../components/PageHeader.vue'
 import { isPinned, togglePin } from '../pins.js'
@@ -74,6 +75,24 @@ function onSort(s) {
 // The sort menu names the order in words: "Joined on, newest first".
 const sortMenu = ref(null)
 const tableMenu = ref(null)
+
+const importPanel = ref(null)
+
+// Every row at once, after typing the table's name; the database's links
+// still apply.
+async function emptyTable() {
+  tableMenu.value?.hidePopover()
+  const n = result.value?.total
+  const ok = await confirm.value.ask(`Empty ${t.value.label}?`, `This deletes every row${n ? ` (${n.toLocaleString()})` : ''} for good. If other tables still point to some of them, the database refuses and nothing is deleted.`, 'Delete every row', true, t.value.name)
+  if (!ok) return
+  try {
+    const r = await api.emptyTable(t.value.name, t.value.name)
+    toast(`Deleted ${r.deleted.toLocaleString()} ${r.deleted === 1 ? 'row' : 'rows'}.`)
+    load()
+  } catch (e) {
+    toast(e.message, 'error')
+  }
+}
 
 // The list as it is now (search, filters, sort), every row, as a file.
 async function downloadCSV() {
@@ -273,6 +292,12 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
           <button type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="downloadCSV">
             <Icon name="download" :size="16" /> {{ chips.length || search ? 'Download these rows (CSV)' : 'Download all rows (CSV)' }}
           </button>
+          <button v-if="t.import" type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="tableMenu.hidePopover(); importPanel.open()">
+            <Icon name="upload" :size="16" /> Import rows from CSV
+          </button>
+          <button v-if="t.empty" type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-red-dark-1 hover-bg-surface text-nowrap" @click="emptyTable">
+            <Icon name="trash" :size="16" /> Empty the table
+          </button>
         </div>
       </div>
     </div>
@@ -359,6 +384,7 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
       </template>
     </SidePanel>
 
+    <ImportPanel ref="importPanel" :table="t" @imported="load" />
     <ConfirmDialog ref="confirm" />
   </template>
 </template>

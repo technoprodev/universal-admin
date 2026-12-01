@@ -61,6 +61,8 @@ export const api = {
   update: (table, id, data) => call('PATCH', `tables/${e(table)}/rows/${e(id)}`, data),
   remove: (table, id) => call('DELETE', `tables/${e(table)}/rows/${e(id)}`),
   setFile: (table, id, column, data) => call('POST', `tables/${e(table)}/rows/${e(id)}/files/${e(column)}`, { data }),
+  importRows: (table, rows, check) => call('POST', `tables/${e(table)}/import`, { rows, check }),
+  emptyTable: (table, confirm) => call('POST', `tables/${e(table)}/empty`, { confirm }),
   bulkSet: (table, ids, set) => call('POST', `tables/${e(table)}/bulk`, { ids, set }),
   bulkDelete: (table, ids) => call('POST', `tables/${e(table)}/bulk`, { ids, delete: true }),
   options: (table, column, { q = '', ids, limit } = {}) => {
@@ -74,6 +76,8 @@ export const api = {
   counts: (table, params) => call('POST', `tables/${e(table)}/counts`, params),
   relatedCounts: (table, id) => call('GET', `tables/${e(table)}/rows/${e(id)}/related`),
   search: (q) => call('POST', 'search', { q }),
+  processes: () => call('GET', 'processes'),
+  stopProcess: (id) => call('POST', `processes/${e(id)}/stop`),
   query: (sql, allowChanges = false, explain = false) => call('POST', 'query', { sql, ...(allowChanges && { allow_changes: true }), ...(explain && { explain: true }) }),
   // queryCSV fetches every row of a reading query as a CSV file (a Blob).
   queryCSV: (sql) => file('query/csv', { sql }),

@@ -24,6 +24,11 @@ tables:
     bulk_edit: [status, outlet_id, vip]
   memberships:
     permissions: {delete: false}
+  outlets:
+    import: true
+    empty: true
+  tags:
+    empty: true
 views:
   sales:
     table: orders

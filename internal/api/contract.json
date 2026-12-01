@@ -562,7 +562,8 @@
       "required": [
         "tables",
         "views",
-        "people"
+        "people",
+        "processes"
       ],
       "properties": {
         "tables": {
@@ -580,6 +581,10 @@
         "people": {
           "type": "boolean",
           "description": "The account may manage accounts, so it gets the page of who can do what."
+        },
+        "processes": {
+          "type": "boolean",
+          "description": "The query page shows the database's running queries (config processes: true, not on SQLite)."
         }
       }
     },
@@ -597,7 +602,9 @@
         "permissions",
         "bulk_edit",
         "related",
-        "linking"
+        "linking",
+        "import",
+        "empty"
       ],
       "properties": {
         "name": {
@@ -702,6 +709,14 @@
         "comment": {
           "type": "string",
           "description": "The database's own note on the table."
+        },
+        "import": {
+          "type": "boolean",
+          "description": "Rows can be added from a CSV file (config import: true, and the account may add rows)."
+        },
+        "empty": {
+          "type": "boolean",
+          "description": "Every row can be deleted at once (config empty: true, and the account may delete rows)."
         }
       }
     },
@@ -1491,6 +1506,152 @@
             "string",
             "null"
           ]
+        }
+      }
+    },
+    "importRequest": {
+      "description": "POST /api/tables/{table}/import body (tables with import: true): the rows of a file, read in the browser, by column name. Every row is checked as the form checks it, then all are saved in one transaction, or none. check: only rehearse, saving nothing. At most 5,000 rows.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rows"
+      ],
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/rowData"
+          }
+        },
+        "check": {
+          "type": "boolean"
+        }
+      }
+    },
+    "importResult": {
+      "description": "How an import went: rows added (or that would be, when checking), or the rows that stopped it (row counts from 1, after the header; at most 50).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rows",
+        "errors"
+      ],
+      "properties": {
+        "rows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "row"
+            ],
+            "properties": {
+              "row": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "fields": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "emptyRequest": {
+      "description": "POST /api/tables/{table}/empty body (tables with empty: true): the table's name, typed to confirm.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "confirm"
+      ],
+      "properties": {
+        "confirm": {
+          "type": "string"
+        }
+      }
+    },
+    "emptyResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deleted"
+      ],
+      "properties": {
+        "deleted": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "processes": {
+      "description": "GET /api/processes (config processes: true, not SQLite): the queries running in this database, other than the admin's own. The database shows each account what its rights allow: its own sessions, or everyone's.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "processes"
+      ],
+      "properties": {
+        "processes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "account",
+              "state",
+              "query",
+              "seconds",
+              "database"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "account": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "description": "As the database words it: active, idle, Sending data..."
+              },
+              "query": {
+                "type": "string",
+                "description": "The current or last statement; empty when the account may not see it."
+              },
+              "seconds": {
+                "type": "integer",
+                "description": "How long the current statement has run."
+              },
+              "database": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "stopResult": {
+      "description": "POST /api/processes/{id}/stop: the database stopped the query (the session stays). 409 when it refused or had nothing to stop.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stopped"
+      ],
+      "properties": {
+        "stopped": {
+          "const": true
         }
       }
     }

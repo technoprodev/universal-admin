@@ -9,6 +9,7 @@ listen: 127.0.0.1:8080          # scripts/tour.sh passes its own
 allow_superuser: false
 query: write
 query_timeout: 10s
+processes: true           # running queries on the query page, with Stop
 only_listed: true          # the picker offers only the databases below
 databases:
   tour:
@@ -43,7 +44,8 @@ databases:
         columns:
           hours: {widget: number, filter: range}
           state: {filter: in}
-      activity_log: {label: Activity}
+      activity_log: {label: Activity, empty: true}   # Empty the table, after typing its name
+      teams: {import: true}                     # Import rows from CSV
       ar_internal_metadata: {hidden: true}
     views:
       task_board:

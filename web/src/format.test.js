@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest'
-import { readSort, writeSort, readFilters, activeFilters, optionLabel, shortText, singular, rowsWords, bytesWords } from './format.js'
+import { readSort, writeSort, readFilters, activeFilters, optionLabel, shortText, singular, rowsWords, bytesWords, parseCSV } from './format.js'
 import { statusColumn, roleColumn } from './test/fixtures.js'
 
 describe('list state in the URL', () => {
@@ -52,4 +52,13 @@ test('table sizes in words', () => {
   expect(bytesWords(512)).toBe('512 bytes')
   expect(bytesWords(5 * 1024 * 1024)).toBe('5.0 MB')
   expect(bytesWords(340 * 1024 * 1024)).toBe('340 MB')
+})
+
+test('CSV as spreadsheets write it', () => {
+  expect(parseCSV('\uFEFFname,city\r\nMall,"Jakarta, South"\r\n\r\n"Say ""hi""","two\nlines"\n')).toEqual([
+    ['name', 'city'],
+    ['Mall', 'Jakarta, South'],
+    ['Say "hi"', 'two\nlines'],
+  ])
+  expect(parseCSV('a,b\n1,')).toEqual([['a', 'b'], ['1', '']])
 })

@@ -318,6 +318,9 @@ func ConfigYAML(cfg *config.Config, connect string, parts []Part) ([]byte, error
 	if cfg.QueryTimeout != "" {
 		add(root, "query_timeout", scalar(cfg.QueryTimeout))
 	}
+	if cfg.Processes {
+		add(root, "processes", encode(true, false))
+	}
 	if cfg.OnlyListed {
 		add(root, "only_listed", encode(true, false))
 	}
@@ -403,6 +406,12 @@ func databaseYAML(cfg *config.Database, s *dbschema.Schema, m *Model) *yaml.Node
 		}
 		if len(tc.BulkEdit) > 0 {
 			add(tn, "bulk_edit", encode(tc.BulkEdit, true))
+		}
+		if tc.Import {
+			add(tn, "import", encode(true, false))
+		}
+		if tc.Empty {
+			add(tn, "empty", encode(true, false))
 		}
 		if tc.Related != nil {
 			rel := &yaml.Node{Kind: yaml.SequenceNode}
