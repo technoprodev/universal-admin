@@ -17,7 +17,9 @@ const toastEl = ref(null)
 const navFilter = ref('')
 const appearancePanel = ref(null)
 
-const appName = computed(() => state.session?.app_name || 'Universal Admin')
+// Until the session answers, the name the server wrote into the page.
+const pageName = document.querySelector('meta[name=application-name]')?.content || 'Universal Admin'
+const appName = computed(() => state.session?.app_name || pageName)
 // When people pick among several databases, the sidebar names the one open.
 const database = computed(() => (state.session?.picks ? state.session.database : null))
 

@@ -11,7 +11,7 @@ import (
 func get(t *testing.T, files fstest.MapFS, base, path string) (int, string, string) {
 	t.Helper()
 	w := httptest.NewRecorder()
-	handler(files, base).ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+	handler(files, base, "").ServeHTTP(w, httptest.NewRequest("GET", path, nil))
 	body, _ := io.ReadAll(w.Body)
 	return w.Code, string(body), w.Header().Get("Cache-Control")
 }
@@ -42,6 +42,15 @@ func TestBasePathGoesIntoThePage(t *testing.T) {
 	}
 	if _, body, _ := get(t, files, `/a"b/`, "/"); strings.Contains(body, `a"b`) {
 		t.Errorf("the base path must be escaped: %q", body)
+	}
+}
+
+func TestTheLabelGoesIntoThePage(t *testing.T) {
+	files := fstest.MapFS{"index.html": {Data: []byte(`<title>Universal Admin</title><meta name="application-name" content="Universal Admin">`)}}
+	w := httptest.NewRecorder()
+	handler(files, "", `Agency <Admin>`).ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
+	if want := `<title>Agency &lt;Admin&gt;</title><meta name="application-name" content="Agency &lt;Admin&gt;">`; w.Body.String() != want {
+		t.Errorf("got %q, want %q", w.Body.String(), want)
 	}
 }
 

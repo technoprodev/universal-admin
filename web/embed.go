@@ -23,15 +23,16 @@ var dist embed.FS
 // Handler serves the app. Pages have clean paths (/t/customers): a path that
 // is a file is served as it is, and any other path gets the app, which then
 // shows the page. basePath ("/" when empty) is written into the app's
-// <base href>, so links and assets work behind a proxy at a sub-path.
+// <base href>, so links and assets work behind a proxy at a sub-path, and
+// label (the config's) into its title, so the first paint names the app.
 // Assets have content hashes in their names and are cached for good; the
 // app's page is never cached, so a new release shows up on the next load.
-func Handler(basePath string) http.Handler {
+func Handler(basePath, label string) http.Handler {
 	files, _ := fs.Sub(dist, "dist")
-	return handler(files, basePath)
+	return handler(files, basePath, label)
 }
 
-func handler(files fs.FS, basePath string) http.Handler {
+func handler(files fs.FS, basePath, label string) http.Handler {
 	if basePath == "" {
 		basePath = "/"
 	}
@@ -42,6 +43,11 @@ func handler(files fs.FS, basePath string) http.Handler {
 			w.WriteHeader(http.StatusServiceUnavailable)
 			w.Write([]byte("The web app isn't built into this binary. Run `go generate ./web`, then build again. The API is at /api/.\n"))
 		})
+	}
+	if label != "" && label != "Universal Admin" {
+		l := []byte(html.EscapeString(label))
+		page = bytes.Replace(page, []byte(`<title>Universal Admin</title>`), append(append([]byte(`<title>`), l...), `</title>`...), 1)
+		page = bytes.Replace(page, []byte(`<meta name="application-name" content="Universal Admin">`), append(append([]byte(`<meta name="application-name" content="`), l...), `">`...), 1)
 	}
 	withBase := func(base string) []byte {
 		return bytes.Replace(page, []byte(`<base href="/">`), []byte(`<base href="`+html.EscapeString(base)+`">`), 1)
