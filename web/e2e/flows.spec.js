@@ -246,6 +246,31 @@ test('a cell changes in place: double-click, Enter saves, Esc puts back', async 
   expect(errors).toEqual([]) // only the 400 of the emptied email
 })
 
+test('the Columns menu picks what the list shows, remembered in this browser', async ({ page }) => {
+  const errors = watch(page)
+  await login(page)
+  await page.goto('t/customers')
+  const headers = page.locator('thead th')
+  const before = await headers.count()
+  await page.getByRole('button', { name: 'Columns' }).click()
+  const menu = page.locator('#columns-menu')
+  const last = menu.locator('label', { has: page.locator('input:checked') }).last()
+  const name = (await last.innerText()).trim()
+  await last.locator('input').uncheck()
+  await expect(headers).toHaveCount(before - 1)
+  await expect(page.locator('thead th', { hasText: name })).toHaveCount(0)
+
+  await page.reload()
+  await expect(headers).toHaveCount(before - 1)
+
+  await page.getByRole('button', { name: 'Columns' }).click()
+  await menu.getByRole('button', { name: 'Show all' }).click()
+  await expect(headers).toHaveCount((await menu.locator('input').count()) + 1) // and the select-all box
+  await menu.getByRole('button', { name: 'Reset' }).click()
+  await expect(headers).toHaveCount(before)
+  expect(errors).toEqual([])
+})
+
 test('change many rows at once', async ({ page }) => {
   const errors = watch(page)
   await login(page)

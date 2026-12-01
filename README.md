@@ -20,7 +20,7 @@ It is not a dashboard, a reporting tool, or a place for business logic.
 
 | Part | What it does |
 |---|---|
-| Lists | Paging, search across text and linked names, sorting, and filters: text, from–to ranges, yes/no, and "any of these" with a "None" choice, each choice showing how many rows it has. The whole list state lives in the URL, so a filtered list can be bookmarked or shared, or downloaded as CSV: every matching row, with each link's name beside its id. On a screen with a mouse, double-click a cell to change it in place: Enter saves, Esc puts it back. |
+| Lists | Paging, search across text and linked names, sorting, and filters: text, from–to ranges, yes/no, and "any of these" with a "None" choice, each choice showing how many rows it has. The whole list state lives in the URL, so a filtered list can be bookmarked or shared, or downloaded as CSV: every matching row, with each link's name beside its id. The Columns menu picks which columns a list shows, remembered in your browser. On a screen with a mouse, double-click a cell to change it in place: Enter saves, Esc puts it back. |
 | Links between tables | Foreign keys become dropdowns that show a name, not an id. Each record shows tabs of the rows in other tables that point to it, with how many each has and an Add button that fills the link in; a line under the title names the non-empty ones. Delete says what points to the row before asking. |
 | Forms | One input per column type, as wide as its values need, with the error beside the field. Read-only values are plain text, an empty date reads "Not set" until clicked, pictures show as pictures, file columns (BLOB, bytea) download and take an upload of up to 16 MB, emails and phone numbers have a copy button, JSON is checked as you type. The key, timestamps and counters sit in a collapsed System section. Duplicate opens a new form filled in from a row, without its key and timestamps. A column's comment in the database shows as help under its field. When the database refuses a change, you get a plain explanation ("Other rows still point to this one"). |
 | Many rows at once | Select rows, then change a status or a link on all of them, or delete them. A refused bulk delete deletes nothing. Where the config allows, a CSV file adds many rows (checked first, all or none), and a table can be emptied after typing its name. |
@@ -136,7 +136,7 @@ The first line lets editors such as VS Code check the file and complete settings
 | `label` | Its name in the sidebar. |
 | `hidden` | `true` leaves the table out entirely: no page, no API, no links to it. |
 | `columns` | Settings per column. |
-| `list_columns` | The columns a list shows, in order. |
+| `list_columns` | The columns a list shows at first, in order (without it, up to 8 picked by meaning). Each person can change them in the list's Columns menu; their pick stays in their browser. |
 | `sort` | The list's default order, such as `created_at desc`. |
 | `permissions` | `{create, read, update, delete}`, each `true` or `false`. A table without a single-column primary key uses a unique column that can't be empty (a code, an email) to tell rows apart; with neither, its rows can be viewed and added to, not changed. |
 | `bulk_edit` | Columns that can be set on many rows at once (choices, links, yes/no). |
