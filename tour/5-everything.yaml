@@ -5,7 +5,7 @@
 # works behind a proxy that strips the path (see the README).
 label: Agency Admin
 connect: postgres://127.0.0.1:5433?sslmode=disable   # no database: log in, then pick
-listen: 127.0.0.1:8080
+listen: 127.0.0.1:8080          # scripts/tour.sh passes its own
 allow_superuser: false
 query: write
 query_timeout: 10s

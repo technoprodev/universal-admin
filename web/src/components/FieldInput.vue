@@ -28,6 +28,12 @@ const relationLabel = computed(() => (props.column.relation && !empty.value ? kn
 const dateLike = computed(() => ['date', 'datetime', 'time'].includes(props.column.widget))
 const opened = ref(false)
 const root = ref(null)
+// Emptying a date sets it to nothing and shows "Not set" again.
+function clearDate() {
+  emit('update:modelValue', null)
+  opened.value = false
+}
+
 async function openDate() {
   opened.value = true
   await nextTick()
@@ -150,15 +156,23 @@ const selectValue = computed({
 
     <input v-else-if="column.widget === 'number'" :id="id" v-model="number" class="field" type="text" :inputmode="column.type === 'int' ? 'numeric' : 'decimal'" :aria-invalid="error ? 'true' : null" :aria-describedby="describedBy">
 
-    <input v-else-if="column.widget === 'date'" :id="id" v-model="text" class="field" type="date" :aria-invalid="error ? 'true' : null" :aria-describedby="describedBy">
+    <!-- A date that may be empty gets a ✕ to empty it again ("Not set"). -->
+    <div v-else-if="column.widget === 'date'" class="flex flex-items-center flex-gap-4">
+      <input :id="id" v-model="text" class="field" type="date" :aria-invalid="error ? 'true' : null" :aria-describedby="describedBy">
+      <button v-if="column.nullable && !empty" type="button" class="inline-flex flex-items-center flex-justify-center size-32px shrink-0 rounded-4 bg-transparent border-transparent text-muted cursor-pointer hover-bg-surface hover-text-primary" :aria-label="'Clear ' + column.label" title="Clear" @click="clearDate"><Icon name="close" :size="16" /></button>
+    </div>
 
     <!-- Stored in UTC, so typed in UTC; the label says so. -->
     <div v-else-if="column.widget === 'datetime'" class="flex flex-items-center flex-gap-8">
       <input :id="id" v-model="datetime" class="field" type="datetime-local" :aria-invalid="error ? 'true' : null" :aria-describedby="describedBy">
+      <button v-if="column.nullable && !empty" type="button" class="inline-flex flex-items-center flex-justify-center size-32px shrink-0 rounded-4 bg-transparent border-transparent text-muted cursor-pointer hover-bg-surface hover-text-primary" :aria-label="'Clear ' + column.label" title="Clear" @click="clearDate"><Icon name="close" :size="16" /></button>
       <span class="text-body-4 text-muted shrink-0">UTC</span>
     </div>
 
-    <input v-else-if="column.widget === 'time'" :id="id" v-model="text" class="field" type="time" step="1" :aria-invalid="error ? 'true' : null" :aria-describedby="describedBy">
+    <div v-else-if="column.widget === 'time'" class="flex flex-items-center flex-gap-4">
+      <input :id="id" v-model="text" class="field" type="time" step="1" :aria-invalid="error ? 'true' : null" :aria-describedby="describedBy">
+      <button v-if="column.nullable && !empty" type="button" class="inline-flex flex-items-center flex-justify-center size-32px shrink-0 rounded-4 bg-transparent border-transparent text-muted cursor-pointer hover-bg-surface hover-text-primary" :aria-label="'Clear ' + column.label" title="Clear" @click="clearDate"><Icon name="close" :size="16" /></button>
+    </div>
 
     <div v-else-if="column.widget === 'none'" class="text-body-2 text-muted padding-y-8">{{ modelValue ?? '—' }}</div>
 
