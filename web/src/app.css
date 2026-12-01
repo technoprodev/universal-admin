@@ -122,13 +122,13 @@ pre[data-mono] {
 
 /* Appearance: each person's choices from the Appearance panel, set on
    <html> by appearance.js. A card is a raised box with a border; menus and
-   dialogs ([popover], dialog) look the same but aren't cards, and always
-   keep their fill, border and spacing. */
-[data-border='off'] main .bg-raised.border:not(input, button, select, textarea, [popover], dialog) {
+   dialogs ([popover], dialog) and suggestion lists ([data-suggest]) look the
+   same but aren't cards, and always keep their fill, border and spacing. */
+[data-border='off'] main .bg-raised.border:not(input, button, select, textarea, [popover], dialog, [data-suggest]) {
   border-color: transparent;
 }
 
-[data-shadow='on'] main .bg-raised.border:not(input, button, select, textarea, [popover], dialog) {
+[data-shadow='on'] main .bg-raised.border:not(input, button, select, textarea, [popover], dialog, [data-suggest]) {
   box-shadow: 0 1px 3px rgba(16, 24, 40, 0.08), 0 1px 2px rgba(16, 24, 40, 0.04);
 }
 
@@ -144,7 +144,7 @@ pre[data-mono] {
   --control-radius: 0;
 }
 
-[data-card-fill='off'] main .bg-raised.border:not(input, button, select, textarea, [popover], dialog) {
+[data-card-fill='off'] main .bg-raised.border:not(input, button, select, textarea, [popover], dialog, [data-suggest]) {
   background-color: transparent;
 }
 
@@ -154,7 +154,7 @@ pre[data-mono] {
    box, so it goes (the space above and below stays, between sections).
    The same for the cards a table becomes on a phone, and the Save bar
    stops reaching out to edges that aren't there. */
-[data-border='off']:not([data-shadow='on']):is([data-card-fill='off'], [data-page-fill='on']) main :is(.bg-raised.border:not(input, button, select, textarea, [popover], dialog), .table-stack-sm tbody) {
+[data-border='off']:not([data-shadow='on']):is([data-card-fill='off'], [data-page-fill='on']) main :is(.bg-raised.border:not(input, button, select, textarea, [popover], dialog, [data-suggest]), .table-stack-sm tbody) {
   padding-left: 0;
   padding-right: 0;
 }
