@@ -260,6 +260,10 @@ async function copyYAML() {
             <dl class="flex flex-wrap text-body-2 margin-0 margin-bottom-12">
               <dt class="width-25 width-100-sm text-muted padding-y-4">Table</dt>
               <dd class="width-75 width-100-sm text-primary padding-y-4 margin-0 min-width-0"><code class="text-ellipsis block">{{ t.name }}</code></dd>
+              <template v-if="t.comment">
+                <dt class="width-25 width-100-sm text-muted padding-y-4">Note</dt>
+                <dd class="width-75 width-100-sm text-primary padding-y-4 margin-0">{{ t.comment }}</dd>
+              </template>
               <dt class="width-25 width-100-sm text-muted padding-y-4">Row key</dt>
               <dd class="width-75 width-100-sm text-primary padding-y-4 margin-0">{{ t.primary_key || 'None: rows can be viewed and added, not changed' }}</dd>
             </dl>
@@ -296,6 +300,10 @@ async function copyYAML() {
                     <div class="flex flex-gap-8 padding-y-2">
                       <dt class="text-muted shrink-0" style="width: 112px">Database type</dt>
                       <dd class="margin-0 min-width-0" data-mono style="overflow-wrap: anywhere">{{ c.db_type }}</dd>
+                    </div>
+                    <div v-if="c.comment" class="flex flex-gap-8 padding-y-2">
+                      <dt class="text-muted shrink-0" style="width: 112px">Note</dt>
+                      <dd class="margin-0 min-width-0 text-primary" style="overflow-wrap: anywhere">{{ c.comment }}</dd>
                     </div>
                     <div class="border-top border-subtle margin-y-4"></div>
                     <div v-for="[label, value, source] in columnLines(c)" :key="label" class="flex flex-gap-8 padding-y-2">

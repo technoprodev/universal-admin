@@ -59,6 +59,7 @@ type SetupDatabase struct {
 type SetupTable struct {
 	Name        string        `json:"name"`
 	Label       string        `json:"label"`
+	Comment     string        `json:"comment,omitempty"`
 	Hidden      bool          `json:"hidden"`
 	HiddenBy    string        `json:"hidden_by"` // "", "config", "only_listed" or "guess"
 	PrimaryKey  string        `json:"primary_key"`
@@ -76,6 +77,7 @@ type SetupColumn struct {
 	Name     string           `json:"name"`
 	Label    string           `json:"label"`
 	DBType   string           `json:"db_type"`
+	Comment  string           `json:"comment,omitempty"`
 	Type     string           `json:"type"`
 	Widget   string           `json:"widget"`
 	Filter   string           `json:"filter"`
@@ -195,7 +197,7 @@ func explainTable(cfg *config.Database, dt *dbschema.Table, t *Table, hiddenBy s
 		tc = &config.Table{}
 	}
 	bt := base.Table(dt.Name)
-	st := SetupTable{Name: dt.Name, PrimaryKey: dt.SinglePrimaryKey(), Columns: []SetupColumn{}, Config: []string{}, Guessed: []string{}}
+	st := SetupTable{Name: dt.Name, Comment: dt.Comment, PrimaryKey: dt.SinglePrimaryKey(), Columns: []SetupColumn{}, Config: []string{}, Guessed: []string{}}
 	if tc.Hidden != nil && (t == nil) != (bt == nil) {
 		st.Config = append(st.Config, "hidden")
 	}
@@ -214,7 +216,7 @@ func explainTable(cfg *config.Database, dt *dbschema.Table, t *Table, hiddenBy s
 		st.ListColumns, st.BulkEdit, st.Related = []string{}, []string{}, []Related{}
 		for _, dc := range dt.Columns {
 			st.Columns = append(st.Columns, SetupColumn{
-				Name: dc.Name, Label: Humanize(dc.Name), DBType: dc.SQLType, Type: string(dc.Kind),
+				Name: dc.Name, Label: Humanize(dc.Name), DBType: dc.SQLType, Comment: dc.Comment, Type: string(dc.Kind),
 				Widget: defaultWidget[string(dc.Kind)], Filter: defaultFilter[string(dc.Kind)], Config: []string{}, Guessed: []string{},
 			})
 		}
@@ -242,7 +244,7 @@ func explainTable(cfg *config.Database, dt *dbschema.Table, t *Table, hiddenBy s
 	for _, dc := range dt.Columns {
 		cc, _ := tc.Columns.Get(dc.Name)
 		c, bc := t.Column(dc.Name), bt.Column(dc.Name)
-		sc := SetupColumn{Name: dc.Name, DBType: dc.SQLType}
+		sc := SetupColumn{Name: dc.Name, DBType: dc.SQLType, Comment: dc.Comment}
 		_, baseHidden := bt.HiddenColumns[dc.Name]
 		sc.Config, sc.Guessed = columnProvenance(cc, c, bc, c == nil, baseHidden, t.HiddenColumns[dc.Name] == "guess")
 		if c != nil {

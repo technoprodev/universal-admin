@@ -26,8 +26,9 @@ type Model struct {
 type Table struct {
 	Name        string      `json:"name"`
 	Label       string      `json:"label"`
-	PrimaryKey  string      `json:"primary_key"` // empty when the table has no single-column key
-	Display     string      `json:"display"`     // the column that names a row, used by relations pointing here
+	Comment     string      `json:"comment,omitempty"` // the database's own note on the table
+	PrimaryKey  string      `json:"primary_key"`       // empty when the table has no single-column key
+	Display     string      `json:"display"`           // the column that names a row, used by relations pointing here
 	Columns     []*Column   `json:"columns"`
 	ListColumns []string    `json:"list_columns"`
 	Sort        Sort        `json:"sort"`
@@ -53,6 +54,7 @@ type Column struct {
 	Required bool             `json:"required"`
 	Readonly bool             `json:"readonly"`
 	Nullable bool             `json:"nullable"`
+	Comment  string           `json:"comment,omitempty"` // the database's own note, shown as help
 	Options  []config.Option  `json:"options,omitempty"`
 	Relation *config.Relation `json:"relation,omitempty"`
 	// Auto is "created" or "updated" for a timestamp the server fills on
@@ -249,6 +251,7 @@ func (r *resolver) table(dt *dbschema.Table) *Table {
 	t := &Table{
 		Name:          dt.Name,
 		Label:         tc.Label,
+		Comment:       dt.Comment,
 		PrimaryKey:    dt.SinglePrimaryKey(),
 		Display:       displayColumn(dt),
 		Columns:       []*Column{},
@@ -335,6 +338,7 @@ func (r *resolver) column(where string, dt *dbschema.Table, dc *dbschema.Column,
 		Label:    cc.Label,
 		Type:     cc.Type,
 		Nullable: dc.Nullable,
+		Comment:  dc.Comment,
 		Readonly: dc.AutoIncrement || (dc.Name == pk && dc.HasDefault),
 		Required: !dc.Nullable && !dc.HasDefault && !dc.AutoIncrement,
 	}

@@ -200,7 +200,7 @@ func sqliteKind(declared string) dbschema.Kind {
 func mysqlSchema(ctx context.Context, conn *sql.DB) (*dbschema.Schema, error) {
 	c := newCollector()
 	rows, err := conn.QueryContext(ctx, `
-		SELECT c.TABLE_NAME, c.COLUMN_NAME, c.COLUMN_TYPE, c.DATA_TYPE, c.IS_NULLABLE, c.COLUMN_DEFAULT, c.EXTRA, c.COLUMN_KEY
+		SELECT c.TABLE_NAME, c.COLUMN_NAME, c.COLUMN_TYPE, c.DATA_TYPE, c.IS_NULLABLE, c.COLUMN_DEFAULT, c.EXTRA, c.COLUMN_KEY, c.COLUMN_COMMENT, t.TABLE_COMMENT
 		FROM information_schema.COLUMNS c
 		JOIN information_schema.TABLES t ON t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME
 		WHERE c.TABLE_SCHEMA = DATABASE() AND t.TABLE_TYPE = 'BASE TABLE'
@@ -210,9 +210,9 @@ func mysqlSchema(ctx context.Context, conn *sql.DB) (*dbschema.Schema, error) {
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var table, name, colType, dataType, nullable, extra, key string
+		var table, name, colType, dataType, nullable, extra, key, comment, tableComment string
 		var dflt sql.NullString
-		if err := rows.Scan(&table, &name, &colType, &dataType, &nullable, &dflt, &extra, &key); err != nil {
+		if err := rows.Scan(&table, &name, &colType, &dataType, &nullable, &dflt, &extra, &key, &comment, &tableComment); err != nil {
 			return nil, err
 		}
 		col := &dbschema.Column{
@@ -222,6 +222,7 @@ func mysqlSchema(ctx context.Context, conn *sql.DB) (*dbschema.Schema, error) {
 			Nullable:      nullable == "YES",
 			HasDefault:    dflt.Valid && !(strings.EqualFold(dflt.String, "NULL")), // MariaDB writes the default NULL as text
 			AutoIncrement: strings.Contains(strings.ToLower(extra), "auto_increment"),
+			Comment:       comment,
 		}
 		if col.Kind == dbschema.KindEnum {
 			col.EnumValues = parseMySQLEnum(colType)
@@ -230,6 +231,7 @@ func mysqlSchema(ctx context.Context, conn *sql.DB) (*dbschema.Schema, error) {
 			col.HasDefault = true
 		}
 		t := c.table(table)
+		t.Comment = tableComment
 		t.Columns = append(t.Columns, col)
 		if key == "PRI" {
 			t.PrimaryKey = append(t.PrimaryKey, name)
@@ -349,8 +351,12 @@ func postgresSchema(ctx context.Context, conn *sql.DB) (*dbschema.Schema, error)
 
 	c := newCollector()
 	rows, err := conn.QueryContext(ctx, `
-		SELECT c.table_name, c.column_name, c.data_type, c.udt_name, c.is_nullable, c.column_default, c.is_identity, c.is_generated
+		SELECT c.table_name, c.column_name, c.data_type, c.udt_name, c.is_nullable, c.column_default, c.is_identity, c.is_generated,
+			COALESCE(col_description(a.attrelid, a.attnum), ''), COALESCE(obj_description(a.attrelid, 'pg_class'), '')
 		FROM information_schema.columns c
+		JOIN pg_namespace pn ON pn.nspname = c.table_schema
+		JOIN pg_class pc ON pc.relnamespace = pn.oid AND pc.relname = c.table_name
+		JOIN pg_attribute a ON a.attrelid = pc.oid AND a.attname = c.column_name
 		JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name
 		WHERE c.table_schema = current_schema() AND t.table_type = 'BASE TABLE'
 		ORDER BY c.table_name, c.ordinal_position`)
@@ -359,9 +365,9 @@ func postgresSchema(ctx context.Context, conn *sql.DB) (*dbschema.Schema, error)
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var table, name, dataType, udt, nullable, identity, generated string
+		var table, name, dataType, udt, nullable, identity, generated, comment, tableComment string
 		var dflt sql.NullString
-		if err := rows.Scan(&table, &name, &dataType, &udt, &nullable, &dflt, &identity, &generated); err != nil {
+		if err := rows.Scan(&table, &name, &dataType, &udt, &nullable, &dflt, &identity, &generated, &comment, &tableComment); err != nil {
 			return nil, err
 		}
 		col := &dbschema.Column{
@@ -371,12 +377,14 @@ func postgresSchema(ctx context.Context, conn *sql.DB) (*dbschema.Schema, error)
 			Nullable:      nullable == "YES",
 			HasDefault:    dflt.Valid || identity == "YES" || generated == "ALWAYS",
 			AutoIncrement: identity == "YES" || (dflt.Valid && strings.HasPrefix(dflt.String, "nextval(")),
+			Comment:       comment,
 		}
 		if dataType == "USER-DEFINED" {
 			col.SQLType = udt
 			col.EnumValues = enums[udt]
 		}
 		t := c.table(table)
+		t.Comment = tableComment
 		t.Columns = append(t.Columns, col)
 	}
 	if err := rows.Err(); err != nil {

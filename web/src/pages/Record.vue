@@ -229,6 +229,8 @@ onBeforeRouteLeave(() => {
               {{ c.label }}<span v-if="c.required && !c.readonly" class="text-red-dark-1" aria-hidden="true"> *</span>
             </label>
             <FieldInput :id="'in-' + c.name" :table="t.name" :column="editable ? c : { ...c, readonly: true }" v-model="form[c.name]" :error="errors[c.name]" />
+            <!-- The database's own note on the column, as help. -->
+            <p v-if="c.comment" class="text-body-3 text-muted margin-top-4">{{ c.comment }}</p>
           </div>
         </div>
         <details v-if="systemFields.length" class="margin-bottom-12 border-top border-subtle padding-top-8" @toggle="systemOpen = $event.target.open">

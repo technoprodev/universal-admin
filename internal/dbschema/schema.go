@@ -29,6 +29,7 @@ type Schema struct {
 
 type Table struct {
 	Name        string
+	Comment     string // the database's own note on the table, if any
 	Columns     []*Column
 	PrimaryKey  []string
 	ForeignKeys []ForeignKey
@@ -42,6 +43,7 @@ type Column struct {
 	HasDefault    bool
 	AutoIncrement bool
 	EnumValues    []string // only for KindEnum columns the database enumerates (MySQL ENUM, Postgres enum types)
+	Comment       string   // the database's own note on the column (COMMENT), if any
 }
 
 // ForeignKey is a single-column reference. Composite foreign keys are left out

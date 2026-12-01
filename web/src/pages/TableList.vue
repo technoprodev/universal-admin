@@ -227,7 +227,7 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
   <NotFound v-if="!t" title="Table not found" :detail="`There's no table called ${route.params.table} here, or the config hides it.`" />
   <template v-else>
     <PageHeader :title="t.label">
-      <template v-if="result">{{ result.total.toLocaleString() }} {{ result.total === 1 ? 'row' : 'rows' }}<template v-if="chips.length || search"> match</template> · </template><template v-else-if="loading"><span class="skeleton">00 rows</span> · </template><code>{{ t.name }}</code>
+      <template v-if="result">{{ result.total.toLocaleString() }} {{ result.total === 1 ? 'row' : 'rows' }}<template v-if="chips.length || search"> match</template> · </template><template v-else-if="loading"><span class="skeleton">00 rows</span> · </template><code>{{ t.name }}</code><template v-if="t.comment"> · {{ t.comment }}</template>
       <template #actions>
         <button type="button" class="button button-sm bg-raised border-subtle hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12" :class="isPinned(t.name) ? 'text-primary-1' : 'text-secondary'" :aria-pressed="isPinned(t.name) ? 'true' : 'false'" @click="togglePin(t.name)">
           <Icon name="pin" :size="16" /> {{ isPinned(t.name) ? 'Pinned' : 'Pin' }}

@@ -227,6 +227,9 @@
         },
         "guessed": {
           "$ref": "#/$defs/guessed"
+        },
+        "comment": {
+          "type": "string"
         }
       }
     },
@@ -292,6 +295,9 @@
         },
         "guessed": {
           "$ref": "#/$defs/guessed"
+        },
+        "comment": {
+          "type": "string"
         }
       }
     },
@@ -642,6 +648,10 @@
         "linking": {
           "type": "boolean",
           "description": "Mostly links two other tables (a join table); the sidebar tucks it away."
+        },
+        "comment": {
+          "type": "string",
+          "description": "The database's own note on the table."
         }
       }
     },
@@ -749,6 +759,10 @@
               "minLength": 1
             }
           }
+        },
+        "comment": {
+          "type": "string",
+          "description": "The database's own note on the column (COMMENT), shown as help under the field."
         }
       }
     },

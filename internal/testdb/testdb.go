@@ -152,12 +152,12 @@ CREATE TABLE customers (
   membership_id INT NULL,
   status ENUM('active', 'banned') NOT NULL DEFAULT 'active',
   vip TINYINT(1) NOT NULL DEFAULT 0,
-  notes TEXT,
+  notes TEXT COMMENT 'Anything staff should know',
   joined_on DATE,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (outlet_id) REFERENCES outlets(id),
   FOREIGN KEY (membership_id) REFERENCES memberships(id)
-);
+) COMMENT='People who buy';
 CREATE TABLE orders (
   id INT AUTO_INCREMENT PRIMARY KEY,
   customer_id INT NOT NULL,
@@ -214,6 +214,8 @@ CREATE TABLE customer_tags (
   PRIMARY KEY (customer_id, tag_id)
 );
 CREATE TABLE audit_log (message TEXT NOT NULL);
+COMMENT ON COLUMN customers.notes IS 'Anything staff should know';
+COMMENT ON TABLE customers IS 'People who buy';
 ` + rows + `
 SELECT setval('outlets_id_seq', 3);
 SELECT setval(pg_get_serial_sequence('memberships', 'id'), 2);

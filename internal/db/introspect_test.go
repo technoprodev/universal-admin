@@ -34,6 +34,10 @@ func TestSchemaReadsTheShop(t *testing.T) {
 			if !id.AutoIncrement || id.Nullable || id.Kind != dbschema.KindInt {
 				t.Errorf("id: %+v", id)
 			}
+			// SQLite has no comments; the others keep the database's own notes.
+			if e.Name != "sqlite" && (c.Column("notes").Comment != "Anything staff should know" || c.Comment != "People who buy" || c.Column("email").Comment != "") {
+				t.Errorf("comments: table %q, notes %q", c.Comment, c.Column("notes").Comment)
+			}
 			email := c.Column("email")
 			if email.Nullable || email.HasDefault || email.Kind != dbschema.KindString {
 				t.Errorf("email: %+v", email)
