@@ -779,3 +779,12 @@ func TestSearchEverywhere(t *testing.T) {
 		t.Errorf("empty: %+v", r)
 	}
 }
+
+func TestStats(t *testing.T) {
+	c := serve(t, "")
+	r := c.do("GET", "/api/stats", "")
+	tables, _ := r.Body["tables"].(map[string]any)
+	if r.Status != 200 || tables["customers"].(map[string]any)["rows"] != 3.0 {
+		t.Errorf("stats: %+v", r)
+	}
+}

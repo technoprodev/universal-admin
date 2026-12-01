@@ -117,3 +117,21 @@ func TestParseMySQLEnum(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+func TestStatsCountsSmallTables(t *testing.T) {
+	for _, e := range testdb.Engines(t) {
+		t.Run(e.Name, func(t *testing.T) {
+			d := testdb.Open(t, e)
+			st, err := d.Stats(context.Background(), []string{"customers", "orders"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if st["customers"].Rows != 3 || st["customers"].Estimated || st["orders"].Rows != 3 || len(st) != 2 {
+				t.Errorf("stats: %+v", st)
+			}
+			if e.Name != "sqlite" && st["customers"].Bytes <= 0 {
+				t.Errorf("size: %+v", st["customers"])
+			}
+		})
+	}
+}

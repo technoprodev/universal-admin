@@ -1,8 +1,9 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { state } from '../state.js'
 import { api } from '../api.js'
 import { pins, isPinned } from '../pins.js'
+import { rowsWords } from '../format.js'
 import Icon from '../components/Icon.vue'
 import PageHeader from '../components/PageHeader.vue'
 
@@ -26,52 +27,11 @@ const login = computed(() => {
   return l.mode === 'fixed' ? `No login: runs as ${l.account}` : 'No login'
 })
 
-// Row counts, a few tables at a time so a big database isn't hit all at
-// once; a table that can't be counted just shows no number.
-const rows = reactive({})
-const queue = tables.value.map((t) => t.name)
-async function next() {
-  const name = queue.shift()
-  if (!name) return
-  try {
-    rows[name] = (await api.list(name, { page: 1, per_page: 1 })).total
-  } catch {
-    rows[name] = null
-  }
-  return next()
-}
-for (let i = 0; i < 4; i++) next()
-
-// Search across every table: the first matches of each, as you type.
-const searchText = ref('')
-const results = ref(null) // null: not searching; [] once answered
-const searching = ref(false)
-let searchTimer
-let searchSeq = 0
-watch(searchText, (v) => {
-  clearTimeout(searchTimer)
-  const q = v.trim()
-  if (!q) {
-    results.value = null
-    searching.value = false
-    return
-  }
-  searching.value = true
-  searchTimer = setTimeout(async () => {
-    const mine = ++searchSeq
-    try {
-      const r = (await api.search(q)).results
-      if (mine === searchSeq) results.value = r
-    } catch {
-      if (mine === searchSeq) results.value = []
-    } finally {
-      if (mine === searchSeq) searching.value = false
-    }
-  }, 300)
-})
-const tableLabel = (name) => byName(name)?.label || name
-
-const rowWords = (n) => (n === undefined ? '000 rows' : n === null ? '' : `${n.toLocaleString()} ${n === 1 ? 'row' : 'rows'}`)
+// Row counts: exact on small tables, the database's estimate on big ones,
+// so the page is quick on millions of rows.
+const stats = ref(null) // null while loading, false if it couldn't be read
+api.stats().then((r) => (stats.value = r.tables), () => (stats.value = false))
+const rowWords = (name) => (stats.value ? rowsWords(stats.value[name]) : '000 rows')
 const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`
 </script>
 
@@ -130,7 +90,7 @@ const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`
               <router-link :to="`/t/${t.name}`" class="a a-color-reset flex flex-items-center flex-gap-12 bg-raised border border-subtle rounded-8 padding-x-16 padding-y-12 hover-bg-surface">
                 <Icon :name="icon" :size="16" class="text-muted shrink-0" />
                 <span class="grow-1 min-width-0 font-weight-600 text-primary text-ellipsis">{{ t.label }}</span>
-                <span class="shrink-0 text-body-2 text-muted" :class="{ skeleton: rows[t.name] === undefined }">{{ rowWords(rows[t.name]) }}</span>
+                <span class="shrink-0 text-body-2 text-muted" :class="{ skeleton: stats === null }">{{ rowWords(t.name) }}</span>
               </router-link>
             </div>
           </div>
@@ -157,7 +117,7 @@ const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`
               <span class="block font-weight-600 text-primary text-ellipsis">{{ t.label }}</span>
               <span class="block text-body-2 text-muted text-ellipsis">{{ plural(t.columns.length, 'column', 'columns') }}<template v-if="t.related.length"> · linked to {{ t.related.length }}</template></span>
             </span>
-            <span class="shrink-0 text-body-2 text-secondary" :class="{ skeleton: rows[t.name] === undefined }">{{ rowWords(rows[t.name]) }}</span>
+            <span class="shrink-0 text-body-2 text-secondary" :class="{ skeleton: stats === null }">{{ rowWords(t.name) }}</span>
           </router-link>
         </div>
       </template>

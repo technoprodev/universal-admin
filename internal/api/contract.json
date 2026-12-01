@@ -1436,6 +1436,42 @@
           }
         }
       }
+    },
+    "stats": {
+      "description": "GET /api/stats: by table name, how big each table the account may read is. Rows are counted exactly on small tables and estimated by the database on big ones (estimated: true), so the start page stays quick on millions of rows.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tables"
+      ],
+      "properties": {
+        "tables": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "rows",
+              "estimated",
+              "bytes"
+            ],
+            "properties": {
+              "rows": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "estimated": {
+                "type": "boolean"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Size on disk, data and indexes; 0 when the database doesn't say (SQLite without dbstat)."
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

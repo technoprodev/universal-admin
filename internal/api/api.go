@@ -5,6 +5,7 @@
 //	POST   /api/logout
 //	GET    /api/schema                           the resolved model the UI renders
 //	GET    /api/setup                            the configuration in effect, for reading
+//	GET    /api/stats                            each table's rows (estimated when big) and size
 //	POST   /api/tables/{table}/list              {page, per_page, sort, search, filters, parent}
 //	POST   /api/tables/{table}/csv               {sort, search, filters}: every row, as CSV
 //	POST   /api/tables/{table}/rows              create
@@ -72,6 +73,10 @@ func New(cfg *config.Config, accounts *workspace.Manager, web http.Handler, secr
 	open("GET /api/databases", s.databases)
 	guarded("GET /api/schema", s.schema)
 	guarded("GET /api/setup", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, ws(r).Setup) })
+	guarded("GET /api/stats", func(w http.ResponseWriter, r *http.Request) {
+		st, err := ws(r).Store.Stats(r.Context())
+		s.respond(w, http.StatusOK, map[string]any{"tables": st}, err)
+	})
 	guarded("POST /api/tables/{table}/list", s.list)
 	guarded("POST /api/tables/{table}/csv", s.listCSV)
 	guarded("POST /api/tables/{table}/rows", s.create)

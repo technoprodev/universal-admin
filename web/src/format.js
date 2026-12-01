@@ -57,3 +57,23 @@ export function singular(label) {
   const one = word.endsWith('ies') ? word.slice(0, -3) + 'y' : word.endsWith('s') && !word.endsWith('ss') ? word.slice(0, -1) : word
   return one + (m[2] || '')
 }
+
+// rowsWords: how many rows a table has, "1,234 rows", or "about 1.2M rows"
+// when the database only estimates.
+export function rowsWords(s) {
+  if (!s) return ''
+  const n = s.estimated ? new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(s.rows) : s.rows.toLocaleString()
+  return `${s.estimated ? 'about ' : ''}${n} ${s.rows === 1 && !s.estimated ? 'row' : 'rows'}`
+}
+
+// bytesWords: a size on disk, "340 MB"; "" when unknown.
+export function bytesWords(n) {
+  if (!n) return ''
+  const units = ['bytes', 'KB', 'MB', 'GB', 'TB']
+  let i = 0
+  while (n >= 1024 && i < units.length - 1) {
+    n /= 1024
+    i++
+  }
+  return `${i ? n.toFixed(n < 10 ? 1 : 0) : n} ${units[i]}`
+}

@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { api } from '../api.js'
 import { toast } from '../state.js'
-import { optionLabel } from '../format.js'
+import { optionLabel, rowsWords, bytesWords } from '../format.js'
 import Icon from '../components/Icon.vue'
 import ConfigMark from '../components/ConfigMark.vue'
 import PageHeader from '../components/PageHeader.vue'
@@ -16,6 +16,10 @@ api.setup().then(
   (s) => (setup.value = s),
   (e) => (error.value = e.message),
 )
+// Each table's rows and size on disk, from the database.
+const stats = ref({})
+api.stats().then((r) => (stats.value = r.tables), () => {})
+const sizeWords = (name) => [rowsWords(stats.value[name]), bytesWords(stats.value[name]?.bytes)].filter(Boolean).join(' · ')
 
 const shown = computed(() => setup.value?.tables.filter((t) => !t.hidden) || [])
 const hidden = computed(() => setup.value?.tables.filter((t) => t.hidden) || [])
@@ -263,6 +267,10 @@ async function copyYAML() {
               <template v-if="t.comment">
                 <dt class="width-25 width-100-sm text-muted padding-y-4">Note</dt>
                 <dd class="width-75 width-100-sm text-primary padding-y-4 margin-0">{{ t.comment }}</dd>
+              </template>
+              <template v-if="sizeWords(t.name)">
+                <dt class="width-25 width-100-sm text-muted padding-y-4">Size</dt>
+                <dd class="width-75 width-100-sm text-primary padding-y-4 margin-0">{{ sizeWords(t.name) }}</dd>
               </template>
               <dt class="width-25 width-100-sm text-muted padding-y-4">Row key</dt>
               <dd class="width-75 width-100-sm text-primary padding-y-4 margin-0">{{ t.key_from === 'unique' ? `${t.primary_key}: no primary key, so this unique column tells rows apart` : t.primary_key || 'None: rows can be viewed and added, not changed' }}</dd>

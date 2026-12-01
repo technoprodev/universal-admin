@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest'
-import { readSort, writeSort, readFilters, activeFilters, optionLabel, shortText, singular } from './format.js'
+import { readSort, writeSort, readFilters, activeFilters, optionLabel, shortText, singular, rowsWords, bytesWords } from './format.js'
 import { statusColumn, roleColumn } from './test/fixtures.js'
 
 describe('list state in the URL', () => {
@@ -42,4 +42,14 @@ test('one of a label, leaving a part in brackets alone', () => {
   expect(singular('Address')).toBe('Address')
   expect(singular('Projects (Owner)')).toBe('Project (Owner)')
   expect(singular('Project members')).toBe('Project member')
+})
+
+test('table sizes in words', () => {
+  expect(rowsWords({ rows: 1, estimated: false })).toBe('1 row')
+  expect(rowsWords({ rows: 1234, estimated: false })).toBe('1,234 rows')
+  expect(rowsWords({ rows: 1234567, estimated: true })).toBe('about 1.2M rows')
+  expect(bytesWords(0)).toBe('')
+  expect(bytesWords(512)).toBe('512 bytes')
+  expect(bytesWords(5 * 1024 * 1024)).toBe('5.0 MB')
+  expect(bytesWords(340 * 1024 * 1024)).toBe('340 MB')
 })
