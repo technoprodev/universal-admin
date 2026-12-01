@@ -224,11 +224,11 @@ pre[data-mono] {
   color: var(--brand-primary-2);
 }
 
-/* The record form's Save bar, while it floats over the fields below it: a
-   soft shadow upward, so it reads as a layer on top. At rest at the form's
-   end it keeps only its top line. */
+/* The record form's Save bar, while it floats over the fields below it:
+   its top line turns darker, so it reads as a layer on top. At rest at the
+   form's end it keeps the usual light line. */
 /* It spans the whole card: out through the card's own padding (20px,
-   16px on a phone) to its edges, so line and shadow run edge to edge. At
+   16px on a phone) to its edges, so its line runs edge to edge. At
    rest it also takes the card's bottom padding, so the button has the same
    space above and below it. */
 [data-actionbar] {
@@ -244,13 +244,5 @@ pre[data-mono] {
   }
 }
 [data-actionbar][data-stuck] {
-  box-shadow: 0 -8px 16px -8px rgba(16, 24, 40, 0.18);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([style*='color-scheme: light']) [data-actionbar][data-stuck] {
-    box-shadow: 0 -8px 16px -8px rgba(0, 0, 0, 0.55);
-  }
-}
-:root[style*='color-scheme: dark'] [data-actionbar][data-stuck] {
-  box-shadow: 0 -8px 16px -8px rgba(0, 0, 0, 0.55);
+  border-top-color: var(--color-border-strong);
 }
