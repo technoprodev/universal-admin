@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/csv"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -91,6 +92,41 @@ func TestAUniqueColumnStandsInForAMissingKey(t *testing.T) {
 		res, _ := s.List(ctx, "settings", store.ListParams{})
 		if res.Total != 1 {
 			t.Errorf("after delete: %d rows", res.Total)
+		}
+	})
+}
+
+func TestAFileGoesUpAndComesBack(t *testing.T) {
+	each(t, func(t *testing.T, s *store.Store) {
+		ctx := context.Background()
+		c := s.Model.Table("outlets").Column("logo")
+		if c.Widget != "file" || c.Readonly {
+			t.Fatalf("logo: %+v", c)
+		}
+		png := []byte("\x89PNG\r\n\x1a\n not really a picture")
+		row, err := s.SetFile(ctx, "outlets", 1, "logo", png)
+		if err != nil || row.Values["logo"] != fmt.Sprintf("(%d bytes)", len(png)) {
+			t.Fatalf("set: %+v %v", row, err)
+		}
+		got, err := s.File(ctx, "outlets", 1, "logo")
+		if err != nil || string(got) != string(png) {
+			t.Fatalf("get: %q %v", got, err)
+		}
+		// A form sends the file's size back with everything else: left alone.
+		if _, err := s.Update(ctx, "outlets", 1, map[string]any{"name": "Downtown 2", "logo": row.Values["logo"]}); err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := s.File(ctx, "outlets", 1, "logo"); string(got) != string(png) {
+			t.Error("saving the form changed the file")
+		}
+		if _, err := s.SetFile(ctx, "outlets", 1, "logo", nil); err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := s.File(ctx, "outlets", 1, "logo"); got != nil {
+			t.Errorf("emptied: %q", got)
+		}
+		if _, err := s.SetFile(ctx, "outlets", 1, "name", png); err == nil {
+			t.Error("a text column isn't a file")
 		}
 	})
 }

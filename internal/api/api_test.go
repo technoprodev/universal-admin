@@ -2,6 +2,7 @@ package api_test
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -786,5 +787,29 @@ func TestStats(t *testing.T) {
 	tables, _ := r.Body["tables"].(map[string]any)
 	if r.Status != 200 || tables["customers"].(map[string]any)["rows"] != 3.0 {
 		t.Errorf("stats: %+v", r)
+	}
+}
+
+func TestFileUploadAndDownload(t *testing.T) {
+	c := serve(t, "")
+	gif := "GIF89a tiny"
+	body := `{"data": "` + base64.StdEncoding.EncodeToString([]byte(gif)) + `"}`
+	if r := c.do("POST", "/api/tables/outlets/rows/2/files/logo", body); r.Status != 200 {
+		t.Fatalf("upload: %+v", r)
+	}
+	res, err := c.http.Get(c.base + "/api/tables/outlets/rows/2/files/logo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if string(b) != gif || res.Header.Get("Content-Type") != "image/gif" || !strings.Contains(res.Header.Get("Content-Disposition"), "outlets-2-logo.gif") {
+		t.Errorf("download: %q %s %s", b, res.Header.Get("Content-Type"), res.Header.Get("Content-Disposition"))
+	}
+	if r := c.do("POST", "/api/tables/outlets/rows/2/files/logo", `{"data": "not base64!"}`); r.Status != 400 {
+		t.Errorf("bad base64: %+v", r)
+	}
+	if r := c.do("GET", "/api/tables/outlets/rows/3/files/logo", ""); r.Status != 404 {
+		t.Errorf("no file: %+v", r)
 	}
 }

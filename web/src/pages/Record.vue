@@ -4,6 +4,7 @@ import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
 import { api } from '../api.js'
 import { table, toast, rememberLabel } from '../state.js'
 import FieldInput from '../components/FieldInput.vue'
+import FileField from '../components/FileField.vue'
 import RelatedList from '../components/RelatedList.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import Icon from '../components/Icon.vue'
@@ -228,7 +229,8 @@ onBeforeRouteLeave(() => {
             <label :for="'in-' + c.name" class="block text-body-3 font-weight-600 text-primary margin-bottom-4">
               {{ c.label }}<span v-if="c.required && !c.readonly" class="text-red-dark-1" aria-hidden="true"> *</span>
             </label>
-            <FieldInput :id="'in-' + c.name" :table="t.name" :column="editable ? c : { ...c, readonly: true }" v-model="form[c.name]" :error="errors[c.name]" />
+            <FileField v-if="c.widget === 'file'" :id="'in-' + c.name" :table="t.name" :column="editable ? c : { ...c, readonly: true }" :row-id="creating ? null : row.id" :model-value="form[c.name]" @changed="(v) => { form[c.name] = v; original[c.name] = v }" />
+            <FieldInput v-else :id="'in-' + c.name" :table="t.name" :column="editable ? c : { ...c, readonly: true }" v-model="form[c.name]" :error="errors[c.name]" />
             <!-- The database's own note on the column, as help. -->
             <p v-if="c.comment" class="text-body-3 text-muted margin-top-4">{{ c.comment }}</p>
           </div>

@@ -171,7 +171,7 @@ func writeValue(kind dbschema.Kind, v any) (any, error) {
 		}
 		return string(b), nil
 	case dbschema.KindBinary:
-		return nil, fmt.Errorf("can't be edited here")
+		return nil, fmt.Errorf("is a file: upload it on its own")
 	}
 	return v, nil
 }

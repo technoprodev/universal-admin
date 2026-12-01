@@ -408,8 +408,9 @@ func (r *resolver) column(where string, dt *dbschema.Table, dc *dbschema.Column,
 		c.Filter = defaultFilter[c.Type]
 	}
 	if c.Type == "binary" {
-		// Raw bytes can't be shown or typed into a form.
-		c.Widget, c.Filter, c.Readonly = "none", "none", true
+		// Raw bytes can't be shown or typed into a form: they go up and
+		// down as a file, on their own, after the row exists.
+		c.Widget, c.Filter, c.Required = "file", "none", false
 	}
 	return c
 }

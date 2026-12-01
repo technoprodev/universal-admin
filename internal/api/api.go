@@ -12,6 +12,8 @@
 //	GET    /api/tables/{table}/rows/{id}
 //	PATCH  /api/tables/{table}/rows/{id}         change some columns
 //	DELETE /api/tables/{table}/rows/{id}
+//	GET    /api/tables/{table}/rows/{id}/files/{column}  a binary column's bytes, as a download
+//	POST   /api/tables/{table}/rows/{id}/files/{column}  {data}: put a file there (base64), or empty it (null)
 //	POST   /api/tables/{table}/bulk              {ids, set} or {ids, delete: true}
 //	GET    /api/tables/{table}/columns/{column}/options?q=&ids=1,2&limit=
 //	POST   /api/tables/{table}/counts            {search, filters}: rows per filter choice
@@ -30,6 +32,7 @@ package api
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
@@ -50,6 +53,9 @@ import (
 )
 
 const maxBody = 1 << 20
+
+// maxFileBody is the limit for a file upload: the largest file, in base64.
+const maxFileBody = store.MaxFile/3*4 + 1<<10
 
 type Server struct {
 	cfg      *config.Config
@@ -84,6 +90,8 @@ func New(cfg *config.Config, accounts *workspace.Manager, web http.Handler, secr
 	guarded("GET /api/tables/{table}/rows/{id}/related", s.relatedCounts)
 	guarded("PATCH /api/tables/{table}/rows/{id}", s.update)
 	guarded("DELETE /api/tables/{table}/rows/{id}", s.delete)
+	guarded("GET /api/tables/{table}/rows/{id}/files/{column}", s.file)
+	guarded("POST /api/tables/{table}/rows/{id}/files/{column}", s.setFile)
 	guarded("POST /api/tables/{table}/bulk", s.bulk)
 	guarded("POST /api/tables/{table}/counts", s.counts)
 	guarded("GET /api/tables/{table}/columns/{column}/options", s.options)
@@ -145,7 +153,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnsupportedMediaType, "send JSON with Content-Type: application/json", nil)
 			return
 		}
-		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+		limit := int64(maxBody)
+		if strings.Contains(r.URL.Path, "/files/") {
+			limit = maxFileBody
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
 	}
 	s.mux.ServeHTTP(w, r)
 	if strings.HasPrefix(r.URL.Path, "/api/") {
@@ -453,6 +465,53 @@ func (s *Server) update(w http.ResponseWriter, r *http.Request) {
 func (s *Server) delete(w http.ResponseWriter, r *http.Request) {
 	err := ws(r).Store.Delete(r.Context(), r.PathValue("table"), r.PathValue("id"))
 	s.respond(w, http.StatusOK, map[string]any{"deleted": 1}, err)
+}
+
+// file sends a binary column's bytes as a download, typed by what they look
+// like (a picture shows as one in the browser's own viewer).
+func (s *Server) file(w http.ResponseWriter, r *http.Request) {
+	b, err := ws(r).Store.File(r.Context(), r.PathValue("table"), r.PathValue("id"), r.PathValue("column"))
+	if err != nil {
+		s.respond(w, http.StatusOK, nil, err)
+		return
+	}
+	if b == nil {
+		writeError(w, http.StatusNotFound, "there's no file here", nil)
+		return
+	}
+	name := r.PathValue("table") + "-" + r.PathValue("id") + "-" + r.PathValue("column")
+	if exts, _ := mime.ExtensionsByType(http.DetectContentType(b)); len(exts) > 0 {
+		name += exts[0]
+	}
+	w.Header().Set("Content-Type", http.DetectContentType(b))
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Write(b)
+}
+
+// setFile puts an uploaded file (base64 in JSON) in a binary column, or
+// empties it.
+func (s *Server) setFile(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Data *string `json:"data"`
+	}
+	if !s.decode(w, r, &body) {
+		return
+	}
+	var data []byte
+	if body.Data != nil {
+		var err error
+		if data, err = base64.StdEncoding.DecodeString(*body.Data); err != nil {
+			writeError(w, http.StatusBadRequest, "data must be base64", nil)
+			return
+		}
+		if data == nil {
+			data = []byte{}
+		}
+	}
+	row, err := ws(r).Store.SetFile(r.Context(), r.PathValue("table"), r.PathValue("id"), r.PathValue("column"), data)
+	s.respond(w, http.StatusOK, row, err)
 }
 
 func (s *Server) bulk(w http.ResponseWriter, r *http.Request) {

@@ -60,6 +60,7 @@ export const api = {
   create: (table, data) => call('POST', `tables/${e(table)}/rows`, data),
   update: (table, id, data) => call('PATCH', `tables/${e(table)}/rows/${e(id)}`, data),
   remove: (table, id) => call('DELETE', `tables/${e(table)}/rows/${e(id)}`),
+  setFile: (table, id, column, data) => call('POST', `tables/${e(table)}/rows/${e(id)}/files/${e(column)}`, { data }),
   bulkSet: (table, ids, set) => call('POST', `tables/${e(table)}/bulk`, { ids, set }),
   bulkDelete: (table, ids) => call('POST', `tables/${e(table)}/bulk`, { ids, delete: true }),
   options: (table, column, { q = '', ids, limit } = {}) => {

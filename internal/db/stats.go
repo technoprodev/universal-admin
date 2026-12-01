@@ -75,4 +75,3 @@ func (d *DB) Stats(ctx context.Context, tables []string) (map[string]TableStats,
 	}
 	return out, nil
 }
-

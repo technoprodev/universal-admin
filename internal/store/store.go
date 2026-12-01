@@ -544,8 +544,8 @@ func (s *Store) prepare(ctx context.Context, t *model.Table, data map[string]any
 			fields[name] = "is not a column of " + t.Label
 			continue
 		}
-		if c.Readonly {
-			continue
+		if c.Readonly || c.Type == "binary" {
+			continue // a file goes up on its own (SetFile)
 		}
 		v, err := writeValue(s.kind(t.Name, name), data[name])
 		if err != nil {

@@ -753,7 +753,8 @@
             "select",
             "relation",
             "json",
-            "none"
+            "none",
+            "file"
           ]
         },
         "filter": {
@@ -1474,6 +1475,22 @@
               }
             }
           }
+        }
+      }
+    },
+    "fileUpload": {
+      "description": "POST /api/tables/{table}/rows/{id}/files/{column}: the file for a binary column, base64, at most 16 MB; null empties it. Answers with the row. GET on the same path downloads the bytes.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "data"
+      ],
+      "properties": {
+        "data": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     }
