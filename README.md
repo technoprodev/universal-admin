@@ -26,7 +26,7 @@ It is not a dashboard, a reporting tool, or a place for business logic.
 | Many rows at once | Select rows, then change a status or a link on all of them, or delete them. A refused bulk delete deletes nothing. |
 | Views | Lists that join tables, such as orders with their customer's email and their outlet's city, or grouped lists with totals, such as sales by city; defined in the config. |
 | Dates | One format everywhere, "20 Nov 2026, 18:30" in your own time, "3 hours ago" when recent, the exact UTC time on hover. A datetime column without a time zone is taken as UTC, as Rails, Laravel and Django store them. |
-| Start page | Where you are (engine, database, login, query page), your pinned and recent tables, and every table with its row count. |
+| Start page | Where you are (engine, database, login, query page), a search across every table, your pinned and recent tables, and every table with its row count. |
 | Sidebar | Pin tables from their page; recently opened ones show too. Linking tables (two links and nothing else) wait behind a toggle. Kept in your browser. |
 | Appearance | Each person picks, kept in their browser: theme (device, light, dark, midnight), text size, compact or comfortable rows, centred or full-width reading pages, a plain or navy sidebar, and cards with or without border, shadow, rounded corners and fill, plus striped rows. |
 | Setup page | How the admin is set up, in words: an overview of what the database had and what the admin adds, which settings came from your config, which were guessed, which tables and columns are hidden, and the whole setup as YAML to copy. |

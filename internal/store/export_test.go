@@ -48,3 +48,28 @@ func TestListCSVOfNothingIsTheHeader(t *testing.T) {
 		}
 	})
 }
+
+func TestSearchAcrossTables(t *testing.T) {
+	each(t, func(t *testing.T, s *store.Store) {
+		hits, err := s.Search(context.Background(), "ana@")
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := map[string]int{}
+		for _, h := range hits {
+			found[h.Table] = len(h.Rows)
+		}
+		// Ana herself, and her orders, found by the name of their link.
+		if found["customers"] != 1 || found["orders"] < 1 {
+			t.Errorf("hits: %+v", hits)
+		}
+		for _, h := range hits {
+			if h.Table == "orders" && !strings.HasSuffix(h.Rows[0].Match, ": ana@x.com") {
+				t.Errorf("an order says where it matched: %+v", h.Rows[0])
+			}
+		}
+		if _, err := s.Search(context.Background(), "  "); err == nil {
+			t.Error("an empty search is refused")
+		}
+	})
+}

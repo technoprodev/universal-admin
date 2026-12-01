@@ -1309,6 +1309,73 @@
           }
         }
       }
+    },
+    "searchRequest": {
+      "description": "POST /api/search body: the text to look for in every table.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "q"
+      ],
+      "properties": {
+        "q": {
+          "type": "string"
+        }
+      }
+    },
+    "searchResult": {
+      "description": "POST /api/search: the first few matches of each table that has any, as each list's own search finds them. Tables the account can't read, or too slow to answer in time, are left out.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "results"
+      ],
+      "properties": {
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "table",
+              "rows",
+              "more"
+            ],
+            "properties": {
+              "table": {
+                "type": "string"
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "properties": {
+                    "value": {
+                      "$ref": "#/$defs/scalar"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "match": {
+                      "type": "string",
+                      "description": "Where the text was found, when the row's name doesn't hold it: \"Assignee: Ana Santoso\"."
+                    }
+                  }
+                }
+              },
+              "more": {
+                "type": "boolean",
+                "description": "There are more matches than shown: open the table's list searched."
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

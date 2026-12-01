@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { state } from '../state.js'
 import { api } from '../api.js'
 import { pins, isPinned } from '../pins.js'
@@ -42,6 +42,35 @@ async function next() {
 }
 for (let i = 0; i < 4; i++) next()
 
+// Search across every table: the first matches of each, as you type.
+const searchText = ref('')
+const results = ref(null) // null: not searching; [] once answered
+const searching = ref(false)
+let searchTimer
+let searchSeq = 0
+watch(searchText, (v) => {
+  clearTimeout(searchTimer)
+  const q = v.trim()
+  if (!q) {
+    results.value = null
+    searching.value = false
+    return
+  }
+  searching.value = true
+  searchTimer = setTimeout(async () => {
+    const mine = ++searchSeq
+    try {
+      const r = (await api.search(q)).results
+      if (mine === searchSeq) results.value = r
+    } catch {
+      if (mine === searchSeq) results.value = []
+    } finally {
+      if (mine === searchSeq) searching.value = false
+    }
+  }, 300)
+})
+const tableLabel = (name) => byName(name)?.label || name
+
 const rowWords = (n) => (n === undefined ? '000 rows' : n === null ? '' : `${n.toLocaleString()} ${n === 1 ? 'row' : 'rows'}`)
 const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`
 </script>
@@ -62,45 +91,77 @@ const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`
       <router-link to="/setup" class="a margin-left-auto">See the setup</router-link>
     </div>
 
-    <template v-for="[title, list, icon] in [['Pinned', pinned, 'pin'], ['Recent', recent, 'table']]" :key="title">
-      <template v-if="list.length">
-        <h2 class="text-body-1 font-weight-700 text-primary margin-bottom-8">{{ title }}</h2>
-        <div class="flex flex-wrap flex-gutter-12 margin-bottom-12">
-          <div v-for="t in list" :key="t.name" class="width-1-3 width-50-md width-100-xs">
-            <router-link :to="`/t/${t.name}`" class="a a-color-reset flex flex-items-center flex-gap-12 bg-raised border border-subtle rounded-8 padding-x-16 padding-y-12 hover-bg-surface">
-              <Icon :name="icon" :size="16" class="text-muted shrink-0" />
-              <span class="grow-1 min-width-0 font-weight-600 text-primary text-ellipsis">{{ t.label }}</span>
-              <span class="shrink-0 text-body-2 text-muted" :class="{ skeleton: rows[t.name] === undefined }">{{ rowWords(rows[t.name]) }}</span>
+    <div class="relative margin-bottom-24">
+      <span class="absolute top-0 bottom-0 left-0 flex flex-items-center flex-justify-center text-muted" style="width: 40px; pointer-events: none"><Icon name="search" :size="18" /></span>
+      <input v-model="searchText" class="field" style="padding-left: 40px" type="search" placeholder="Search every table" aria-label="Search every table">
+    </div>
+
+    <!-- Searching: the matches of each table instead of the lists below. -->
+    <section v-if="searchText.trim()" aria-live="polite">
+      <div v-if="searching && !results" class="skeleton bg-raised border border-subtle rounded-8" aria-busy="true" inert>
+        <div v-for="i in 3" :key="i" class="padding-x-16 padding-y-12" :class="{ 'border-top border-subtle': i > 1 }"><span>A matching row of a table</span></div>
+      </div>
+      <p v-else-if="results && !results.length" class="text-body-2 text-secondary">Nothing matches "{{ searchText.trim() }}" in any table.</p>
+      <template v-else-if="results">
+        <div v-for="hit in results" :key="hit.table" class="margin-bottom-20">
+          <div class="flex flex-items-center flex-gap-8 margin-bottom-8">
+            <h2 class="grow-1 text-body-1 font-weight-700 text-primary">{{ tableLabel(hit.table) }}</h2>
+            <router-link v-if="hit.more" :to="{ path: `/t/${hit.table}`, query: { q: searchText.trim() } }" class="a text-body-2">See all matches</router-link>
+          </div>
+          <div class="bg-raised border border-subtle rounded-8 overflow-hidden">
+            <router-link v-for="(r, i) in hit.rows" :key="String(r.value)" :to="`/t/${hit.table}/r/${encodeURIComponent(r.value)}`" class="a a-color-reset flex flex-items-center flex-gap-12 padding-x-16 padding-y-12 hover-bg-surface" :class="{ 'border-top border-subtle': i }">
+              <span class="grow-1 min-width-0">
+                <span class="block text-primary text-ellipsis">{{ r.label }}</span>
+                <span v-if="r.match" class="block text-body-2 text-muted text-ellipsis">{{ r.match }}</span>
+              </span>
+              <span class="shrink-0 text-body-2 text-muted">#{{ r.value }}</span>
             </router-link>
           </div>
         </div>
       </template>
-    </template>
+    </section>
 
-    <template v-if="state.schema.views.length">
-      <h2 class="text-body-1 font-weight-700 text-primary margin-bottom-8">Views</h2>
-      <div class="bg-raised border border-subtle rounded-8 overflow-hidden margin-bottom-24">
-        <router-link v-for="(v, i) in state.schema.views" :key="v.name" :to="`/v/${v.name}`" class="a a-color-reset flex flex-items-center flex-gap-12 padding-x-16 padding-y-12 hover-bg-surface" :class="{ 'border-top border-subtle': i }">
-          <Icon name="view" :size="16" class="text-muted shrink-0" />
-          <span class="grow-1 min-width-0 font-weight-600 text-primary text-ellipsis">{{ v.label }}</span>
-          <span class="shrink-0 text-body-2 text-muted">{{ v.group_by ? `${v.table} by ${v.group_by.label.toLowerCase()}` : `View of ${v.table}` }}</span>
-        </router-link>
-      </div>
-    </template>
+    <template v-else>
+      <template v-for="[title, list, icon] in [['Pinned', pinned, 'pin'], ['Recent', recent, 'table']]" :key="title">
+        <template v-if="list.length">
+          <h2 class="text-body-1 font-weight-700 text-primary margin-bottom-8">{{ title }}</h2>
+          <div class="flex flex-wrap flex-gutter-12 margin-bottom-12">
+            <div v-for="t in list" :key="t.name" class="width-1-3 width-50-md width-100-xs">
+              <router-link :to="`/t/${t.name}`" class="a a-color-reset flex flex-items-center flex-gap-12 bg-raised border border-subtle rounded-8 padding-x-16 padding-y-12 hover-bg-surface">
+                <Icon :name="icon" :size="16" class="text-muted shrink-0" />
+                <span class="grow-1 min-width-0 font-weight-600 text-primary text-ellipsis">{{ t.label }}</span>
+                <span class="shrink-0 text-body-2 text-muted" :class="{ skeleton: rows[t.name] === undefined }">{{ rowWords(rows[t.name]) }}</span>
+              </router-link>
+            </div>
+          </div>
+        </template>
+      </template>
 
-    <template v-if="tables.length">
-      <h2 class="text-body-1 font-weight-700 text-primary margin-bottom-8">All tables</h2>
-      <div class="bg-raised border border-subtle rounded-8 overflow-hidden">
-        <router-link v-for="(t, i) in tables" :key="t.name" :to="`/t/${t.name}`" class="a a-color-reset flex flex-items-center flex-gap-12 padding-x-16 padding-y-12 hover-bg-surface" :class="{ 'border-top border-subtle': i }">
-          <Icon name="table" :size="16" class="text-muted shrink-0" />
-          <span class="grow-1 min-width-0">
-            <span class="block font-weight-600 text-primary text-ellipsis">{{ t.label }}</span>
-            <span class="block text-body-2 text-muted text-ellipsis">{{ plural(t.columns.length, 'column', 'columns') }}<template v-if="t.related.length"> · linked to {{ t.related.length }}</template></span>
-          </span>
-          <span class="shrink-0 text-body-2 text-secondary" :class="{ skeleton: rows[t.name] === undefined }">{{ rowWords(rows[t.name]) }}</span>
-        </router-link>
-      </div>
+      <template v-if="state.schema.views.length">
+        <h2 class="text-body-1 font-weight-700 text-primary margin-bottom-8">Views</h2>
+        <div class="bg-raised border border-subtle rounded-8 overflow-hidden margin-bottom-24">
+          <router-link v-for="(v, i) in state.schema.views" :key="v.name" :to="`/v/${v.name}`" class="a a-color-reset flex flex-items-center flex-gap-12 padding-x-16 padding-y-12 hover-bg-surface" :class="{ 'border-top border-subtle': i }">
+            <Icon name="view" :size="16" class="text-muted shrink-0" />
+            <span class="grow-1 min-width-0 font-weight-600 text-primary text-ellipsis">{{ v.label }}</span>
+            <span class="shrink-0 text-body-2 text-muted">{{ v.group_by ? `${v.table} by ${v.group_by.label.toLowerCase()}` : `View of ${v.table}` }}</span>
+          </router-link>
+        </div>
+      </template>
+
+      <template v-if="tables.length">
+        <h2 class="text-body-1 font-weight-700 text-primary margin-bottom-8">All tables</h2>
+        <div class="bg-raised border border-subtle rounded-8 overflow-hidden">
+          <router-link v-for="(t, i) in tables" :key="t.name" :to="`/t/${t.name}`" class="a a-color-reset flex flex-items-center flex-gap-12 padding-x-16 padding-y-12 hover-bg-surface" :class="{ 'border-top border-subtle': i }">
+            <Icon name="table" :size="16" class="text-muted shrink-0" />
+            <span class="grow-1 min-width-0">
+              <span class="block font-weight-600 text-primary text-ellipsis">{{ t.label }}</span>
+              <span class="block text-body-2 text-muted text-ellipsis">{{ plural(t.columns.length, 'column', 'columns') }}<template v-if="t.related.length"> · linked to {{ t.related.length }}</template></span>
+            </span>
+            <span class="shrink-0 text-body-2 text-secondary" :class="{ skeleton: rows[t.name] === undefined }">{{ rowWords(rows[t.name]) }}</span>
+          </router-link>
+        </div>
+      </template>
+      <p v-else class="text-body-2 text-secondary">The database has no tables yet, or the config hides them all.</p>
     </template>
-    <p v-else class="text-body-2 text-secondary">The database has no tables yet, or the config hides them all.</p>
   </div>
 </template>

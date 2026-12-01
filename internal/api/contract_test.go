@@ -59,6 +59,7 @@ var routes = []route{
 	{"PATCH", regexp.MustCompile(`^/api/people/[^/]+$`), "accountChange", "people"},
 	{"DELETE", regexp.MustCompile(`^/api/people/[^/]+$`), "", "people"},
 	{"POST", regexp.MustCompile(`^/api/query$`), "queryRequest", "queryResult"},
+	{"POST", regexp.MustCompile(`^/api/search$`), "searchRequest", "searchResult"},
 	{"POST", regexp.MustCompile(`^/api/(tables|views)/[^/]+/list$`), "listRequest", "listResult"},
 	{"POST", regexp.MustCompile(`^/api/tables/[^/]+/rows$`), "rowData", "row"},
 	{"GET", regexp.MustCompile(`^/api/tables/[^/]+/rows/[^/]+$`), "", "row"},

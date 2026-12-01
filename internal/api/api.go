@@ -20,6 +20,7 @@
 //	POST   /api/people                           {name, password}: a new account
 //	PATCH  /api/people/{name}                    {password, tables, columns}: change one
 //	DELETE /api/people/{name}                    remove one
+//	POST   /api/search                           {q}: the first matches in every table
 //	POST   /api/query                            {sql, allow_changes}: one statement
 //	POST   /api/query/csv                        {sql}: every row, as CSV
 //
@@ -86,6 +87,7 @@ func New(cfg *config.Config, accounts *workspace.Manager, web http.Handler, secr
 	guarded("POST /api/people", s.createAccount)
 	guarded("PATCH /api/people/{name}", s.changeAccount)
 	guarded("DELETE /api/people/{name}", s.dropAccount)
+	guarded("POST /api/search", s.search)
 	guarded("POST /api/query", s.query)
 	guarded("POST /api/query/csv", s.queryCSV)
 	open("/api/", func(w http.ResponseWriter, r *http.Request) {
@@ -484,6 +486,20 @@ func (s *Server) options(w http.ResponseWriter, r *http.Request) {
 	limit, _ := strconv.Atoi(q.Get("limit"))
 	opts, more, err := ws(r).Store.Options(r.Context(), r.PathValue("table"), r.PathValue("column"), q.Get("q"), ids, limit)
 	s.respond(w, http.StatusOK, map[string]any{"options": opts, "more": more}, err)
+}
+
+// search looks for text in every table, within the query time limit.
+func (s *Server) search(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Q string `json:"q"`
+	}
+	if !s.decode(w, r, &body) {
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), s.cfg.QueryLimit())
+	defer cancel()
+	hits, err := ws(r).Store.Search(ctx, body.Q)
+	s.respond(w, http.StatusOK, map[string]any{"results": hits}, err)
 }
 
 type queryBody struct {

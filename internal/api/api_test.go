@@ -768,3 +768,14 @@ func TestListCSVDownload(t *testing.T) {
 		t.Errorf("no such table: %+v", r)
 	}
 }
+
+func TestSearchEverywhere(t *testing.T) {
+	c := serve(t, "")
+	r := c.do("POST", "/api/search", `{"q": "budi"}`)
+	if r.Status != 200 || len(r.Body["results"].([]any)) == 0 {
+		t.Fatalf("search: %+v", r)
+	}
+	if r := c.do("POST", "/api/search", `{"q": ""}`); r.Status != 400 {
+		t.Errorf("empty: %+v", r)
+	}
+}
