@@ -146,6 +146,20 @@ pre[data-mono] {
   background-color: transparent;
 }
 
+/* A card with no border, no fill and no shadow can't be seen: its side
+   padding would only push the content in from the title and the search
+   box, so it goes (the space above and below stays, between sections).
+   The same for the cards a table becomes on a phone, and the Save bar
+   stops reaching out to edges that aren't there. */
+[data-border='off'][data-card-fill='off']:not([data-shadow='on']) main :is(.bg-raised.border:not(input, button, select, textarea), .table-stack-sm tbody) {
+  padding-left: 0;
+  padding-right: 0;
+}
+[data-border='off'][data-card-fill='off']:not([data-shadow='on']) [data-actionbar] {
+  margin-inline: 0;
+  padding-inline: 0;
+}
+
 [data-page-fill='on'] .bg-base {
   background-color: var(--color-bg-raised);
 }
