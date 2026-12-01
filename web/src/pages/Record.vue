@@ -267,7 +267,7 @@ onBeforeRouteLeave(() => {
             <p v-if="c.comment" class="text-body-3 text-muted margin-top-4">{{ c.comment }}</p>
           </div>
         </div>
-        <details v-if="systemFields.length" class="margin-bottom-12 border-top border-subtle padding-top-8" @toggle="systemOpen = $event.target.open">
+        <details v-if="systemFields.length" class="border-top border-subtle padding-y-8" @toggle="systemOpen = $event.target.open">
           <summary class="flex flex-items-center flex-wrap flex-gap-8 cursor-pointer text-body-3 text-muted padding-y-4">
             <Icon name="down" :size="14" class="rotate-when-open" />
             <span class="font-weight-600 text-secondary">System</span>
