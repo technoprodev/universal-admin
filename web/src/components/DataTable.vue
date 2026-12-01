@@ -63,15 +63,30 @@ function open(row, e) {
   // On a cell that can be changed, wait a moment: a second click changes it.
   if (!e.target.closest('td[data-editable]')) return router.push(to)
   clearTimeout(clickTimer)
-  if (e.detail === 1) clickTimer = setTimeout(() => router.push(to), 250)
+  if (e.detail % 2 === 1) clickTimer = setTimeout(() => router.push(to), 250)
 }
 
-function startEdit(row, c) {
+// A link in a cell that can be changed (a relation's name) waits a moment
+// too, so a double-click changes the cell instead of following the link.
+// A click with Ctrl/Cmd still opens it in a new tab at once; the delayed
+// click is let through (it has no click count).
+function linkClick(e, c) {
+  const a = e.target.closest('a')
+  if (!a || !canEdit(c) || e.detail === 0 || e.metaKey || e.ctrlKey || e.shiftKey) return
+  e.preventDefault()
+  clearTimeout(clickTimer)
+  if (e.detail % 2 === 1) clickTimer = setTimeout(() => a.click(), 250)
+}
+
+// The cell keeps the width it has, so the other columns don't move; its
+// input fills it (app.css gives dates and relations the room they need).
+function startEdit(row, c, e) {
   if (!canEdit(c)) return
   clearTimeout(clickTimer)
   window.getSelection?.()?.removeAllRanges() // the double-click selected a word
   if (c.relation && row.labels?.[c.key] !== undefined) rememberLabel(props.table, c.key, row.values[c.key], row.labels[c.key])
-  editing.value = { id: row.id, key: c.key, error: '', saving: false }
+  const width = e?.currentTarget?.getBoundingClientRect().width
+  editing.value = { id: row.id, key: c.key, error: '', saving: false, width }
 }
 
 // leaving: the change ended by clicking elsewhere, and that click mustn't
@@ -139,10 +154,12 @@ async function save(row, c, value, leaving) {
             :key="c.key"
             role="cell"
             :data-editable="canEdit(c) ? '' : null"
-            :data-editing="isEditing(row, c) ? '' : null"
+            :data-editing="isEditing(row, c) ? c.widget : null"
+            :style="isEditing(row, c) && editing.width ? { width: editing.width + 'px' } : null"
             :data-saved="saved === cellKey(row, c) ? '' : null"
             :title="canEdit(c) && !isEditing(row, c) ? 'Double-click to change' : null"
-            @dblclick="startEdit(row, c)"
+            @click.capture="linkClick($event, c)"
+            @dblclick="startEdit(row, c, $event)"
             :data-label="ci === 0 ? null : c.label"
             :class="[ci === 0 ? 'equal' : '', c.key === primaryKey ? 'text-muted' : c.key === display ? 'text-primary font-weight-500' : 'text-secondary', numeric(c) ? 'text-right' : '', ['date', 'datetime', 'time'].includes(c.type) ? 'text-nowrap' : '']"
             :data-clip="c.type === 'text' || c.type === 'json' || c.type === 'string' ? '' : null"

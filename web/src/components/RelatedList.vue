@@ -5,6 +5,7 @@ import { table, column } from '../state.js'
 import DataTable from './DataTable.vue'
 import Pager from './Pager.vue'
 import Icon from './Icon.vue'
+import { inlineEditable, saveCell } from '../inline.js'
 
 // The rows of another table that point at this record: a customer's orders.
 // expected: how many rows the tab's count says there are, so the loading
@@ -30,6 +31,9 @@ watch(page, load, { immediate: true })
 
 const prefill = computed(() => encodeURIComponent(JSON.stringify({ [props.related.via]: props.parentId })))
 const allLink = computed(() => `/t/${child.value.name}?f=${encodeURIComponent(JSON.stringify({ [props.related.via]: [props.parentId] }))}`)
+// Cells change in place here too, as in the table's own list.
+const canEditCell = (c) => inlineEditable(child.value, c)
+const saveOne = (row, key, value) => saveCell(child.value, result.value.rows, row, key, value)
 const rowLink = (row) => (child.value.primary_key ? `/t/${child.value.name}/r/${encodeURIComponent(row.id)}` : null)
 </script>
 
@@ -68,7 +72,7 @@ const rowLink = (row) => (child.value.primary_key ? `/t/${child.value.name}/r/${
           <Icon name="plus" :size="16" /> Add
         </router-link>
       </div>
-      <DataTable :columns="columns" :rows="result.rows" :sortable="false" :row-link="rowLink" :primary-key="child.primary_key" :display="child.display" :label="related.label">
+      <DataTable :columns="columns" :rows="result.rows" :sortable="false" :row-link="rowLink" :primary-key="child.primary_key" :display="child.display" :label="related.label" :table="child.name" :editable="canEditCell" :save-cell="saveOne">
         <template #empty><div class="padding-24 text-center text-body-2 text-secondary">None yet.</div></template>
       </DataTable>
       <Pager v-if="result.total > PER_PAGE" :page="result.page" :per-page="result.per_page" :total="result.total" @page="page = $event" />

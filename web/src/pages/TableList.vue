@@ -2,8 +2,8 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, save } from '../api.js'
-import { state, table, column, toast, knownLabel, fetchLabels, rememberLabel } from '../state.js'
-import { systemColumn } from '../meaning.js'
+import { state, table, column, toast, knownLabel, fetchLabels } from '../state.js'
+import { inlineEditable, saveCell } from '../inline.js'
 import { readSort, writeSort, readFilters, activeFilters, optionLabel, isEmpty } from '../format.js'
 import DataTable from '../components/DataTable.vue'
 import Pager from '../components/Pager.vue'
@@ -262,17 +262,9 @@ async function applyBulk() {
   }
 }
 
-// Changing one cell in place (double-click, on a screen with a mouse): any
-// column the form would let you change, except long text, JSON and files,
-// which need the form's room.
-const inlineEditable = (c) =>
-  !!t.value.permissions.update && !!t.value.primary_key && c.key !== t.value.primary_key && !c.readonly && !systemColumn(t.value, c) && !['textarea', 'json', 'none'].includes(c.widget) && c.type !== 'binary'
-async function saveCell(row, key, value) {
-  const res = await api.update(t.value.name, row.id, { [key]: value })
-  for (const [col, label] of Object.entries(res.labels || {})) rememberLabel(t.value.name, col, res.values[col], label)
-  const i = result.value.rows.findIndex((r) => r.id === row.id)
-  if (i >= 0) result.value.rows[i] = { ...row, values: { ...row.values, ...res.values }, labels: { ...row.labels, ...res.labels } }
-}
+// Changing one cell in place (double-click, on a screen with a mouse).
+const canEditCell = (c) => inlineEditable(t.value, c)
+const saveOne = (row, key, value) => saveCell(t.value, result.value.rows, row, key, value)
 
 const rowLink = (row) => (t.value.primary_key && row.id !== undefined && row.id !== null ? `/t/${t.value.name}/r/${encodeURIComponent(row.id)}` : null)
 const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.update && t.value.bulk_edit.length) || t.value.permissions.delete))
@@ -333,8 +325,8 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
             <input type="checkbox" :checked="shown.includes(c.name)" :disabled="shown.length === 1 && shown.includes(c.name)" @change="toggleColumn(c.name)">
             {{ c.label }}
           </label>
-          <div class="flex flex-items-center flex-gap-12 border-top border-subtle margin-top-4 padding-x-12 padding-top-8 padding-bottom-4">
-            <button type="button" class="a bg-transparent border-none padding-0 cursor-pointer text-body-3 font-weight-600" @click="showAll">Show all</button>
+          <div v-if="shown.length < t.columns.length || picked" class="flex flex-items-center flex-gap-12 border-top border-subtle margin-top-4 padding-x-12 padding-top-8 padding-bottom-4">
+            <button v-if="shown.length < t.columns.length" type="button" class="a bg-transparent border-none padding-0 cursor-pointer text-body-3 font-weight-600" @click="showAll">Show all</button>
             <button v-if="picked" type="button" class="a bg-transparent border-none padding-0 cursor-pointer text-body-3 font-weight-600" @click="resetColumns">Reset</button>
           </div>
         </div>
@@ -383,8 +375,8 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
         :display="t.display"
         :label="t.label"
         :table="t.name"
-        :editable="inlineEditable"
-        :save-cell="saveCell"
+        :editable="canEditCell"
+        :save-cell="saveOne"
         :style="loading ? 'opacity: 0.6' : ''"
         @sort="onSort"
         @toggle="toggle"

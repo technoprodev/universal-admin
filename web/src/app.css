@@ -244,14 +244,26 @@ td[data-editable]:hover {
 td[data-editing] {
   padding-top: 4px;
   padding-bottom: 4px;
-  min-width: 220px;
   max-width: none;
   overflow: visible;
   white-space: normal;
 }
+/* The input is as tall as the line it replaces, so the row keeps its height. */
 td[data-editing] .field {
-  --control-h: 32px;
+  --control-h: 28px;
   font-size: 14px;
+}
+/* A date, a time or a relation picker can't shrink to a narrow column's
+   width: these widen it while they're open (the others keep the cell's
+   width, DataTable). A relation's suggestions get room of their own. */
+td:is([data-editing='date'], [data-editing='time']) {
+  min-width: 200px;
+}
+td[data-editing='relation'] [data-suggest] {
+  min-width: 240px;
+}
+td[data-editing='datetime'] {
+  min-width: 240px;
 }
 td[data-saved] {
   background-color: color-mix(in srgb, var(--color-green-1) 22%, transparent); /* a tint, so it reads on any theme */

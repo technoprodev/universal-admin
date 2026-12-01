@@ -240,6 +240,16 @@ test('a cell changes in place: double-click, Enter saves, Esc puts back', async 
   await box.press('Enter')
   await expect(cell).toHaveText(before)
 
+  // A link in a cell (the outlet): a double-click changes the cell rather
+  // than following the link. The first Esc closes the suggestions.
+  const outlet = page.locator('tbody tr', { hasText: 'budi' }).locator('td[data-editable] a').first()
+  await outlet.dblclick()
+  await expect(page.locator('[data-cell-editor]')).toHaveCount(1)
+  await expect(page).toHaveURL(/\/t\/customers$/)
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('[data-cell-editor]')).toHaveCount(0)
+
   // A single click still opens the row.
   await cell.click()
   await expect(page).toHaveURL(/\/t\/customers\/r\/2$/)
@@ -250,6 +260,7 @@ test('the Columns menu picks what the list shows, remembered in this browser', a
   const errors = watch(page)
   await login(page)
   await page.goto('t/customers')
+  await expect(page.locator('tbody tr').first()).toBeVisible() // not the loading placeholder's headers
   const headers = page.locator('thead th')
   const before = await headers.count()
   await page.getByRole('button', { name: 'Columns' }).click()
