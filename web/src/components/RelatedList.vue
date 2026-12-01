@@ -7,7 +7,9 @@ import Pager from './Pager.vue'
 import Icon from './Icon.vue'
 
 // The rows of another table that point at this record: a customer's orders.
-const props = defineProps({ related: Object, parentId: null })
+// expected: how many rows the tab's count says there are, so the loading
+// state already has the right shape and nothing jumps when they arrive.
+const props = defineProps({ related: Object, parentId: null, expected: Number })
 const PER_PAGE = 10
 
 const child = computed(() => table(props.related.table))
@@ -34,6 +36,25 @@ const rowLink = (row) => (child.value.primary_key ? `/t/${child.value.name}/r/${
 <template>
   <div>
     <p v-if="error" class="text-body-2 text-red-dark-1">{{ error }}</p>
+    <template v-else-if="!result">
+      <p v-if="expected === 0" class="skeleton text-body-2 padding-y-8" aria-busy="true" inert><span>No {{ related.label.toLowerCase() }} yet. Add one</span></p>
+      <div v-else aria-busy="true" inert>
+        <div class="skeleton flex flex-items-center flex-gap-12 margin-bottom-8">
+          <span class="grow-1 text-body-3"><span>00 rows</span></span>
+          <span v-if="child.permissions.create" class="button button-sm padding-x-12">Add</span>
+        </div>
+        <div class="overflow-hidden bg-raised border border-subtle rounded-8">
+          <table class="table table-compact text-body-2">
+            <thead>
+              <tr><th v-for="c in columns" :key="c.key" class="text-nowrap text-body-3 font-weight-500 text-muted text-left">{{ c.label }}</th></tr>
+            </thead>
+            <tbody class="skeleton">
+              <tr v-for="i in Math.min(expected ?? 3, PER_PAGE)" :key="i"><td v-for="(c, j) in columns" :key="c.key" class="text-nowrap"><span>{{ ['Placeholder', 'Longer text', 'Short'][(i + j) % 3] }}</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </template>
     <!-- Nothing yet: one quiet line, not an empty table. -->
     <p v-else-if="result && !result.total" class="text-body-2 text-secondary padding-y-8">
       No {{ related.label.toLowerCase() }} yet.

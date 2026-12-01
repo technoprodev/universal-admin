@@ -242,7 +242,7 @@ onBeforeRouteLeave(() => {
             </label>
           </div>
           <div v-for="r in t.related" :key="'p-' + r.table + r.via" class="panel padding-y-16">
-            <RelatedList v-if="seenTabs.has(t.related.indexOf(r))" :related="r" :parent-id="row.id" />
+            <RelatedList v-if="seenTabs.has(t.related.indexOf(r))" :related="r" :parent-id="row.id" :expected="countOf(r)" />
           </div>
         </div>
       </section>
