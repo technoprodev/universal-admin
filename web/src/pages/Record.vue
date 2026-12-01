@@ -7,6 +7,7 @@ import FieldInput from '../components/FieldInput.vue'
 import RelatedList from '../components/RelatedList.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import Icon from '../components/Icon.vue'
+import { singular } from '../format.js'
 import PageHeader from '../components/PageHeader.vue'
 import NotFound from './NotFound.vue'
 import CellValue from '../components/CellValue.vue'
@@ -44,10 +45,6 @@ const title = computed(() => {
   const v = t.value.display !== t.value.primary_key ? row.value?.values[t.value.display] : null
   return v !== null && v !== undefined && v !== '' ? String(v) : `${singular(t.value.label)} ${props.id}`
 })
-
-function singular(label) {
-  return label.endsWith('ies') ? label.slice(0, -3) + 'y' : label.endsWith('s') && !label.endsWith('ss') ? label.slice(0, -1) : label
-}
 
 function fill(values) {
   for (const k of Object.keys(form)) delete form[k]
@@ -129,13 +126,17 @@ watch(() => props.id, () => {
 // How many rows of each related table point here: on the tabs, in a line
 // under the title, and in what Delete says it touches.
 const counts = ref({})
+const countsLoading = ref(false)
 async function loadCounts() {
   counts.value = {}
   if (!t.value.related.length) return
+  countsLoading.value = true
   try {
     counts.value = (await api.relatedCounts(t.value.name, props.id)).counts
   } catch {
     // the tabs work without numbers
+  } finally {
+    countsLoading.value = false
   }
 }
 const countOf = (r) => counts.value[r.table + '.' + r.via]
@@ -192,9 +193,12 @@ onBeforeRouteLeave(() => {
 
     <template v-else-if="creating || row">
       <PageHeader :title="title">
-        <template v-if="!creating && linked.length">
+        <span v-if="!creating && countsLoading" class="skeleton">3 rows · 2 more rows</span>
+        <template v-else-if="!creating && linked.length">
           <template v-for="(x, k) in linked" :key="x.i">{{ k ? ' · ' : '' }}<button type="button" class="a a-color-reset text-primary-1 bg-transparent border-none padding-0 cursor-pointer text-body-3" @click="jumpTo(x.i)">{{ linkedWords()[k] }}</button></template>
         </template>
+        <!-- The line stays, so the page doesn't move when the counts arrive. -->
+        <template v-else-if="!creating && t.related.length">Nothing points to it yet.</template>
         <template #actions>
           <button v-if="!creating && t.permissions.delete" type="button" class="a a-color-reset bg-transparent border-none padding-0 cursor-pointer text-body-2 text-red-dark-1" @click="remove">Delete</button>
         </template>
@@ -248,7 +252,10 @@ onBeforeRouteLeave(() => {
       </section>
     </template>
     <div v-else class="skeleton" aria-busy="true" inert>
-      <div class="h5 margin-bottom-20"><span>A record's name</span></div>
+      <div class="margin-bottom-20">
+        <div class="h5"><span>A record's name</span></div>
+        <div v-if="t.related.length" class="text-body-3 margin-top-4"><span>3 rows · 2 more rows</span></div>
+      </div>
       <div class="bg-raised border border-subtle rounded-8 padding-16">
         <div v-for="c in t.columns.slice(0, 6)" :key="c.name" class="margin-bottom-12">
           <div class="no-skeleton text-body-3 font-weight-600 text-primary margin-bottom-4">{{ c.label }}</div>

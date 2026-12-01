@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest'
-import { readSort, writeSort, readFilters, activeFilters, optionLabel, shortText } from './format.js'
+import { readSort, writeSort, readFilters, activeFilters, optionLabel, shortText, singular } from './format.js'
 import { statusColumn, roleColumn } from './test/fixtures.js'
 
 describe('list state in the URL', () => {
@@ -34,4 +34,12 @@ test('enum values read as their labels, whatever their type', () => {
 test('long text is cut with an ellipsis', () => {
   expect(shortText('a'.repeat(200), 10)).toBe('aaaaaaaaa…')
   expect(shortText('short')).toBe('short')
+})
+
+test('one of a label, leaving a part in brackets alone', () => {
+  expect(singular('Projects')).toBe('Project')
+  expect(singular('Categories')).toBe('Category')
+  expect(singular('Address')).toBe('Address')
+  expect(singular('Projects (Owner)')).toBe('Project (Owner)')
+  expect(singular('Project members')).toBe('Project member')
 })

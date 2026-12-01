@@ -48,3 +48,12 @@ export function activeFilters(filters) {
   }
   return out
 }
+
+// singular: one of a table's label, for "1 project". A part in brackets, as
+// in "Projects (Owner)", is left as it is: "Project (Owner)".
+export function singular(label) {
+  const m = label.match(/^(.*?)(\s*\(.*\))?$/)
+  const word = m[1]
+  const one = word.endsWith('ies') ? word.slice(0, -3) + 'y' : word.endsWith('s') && !word.endsWith('ss') ? word.slice(0, -1) : word
+  return one + (m[2] || '')
+}
