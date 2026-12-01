@@ -162,6 +162,14 @@ pre[data-mono] {
   margin-inline: 0;
   padding-inline: 0;
 }
+/* The Save bar is the colour of what's behind it: with no card around the
+   form, that's the page (grey unless Filled layout makes it white). */
+[data-card-fill='off'] [data-actionbar] {
+  background-color: var(--color-bg-base);
+}
+[data-card-fill='off'][data-page-fill='on'] [data-actionbar] {
+  background-color: var(--color-bg-raised);
+}
 
 [data-page-fill='on'] .bg-base {
   background-color: var(--color-bg-raised);
