@@ -6,6 +6,7 @@
 //	GET    /api/schema                           the resolved model the UI renders
 //	GET    /api/setup                            the configuration in effect, for reading
 //	POST   /api/tables/{table}/list              {page, per_page, sort, search, filters, parent}
+//	POST   /api/tables/{table}/csv               {sort, search, filters}: every row, as CSV
 //	POST   /api/tables/{table}/rows              create
 //	GET    /api/tables/{table}/rows/{id}
 //	PATCH  /api/tables/{table}/rows/{id}         change some columns
@@ -71,6 +72,7 @@ func New(cfg *config.Config, accounts *workspace.Manager, web http.Handler, secr
 	guarded("GET /api/schema", s.schema)
 	guarded("GET /api/setup", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, ws(r).Setup) })
 	guarded("POST /api/tables/{table}/list", s.list)
+	guarded("POST /api/tables/{table}/csv", s.listCSV)
 	guarded("POST /api/tables/{table}/rows", s.create)
 	guarded("GET /api/tables/{table}/rows/{id}", s.get)
 	guarded("GET /api/tables/{table}/rows/{id}/related", s.relatedCounts)
@@ -544,7 +546,7 @@ func (s *Server) queryCSV(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	out := &lazyCSV{w: w}
+	out := &lazyCSV{w: w, name: "query.csv"}
 	err := ws(r).Store.QueryCSV(r.Context(), body.SQL, s.cfg.QueryLimit(), out)
 	if err == nil || out.started {
 		if err != nil {
@@ -559,10 +561,29 @@ func (s *Server) queryCSV(w http.ResponseWriter, r *http.Request) {
 	s.respond(w, http.StatusOK, nil, err)
 }
 
+// listCSV sends a table's list as filtered, every row, as a CSV download.
+func (s *Server) listCSV(w http.ResponseWriter, r *http.Request) {
+	var p store.ListParams
+	if !s.decodeOptional(w, r, &p) {
+		return
+	}
+	table := r.PathValue("table")
+	out := &lazyCSV{w: w, name: table + ".csv"}
+	err := ws(r).Store.ListCSV(r.Context(), table, p, out)
+	if err == nil || out.started {
+		if err != nil {
+			s.log.Error("list csv", "err", err)
+		}
+		return
+	}
+	s.respond(w, http.StatusOK, nil, err)
+}
+
 // lazyCSV sets the download's headers on the first write, so an error that
 // comes before any row can still be sent as JSON.
 type lazyCSV struct {
 	w       http.ResponseWriter
+	name    string
 	started bool
 }
 
@@ -570,7 +591,7 @@ func (l *lazyCSV) Write(p []byte) (int, error) {
 	if !l.started {
 		l.started = true
 		l.w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-		l.w.Header().Set("Content-Disposition", `attachment; filename="query.csv"`)
+		l.w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": l.name}))
 		l.w.Header().Set("Cache-Control", "no-store")
 		l.w.WriteHeader(http.StatusOK)
 	}

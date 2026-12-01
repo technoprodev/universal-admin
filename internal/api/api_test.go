@@ -747,3 +747,24 @@ func TestRelatedCountsRoute(t *testing.T) {
 		t.Errorf("counts: %+v", r)
 	}
 }
+
+func TestListCSVDownload(t *testing.T) {
+	c := serve(t, "")
+	req, _ := http.NewRequest("POST", c.base+"/api/tables/customers/csv", strings.NewReader(`{"search": "ana", "sort": {"column": "id"}}`))
+	req.Header.Set("Content-Type", "application/json")
+	res, err := c.http.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if res.Header.Get("Content-Type") != "text/csv; charset=utf-8" || !strings.Contains(res.Header.Get("Content-Disposition"), "customers.csv") || strings.Count(string(b), "\n") != 2 || !strings.Contains(string(b), "ana@x.com") {
+		t.Errorf("csv: %s %s %q", res.Header.Get("Content-Type"), res.Header.Get("Content-Disposition"), b)
+	}
+	if r := c.do("POST", "/api/tables/customers/csv", `{"filters": {"nope": "x"}}`); r.Status != 400 {
+		t.Errorf("a bad filter is answered in JSON before any row: %+v", r)
+	}
+	if r := c.do("POST", "/api/tables/planets/csv", ``); r.Status != 404 {
+		t.Errorf("no such table: %+v", r)
+	}
+}

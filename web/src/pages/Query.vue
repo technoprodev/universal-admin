@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch, nextTick } from 'vue'
-import { api } from '../api.js'
+import { api, save } from '../api.js'
 import { state, toast } from '../state.js'
 import { statements, statementAt } from '../sql.js'
 import PageHeader from '../components/PageHeader.vue'
@@ -106,12 +106,7 @@ async function download() {
   const st = current()
   if (!st) return toast('Nothing to download: write a query first.')
   try {
-    const blob = await api.queryCSV(st.text)
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = 'query.csv'
-    a.click()
-    URL.revokeObjectURL(a.href)
+    save(await api.queryCSV(st.text), 'query.csv')
   } catch (e) {
     toast(e.message, 'error')
   }

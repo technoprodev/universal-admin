@@ -73,9 +73,23 @@ export const api = {
   relatedCounts: (table, id) => call('GET', `tables/${e(table)}/rows/${e(id)}/related`),
   query: (sql, allowChanges = false) => call('POST', 'query', allowChanges ? { sql, allow_changes: true } : { sql }),
   // queryCSV fetches every row of a reading query as a CSV file (a Blob).
-  queryCSV: async (sql) => {
-    const res = await fetch('api/query/csv', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sql }) })
-    if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => null))
-    return res.blob()
-  },
+  queryCSV: (sql) => file('query/csv', { sql }),
+  // listCSV fetches a table's list as filtered, every row, as a CSV file.
+  listCSV: (table, params) => file(`tables/${e(table)}/csv`, params),
+}
+
+// file posts a request whose answer is a file (a Blob); errors still come as JSON.
+async function file(path, body) {
+  const res = await fetch('api/' + path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => null))
+  return res.blob()
+}
+
+// save hands a Blob to the browser as a download named name.
+export function save(blob, name) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = name
+  a.click()
+  URL.revokeObjectURL(a.href)
 }

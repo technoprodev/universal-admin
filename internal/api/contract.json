@@ -813,7 +813,7 @@
       }
     },
     "listRequest": {
-      "description": "POST /api/tables/{table}/list and /api/views/{view}/list body. Everything is optional. Views take search and sort only.",
+      "description": "POST /api/tables/{table}/list and /api/views/{view}/list body. Everything is optional. Views take search and sort only. POST /api/tables/{table}/csv takes the same body (page and per_page ignored) and answers with every row as CSV: column names as the header, and beside each link its name (\"outlet_id (name)\").",
       "type": "object",
       "additionalProperties": false,
       "properties": {

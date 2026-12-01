@@ -5,6 +5,8 @@ defineProps({ name: { type: String, required: true }, size: { type: Number, defa
 
 const paths = {
   menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
+  more: ['M5 12h.01', 'M12 12h.01', 'M19 12h.01'],
+  upload: ['M12 20V8', 'M7 13l5-5 5 5', 'M5 4h14'],
   search: ['M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z', 'M20 20l-4-4'],
   close: ['M18 6L6 18', 'M6 6l12 12'],
   plus: ['M12 5v14', 'M5 12h14'],
