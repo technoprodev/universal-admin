@@ -15,6 +15,8 @@
   --brand-dark-primary-3: hsl(205, 60%, 78%);
   --brand-dark-on-primary: hsl(205, 30%, 8%);
   --control-radius: 6px;
+  /* The input being typed in is the one with the brand-coloured border. */
+  --field-border-focus: var(--color-primary-1);
 }
 
 /* Below: only what Alloy has no class for, on elements and attributes
@@ -110,6 +112,32 @@ dialog[data-panel] [data-panel-body] {
   aside[popover] {
     height: 100dvh;
   }
+}
+
+/* A record's form: only what Alloy has no class for. Fields flow into as
+   many columns as fit (about four on a wide screen, one on a phone), and
+   the input itself shows focus. */
+[data-record-form] legend {
+  float: left;
+  width: 100%;
+}
+
+[data-record-form] legend + * {
+  clear: both;
+}
+
+[data-record-form] [data-fields] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px 20px;
+}
+
+[data-record-form] [data-fields][data-long] {
+  grid-template-columns: 1fr;
+}
+
+[data-record-form] [data-field] {
+  min-width: 0;
 }
 
 /* The configuration as YAML on the Setup page. */

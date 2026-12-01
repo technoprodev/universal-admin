@@ -28,6 +28,30 @@ export function systemColumn(t, c) {
   return c.name === t.primary_key || !!c.auto || (c.readonly && /_count$/.test(c.name)) || INTERNAL.test(c.name)
 }
 
+// fieldGroups: a form's fields in a few labelled sections, so a long form
+// has landmarks (what it links to, what it is, when, how much, notes)
+// instead of one wall of inputs. Order inside a section follows the table;
+// sections with no fields are left out.
+export const FIELD_GROUPS = [
+  { key: 'links', label: 'Links', hint: 'What this row belongs to' },
+  { key: 'details', label: 'Details' },
+  { key: 'dates', label: 'Dates & times' },
+  { key: 'numbers', label: 'Numbers' },
+  { key: 'long', label: 'Notes & long text' },
+]
+
+export function fieldGroup(c) {
+  if (c.type === 'relation' || c.relation) return 'links'
+  if (c.widget === 'textarea' || c.widget === 'json' || c.type === 'text' || c.type === 'json') return 'long'
+  if (['date', 'datetime', 'time'].includes(c.type)) return 'dates'
+  if (['int', 'decimal'].includes(c.type)) return 'numbers'
+  return 'details'
+}
+
+export function fieldGroups(columns) {
+  return FIELD_GROUPS.map((g) => ({ ...g, fields: columns.filter((c) => fieldGroup(c) === g.key) })).filter((g) => g.fields.length)
+}
+
 // width says how much of a form row a field needs: short values (numbers,
 // yes/no, dates, choices) a quarter, text a half, long text all of it.
 export function fieldWidth(c) {
