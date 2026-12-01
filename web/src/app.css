@@ -198,3 +198,18 @@ pre[data-mono] {
   background-color: #fff;
   color: var(--brand-primary-2);
 }
+
+/* The record form's Save bar, while it floats over the fields below it: a
+   soft shadow upward, so it reads as a layer on top. At rest at the form's
+   end it keeps only its top line. */
+[data-actionbar][data-stuck] {
+  box-shadow: 0 -8px 16px -8px rgba(16, 24, 40, 0.18);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([style*='color-scheme: light']) [data-actionbar][data-stuck] {
+    box-shadow: 0 -8px 16px -8px rgba(0, 0, 0, 0.55);
+  }
+}
+:root[style*='color-scheme: dark'] [data-actionbar][data-stuck] {
+  box-shadow: 0 -8px 16px -8px rgba(0, 0, 0, 0.55);
+}

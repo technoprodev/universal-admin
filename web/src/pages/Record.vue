@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
 import { api } from '../api.js'
 import { table, toast, rememberLabel } from '../state.js'
@@ -115,6 +115,17 @@ const canGenerate = (c) => creating.value && c.name === t.value.primary_key && c
 function generate(c) {
   form[c.name] = crypto.randomUUID()
 }
+
+// While the form runs on below the screen, the bar floats over it and gets
+// a shadow; once its own place at the form's end is in view, it's flat.
+const barEnd = ref(null)
+const barStuck = ref(false)
+const barWatch = new IntersectionObserver(([e]) => (barStuck.value = !e.isIntersecting))
+watch(barEnd, (el, old) => {
+  if (old) barWatch.unobserve(old)
+  if (el) barWatch.observe(el)
+})
+onBeforeUnmount(() => barWatch.disconnect())
 
 // Ctrl/Cmd+Enter saves from anywhere in the form.
 function onKey(e) {
@@ -258,6 +269,8 @@ onBeforeRouteLeave(() => {
             <div class="flex flex-items-center flex-justify-between flex-gap-8 margin-bottom-4">
               <label :for="'in-' + c.name" class="block text-body-3 font-weight-600 text-primary">
                 {{ c.label }}<span v-if="c.required && !c.readonly" class="text-red-dark-1" aria-hidden="true"> *</span>
+                <!-- Stored in UTC, so typed in UTC. -->
+                <span v-if="c.widget === 'datetime' && editable && !c.readonly" class="text-body-4 font-weight-500 text-muted"> · UTC</span>
               </label>
               <button v-if="canGenerate(c)" type="button" class="bg-transparent border-none padding-0 cursor-pointer text-body-3 font-weight-600 text-primary-1 hover-text-primary" @click="generate(c)">Generate</button>
             </div>
@@ -285,7 +298,7 @@ onBeforeRouteLeave(() => {
           </div>
         </details>
         <!-- Stays at the bottom of the screen while the form scrolls. -->
-        <div v-if="editable" data-actionbar class="flex flex-items-center flex-wrap flex-gap-12 border-top border-subtle padding-y-12 sticky bottom-0 z-2 bg-raised">
+        <div v-if="editable" data-actionbar :data-stuck="barStuck ? '' : null" class="flex flex-items-center flex-wrap flex-gap-12 border-top border-subtle padding-y-12 sticky bottom-0 z-2 bg-raised">
           <span v-if="missingRequired.length" class="flex flex-wrap flex-items-center flex-gap-4" aria-live="polite">
             <span class="text-body-3 text-secondary">Still needed:</span>
             <button v-for="c in missingRequired" :key="c.name" type="button" class="cursor-pointer text-body-3 font-weight-600 padding-x-8 padding-y-2 rounded-8 border border-subtle bg-base text-primary hover-border-primary-1" @click="focusField(c.name)">{{ c.label }}</button>
@@ -298,6 +311,8 @@ onBeforeRouteLeave(() => {
           </button>
           </span>
         </div>
+        <!-- Seen only when the bar has reached its own place at the form's end. -->
+        <div ref="barEnd" aria-hidden="true"></div>
       </form>
 
       <section v-if="!creating && t.related.length" ref="tabsEl" class="margin-top-24">

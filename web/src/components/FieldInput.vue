@@ -25,6 +25,7 @@ const disabled = computed(() => props.column.readonly)
 const empty = computed(() => props.modelValue === null || props.modelValue === undefined || props.modelValue === '')
 const relationLabel = computed(() => (props.column.relation && !empty.value ? knownLabel(props.table, props.column.name, props.modelValue) : undefined))
 
+const zonedTime = computed(() => /[+-]\d{2}(:?\d{2})?$|Z$/.test(String(props.modelValue ?? '')))
 const dateLike = computed(() => ['date', 'datetime', 'time'].includes(props.column.widget))
 const opened = ref(false)
 const root = ref(null)
@@ -162,15 +163,18 @@ const selectValue = computed({
       <button v-if="column.nullable && !empty" type="button" class="inline-flex flex-items-center flex-justify-center size-32px shrink-0 rounded-4 bg-transparent border-transparent text-muted cursor-pointer hover-bg-surface hover-text-primary" :aria-label="'Clear ' + column.label" title="Clear" @click="clearDate"><Icon name="close" :size="16" /></button>
     </div>
 
-    <!-- Stored in UTC, so typed in UTC; the label says so. -->
-    <div v-else-if="column.widget === 'datetime'" class="flex flex-items-center flex-gap-8">
+    <!-- Stored in UTC, so typed in UTC; the label says so (Record.vue). -->
+    <div v-else-if="column.widget === 'datetime'" class="flex flex-items-center flex-gap-4">
       <input :id="id" v-model="datetime" class="field" type="datetime-local" :aria-invalid="error ? 'true' : null" :aria-describedby="describedBy">
       <button v-if="column.nullable && !empty" type="button" class="inline-flex flex-items-center flex-justify-center size-32px shrink-0 rounded-4 bg-transparent border-transparent text-muted cursor-pointer hover-bg-surface hover-text-primary" :aria-label="'Clear ' + column.label" title="Clear" @click="clearDate"><Icon name="close" :size="16" /></button>
-      <span class="text-body-4 text-muted shrink-0">UTC</span>
     </div>
 
     <div v-else-if="column.widget === 'time'" class="flex flex-items-center flex-gap-4">
-      <input :id="id" v-model="text" class="field" type="time" step="1" :aria-invalid="error ? 'true' : null" :aria-describedby="describedBy">
+      <!-- A time with its zone ("18:30:16+07", Postgres's timetz) can't be shown
+           by the browser's time box, which would show blanks and save nothing:
+           it's edited as text. -->
+      <input v-if="zonedTime" :id="id" v-model="text" class="field" inputmode="numeric" placeholder="18:30:00+07" :aria-invalid="error ? 'true' : null" :aria-describedby="describedBy">
+      <input v-else :id="id" v-model="text" class="field" type="time" step="1" :aria-invalid="error ? 'true' : null" :aria-describedby="describedBy">
       <button v-if="column.nullable && !empty" type="button" class="inline-flex flex-items-center flex-justify-center size-32px shrink-0 rounded-4 bg-transparent border-transparent text-muted cursor-pointer hover-bg-surface hover-text-primary" :aria-label="'Clear ' + column.label" title="Clear" @click="clearDate"><Icon name="close" :size="16" /></button>
     </div>
 
