@@ -6,6 +6,11 @@ import { expect } from '@playwright/test'
 export function watch(page, allow = []) {
   const errors = []
   page.on('pageerror', (e) => errors.push('script error: ' + e.message))
+  // Vue catches an error while drawing a page and only reports it here: a
+  // page that breaks that way shows up blank, with no script error.
+  page.on('console', (m) => {
+    if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push('console error: ' + m.text())
+  })
   page.on('response', (r) => {
     if (r.status() >= 400 && !allow.some((a) => r.url().includes(a))) errors.push(`${r.status()} ${r.request().method()} ${r.url()}`)
   })

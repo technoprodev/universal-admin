@@ -33,6 +33,35 @@ const stats = ref(null) // null while loading, false if it couldn't be read
 api.stats().then((r) => (stats.value = r.tables), () => (stats.value = false))
 const rowWords = (name) => (stats.value ? rowsWords(stats.value[name]) : '000 rows')
 const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`
+
+// Search across every table: the first matches of each, as you type.
+const searchText = ref('')
+const results = ref(null) // null: not searching; [] once answered
+const searching = ref(false)
+let searchTimer
+let searchSeq = 0
+watch(searchText, (v) => {
+  clearTimeout(searchTimer)
+  const q = v.trim()
+  if (!q) {
+    results.value = null
+    searching.value = false
+    return
+  }
+  searching.value = true
+  searchTimer = setTimeout(async () => {
+    const mine = ++searchSeq
+    try {
+      const r = (await api.search(q)).results
+      if (mine === searchSeq) results.value = r
+    } catch {
+      if (mine === searchSeq) results.value = []
+    } finally {
+      if (mine === searchSeq) searching.value = false
+    }
+  }, 300)
+})
+const tableLabel = (name) => byName(name)?.label || name
 </script>
 
 <template>
