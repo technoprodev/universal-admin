@@ -317,7 +317,7 @@ func (s *Store) writeWhere(q *db.Query, t *model.Table, sel selection, p ListPar
 		var cols []string
 		for _, c := range t.Columns {
 			if c.Filter == "contains" {
-				cols = append(cols, col(c.Name))
+				cols = append(cols, s.asText(col(c.Name)))
 			}
 		}
 		for _, l := range sel.labels {
@@ -365,7 +365,7 @@ func (s *Store) writeWhere(q *db.Query, t *model.Table, sel selection, p ListPar
 			}
 			if v = strings.TrimSpace(v); v != "" {
 				and()
-				q.Write(col(c.Name), " ", s.db.Like(), " ").Arg("%" + db.EscapeLike(v) + "%").Write(s.db.LikeEscapeClause())
+				q.Write(s.asText(col(c.Name)), " ", s.db.Like(), " ").Arg("%" + db.EscapeLike(v) + "%").Write(s.db.LikeEscapeClause())
 			}
 		case "equals":
 			v, err := decodeAny(raw)

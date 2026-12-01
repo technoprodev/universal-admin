@@ -46,9 +46,9 @@ func TypeTable(driver string) (rows []TypeRow, fallback dbschema.Kind) {
 		}, dbschema.KindString
 	case "postgres":
 		return []TypeRow{
-			{dbschema.KindString, []string{"character varying", "character", "text", "uuid", "citext", "inet", "cidr", "macaddr"}, []string{"character varying", "character", "text", "uuid", "inet", "cidr", "macaddr"}},
+			{dbschema.KindString, []string{"character varying", "character", "text", "uuid", "citext", "inet", "cidr", "macaddr", "money"}, []string{"character varying", "character", "text", "uuid", "inet", "cidr", "macaddr", "money"}},
 			{dbschema.KindInt, []string{"smallint", "integer", "bigint"}, []string{"smallint", "integer", "bigint"}},
-			{dbschema.KindDecimal, []string{"numeric", "real", "double precision", "money"}, []string{"numeric", "real", "double precision", "money"}},
+			{dbschema.KindDecimal, []string{"numeric", "real", "double precision"}, []string{"numeric", "real", "double precision"}},
 			{dbschema.KindBool, []string{"boolean"}, []string{"boolean"}},
 			{dbschema.KindDate, []string{"date"}, []string{"date"}},
 			{dbschema.KindDateTime, []string{"timestamp without time zone", "timestamp with time zone"}, []string{"timestamp without time zone", "timestamp with time zone"}},

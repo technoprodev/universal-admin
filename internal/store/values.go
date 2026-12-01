@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/big"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -32,7 +33,8 @@ func readValue(kind dbschema.Kind, v any) any {
 		case int64:
 			return x != 0
 		case string:
-			return x == "1" || strings.EqualFold(x, "true") || x == "t"
+			// MySQL's BIT(1) arrives as one raw byte.
+			return x == "1" || x == "\x01" || strings.EqualFold(x, "true") || x == "t"
 		}
 	case dbschema.KindInt:
 		switch x := v.(type) {
@@ -182,6 +184,10 @@ func timeString(v any, msg string, layouts ...string) (any, error) {
 		return nil, fmt.Errorf("%s", msg)
 	}
 	s = strings.TrimSpace(s)
+	// A time with its zone ("18:30:16+07", Postgres's timetz) goes as written.
+	if timeWithZone.MatchString(s) {
+		return s, nil
+	}
 	for _, l := range layouts {
 		if t, err := time.Parse(l, s); err == nil {
 			return t.Format(layouts[0]), nil
@@ -195,3 +201,5 @@ func timeString(v any, msg string, layouts ...string) (any, error) {
 func sameValue(a, b any) bool {
 	return fmt.Sprint(a) == fmt.Sprint(b)
 }
+
+var timeWithZone = regexp.MustCompile(`^\d{2}:\d{2}(:\d{2}(\.\d+)?)?([+-]\d{2}(:?\d{2})?|Z)$`)

@@ -215,6 +215,22 @@ Tests come in three layers, held together by the API contract, which describes e
 | `scripts/test.sh web` | The web app on its own, on fake answers checked against the contract. |
 | `scripts/test.sh e2e` | The real app in a browser, desktop and phone: every table, record, link and tab, plus the everyday tasks. |
 
+Every type each database has goes through a round trip on all three engines: written, read back, found by its filter, changed and cleared.
+
+### The tour
+
+`tour/postgres.sql` is a small agency (teams, people, projects, tasks) made to use everything: every Postgres type with an ordinary, an empty and an edge-case row, every rule worked out from names, every kind of link, a table without a key, framework tables, a row rule, a group account and three demo accounts. `scripts/tour.sh` loads it afresh and opens it at one of five levels of setup, on the test PostgreSQL:
+
+| Command | Setup |
+|---|---|
+| `scripts/tour.sh 1` | Only a URL with an account in it: straight in, no config. |
+| `scripts/tour.sh 2` | A URL without the account: the login page (`tour_owner` / `tour-owner`, `tour_ana` / `tour-ana`, `tour_budi` / `tour-budi`). |
+| `scripts/tour.sh 3` | A URL without a database: log in, then pick. |
+| `scripts/tour.sh 4` | `tour/4-touched.yaml`: a few settings by hand. |
+| `scripts/tour.sh 5` | `tour/5-everything.yaml`: every setting once. |
+
+The tests load the tour too and check every level, so it stays in step with the code.
+
 ## License
 
 MIT. See LICENSE.

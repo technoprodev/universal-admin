@@ -443,8 +443,11 @@ func postgresKind(dataType, udt string, enums map[string][]string) dbschema.Kind
 	switch dataType {
 	case "smallint", "integer", "bigint":
 		return dbschema.KindInt
-	case "numeric", "real", "double precision", "money":
+	case "numeric", "real", "double precision":
 		return dbschema.KindDecimal
+	case "money":
+		// Spelled by the server's locale ("$1,234.50"): text, not a number.
+		return dbschema.KindString
 	case "boolean":
 		return dbschema.KindBool
 	case "character varying", "character", "text", "uuid", "citext", "inet", "cidr", "macaddr":
