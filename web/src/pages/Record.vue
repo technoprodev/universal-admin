@@ -95,6 +95,35 @@ watch(() => [props.table, props.id], load, { immediate: true })
 
 const changed = computed(() => Object.keys(form).filter((k) => JSON.stringify(form[k]) !== JSON.stringify(original.value[k])))
 
+// What is still needed before the form can be saved, shown in the bar that
+// stays at the bottom of the screen: on a long record nobody has to scroll
+// back up to find the one empty required field. (From Jojo's PR #1.)
+const requiredFields = computed(() => (editable.value ? mainFields.value.filter((c) => c.required && !c.readonly) : []))
+const isBlank = (v) => v === null || v === undefined || v === ''
+const missingRequired = computed(() => requiredFields.value.filter((c) => isBlank(form[c.name])))
+function focusField(name) {
+  const el = document.getElementById('in-' + name)
+  const box = el?.closest('[data-field]') || el
+  box?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  const target = el?.matches('input, select, textarea, button') ? el : el?.querySelector('input, select, textarea, button')
+  target?.focus({ preventScroll: true })
+}
+
+// A new row whose key is text the database doesn't fill in: offer to make
+// one rather than ask for a UUID by hand.
+const canGenerate = (c) => creating.value && c.name === t.value.primary_key && c.type === 'string' && !c.readonly && !!globalThis.crypto?.randomUUID
+function generate(c) {
+  form[c.name] = crypto.randomUUID()
+}
+
+// Ctrl/Cmd+Enter saves from anywhere in the form.
+function onKey(e) {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && editable.value && !saving.value) {
+    e.preventDefault()
+    save()
+  }
+}
+
 async function save() {
   saving.value = true
   errors.value = {}
@@ -223,12 +252,15 @@ onBeforeRouteLeave(() => {
         </template>
       </PageHeader>
 
-      <form class="bg-raised border border-subtle rounded-8 padding-20 padding-16-xs" @submit.prevent="save">
+      <form class="bg-raised border border-subtle rounded-8 padding-20 padding-16-xs" @submit.prevent="save" @keydown="onKey">
         <div class="flex flex-wrap flex-gutter-12">
-          <div v-for="c in mainFields" :key="c.name" :class="fieldWidth(c)" class="margin-bottom-12">
-            <label :for="'in-' + c.name" class="block text-body-3 font-weight-600 text-primary margin-bottom-4">
-              {{ c.label }}<span v-if="c.required && !c.readonly" class="text-red-dark-1" aria-hidden="true"> *</span>
-            </label>
+          <div v-for="c in mainFields" :key="c.name" :class="fieldWidth(c)" class="margin-bottom-12" data-field>
+            <div class="flex flex-items-center flex-justify-between flex-gap-8 margin-bottom-4">
+              <label :for="'in-' + c.name" class="block text-body-3 font-weight-600 text-primary">
+                {{ c.label }}<span v-if="c.required && !c.readonly" class="text-red-dark-1" aria-hidden="true"> *</span>
+              </label>
+              <button v-if="canGenerate(c)" type="button" class="bg-transparent border-none padding-0 cursor-pointer text-body-3 font-weight-600 text-primary-1 hover-text-primary" @click="generate(c)">Generate</button>
+            </div>
             <FileField v-if="c.widget === 'file'" :id="'in-' + c.name" :table="t.name" :column="editable ? c : { ...c, readonly: true }" :row-id="creating ? null : row.id" :model-value="form[c.name]" @changed="(v) => { form[c.name] = v; original[c.name] = v }" />
             <FieldInput v-else :id="'in-' + c.name" :table="t.name" :column="editable ? c : { ...c, readonly: true }" v-model="form[c.name]" :error="errors[c.name]" />
             <!-- The database's own note on the column, as help. -->
@@ -252,11 +284,19 @@ onBeforeRouteLeave(() => {
             </div>
           </div>
         </details>
-        <div v-if="editable" class="flex flex-items-center flex-justify-end flex-gap-12 border-top border-subtle padding-top-12">
+        <!-- Stays at the bottom of the screen while the form scrolls. -->
+        <div v-if="editable" data-actionbar class="flex flex-items-center flex-wrap flex-gap-12 border-top border-subtle padding-y-12 sticky bottom-0 z-2 bg-raised">
+          <span v-if="missingRequired.length" class="flex flex-wrap flex-items-center flex-gap-4" aria-live="polite">
+            <span class="text-body-3 text-secondary">Still needed:</span>
+            <button v-for="c in missingRequired" :key="c.name" type="button" class="cursor-pointer text-body-3 font-weight-600 padding-x-8 padding-y-2 rounded-8 border border-subtle bg-base text-primary hover-border-primary-1" @click="focusField(c.name)">{{ c.label }}</button>
+          </span>
+          <span class="flex flex-items-center flex-gap-12 margin-left-auto">
+          <span class="text-body-3 text-muted hidden-md">Ctrl/⌘ + Enter</span>
           <span v-if="!creating && changed.length" class="text-body-3 text-muted">{{ changed.length }} unsaved {{ changed.length === 1 ? 'change' : 'changes' }}</span>
           <button type="submit" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 padding-x-20" :disabled="saving">
             {{ saving ? 'Saving...' : creating ? 'Create' : 'Save' }}
           </button>
+          </span>
         </div>
       </form>
 

@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -31,7 +32,9 @@ func TestSessionSecretIsMadeOnceAndKept(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Mode().Perm() != 0o600 {
+	// Windows has no owner-only mode bits (files there report -rw-rw-rw-);
+	// who may read the file is decided by its folder's access list instead.
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Errorf("key file mode = %v, want 0600", info.Mode().Perm())
 	}
 }
