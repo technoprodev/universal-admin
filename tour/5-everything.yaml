@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=../internal/config/schema.json
+#
+# Tour level 5: every setting the config has, each used once, so the Setup
+# page shows them all in green. base_path is the one left out: it only
+# works behind a proxy that strips the path (see the README).
+label: Agency Admin
+connect: postgres://127.0.0.1:5433?sslmode=disable   # no database: log in, then pick
+listen: 127.0.0.1:8080
+allow_superuser: false
+query: write
+query_timeout: 10s
+only_listed: true          # the picker offers only the databases below
+databases:
+  tour:
+    label: The agency
+    only_listed: false     # every table shows, listed ones first
+    tables:
+      projects:
+        label: Projects
+        list_columns: [title, team_id, owner_id, budget, starts_on]
+        sort: starts_on desc
+        bulk_edit: [team_id, reviewer_id]
+        related:
+          - {table: tasks, via: project_id, label: Work}
+          - {table: project_members, via: project_id, label: Who's on it}
+      members:
+        label: People
+        permissions: {create: true, read: true, update: true, delete: false}
+        columns:
+          email: {label: Work email, required: true}
+          phone_number: {filter: equals}
+          bio: {widget: textarea}
+          status:
+            type: enum
+            options: [{value: active, label: Active}, {value: invited, label: Invited}, {value: left, label: Has left}]
+          team_id: {relation: {table: teams, key: id, display: name}}
+          sign_in_count: {readonly: true}
+          avatar_processing: {readonly: false}
+          created_at: {auto: created}
+          updated_at: {auto: updated}
+          api_token: {hidden: true}
+      tasks:
+        columns:
+          hours: {widget: number, filter: range}
+          state: {filter: in}
+      activity_log: {label: Activity}
+      ar_internal_metadata: {hidden: true}
+    views:
+      task_board:
+        label: Task board
+        table: tasks
+        columns: [title, state, projects.title, members.full_name, due_at]
+      hours_by_state:
+        label: Hours by state
+        table: tasks
+        group_by: state
+        columns: [count, sum(hours), avg(hours), min(hours), max(hours)]
+      budget_by_city:
+        label: Budget by city
+        table: projects
+        group_by: teams.city
+        columns: [count, sum(budget)]

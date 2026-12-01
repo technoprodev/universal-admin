@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../internal/config/schema.json
+#
+# Tour level 4: the first config file. People log in, and a few things the
+# database can't know are set by hand. On the Setup page they show in green;
+# everything else is still found in the database or worked out from names.
+connect: postgres://127.0.0.1:5433/tour?sslmode=disable
+databases:
+  tour:
+    tables:
+      members:
+        label: People
+        columns:
+          bio: {hidden: true}
+          status:
+            options: [{value: active, label: Active}, {value: invited, label: Invited}, {value: left, label: Has left}]
+      activity_log:
+        label: Activity
