@@ -166,7 +166,10 @@ pre[data-mono] {
   padding-bottom: 12px;
 }
 
-[data-stripes='on'] main .table tbody tr:nth-child(even) > td {
+/* The row is shaded, not its cells, as Alloy's .table-striped does: on a
+   phone, where a row becomes a card, the whole card fills evenly instead
+   of each line getting its own band. */
+[data-stripes='on'] main .table tbody tr:nth-child(even) {
   background-color: var(--color-bg-surface);
 }
 
