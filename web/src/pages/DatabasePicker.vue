@@ -28,7 +28,9 @@ onMounted(async () => {
       <h1 class="h4 font-weight-700 text-primary margin-bottom-4">{{ state.session?.app_name }}</h1>
       <p class="text-body-2 text-secondary margin-bottom-20">Pick a database. You see the ones your account may open.</p>
       <p v-if="error" class="error-message" role="alert">{{ error }}</p>
-      <p v-else-if="!databases" class="text-body-2 text-muted">Loading...</p>
+      <div v-else-if="!databases" class="skeleton flex flex-column flex-gap-4" aria-busy="true" inert>
+        <div v-for="i in 3" :key="i" class="flex flex-items-center flex-gap-12 padding-x-12 padding-y-12 rounded-8 border border-subtle"><span class="size-16px"></span><span>database_name</span></div>
+      </div>
       <p v-else-if="!databases.length" class="text-body-2 text-secondary">Your account can't open any database here.</p>
       <nav v-else aria-label="Databases" class="flex flex-column flex-gap-4">
         <a

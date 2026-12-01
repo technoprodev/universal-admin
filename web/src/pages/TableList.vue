@@ -216,7 +216,7 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
   <NotFound v-if="!t" title="Table not found" :detail="`There's no table called ${route.params.table} here, or the config hides it.`" />
   <template v-else>
     <PageHeader :title="t.label">
-      <template v-if="result">{{ result.total.toLocaleString() }} {{ result.total === 1 ? 'row' : 'rows' }}<template v-if="chips.length || search"> match</template> · </template><code>{{ t.name }}</code>
+      <template v-if="result">{{ result.total.toLocaleString() }} {{ result.total === 1 ? 'row' : 'rows' }}<template v-if="chips.length || search"> match</template> · </template><template v-else-if="loading"><span class="skeleton">00 rows</span> · </template><code>{{ t.name }}</code>
       <template #actions>
         <button type="button" class="button button-sm bg-raised border-subtle hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12" :class="isPinned(t.name) ? 'text-primary-1' : 'text-secondary'" :aria-pressed="isPinned(t.name) ? 'true' : 'false'" @click="togglePin(t.name)">
           <Icon name="pin" :size="16" /> {{ isPinned(t.name) ? 'Pinned' : 'Pin' }}
@@ -301,7 +301,17 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
       </DataTable>
       <Pager :page="result.page" :per-page="result.per_page" :total="result.total" @page="setQuery({ p: $event > 1 ? String($event) : undefined })" />
     </template>
-    <p v-else-if="loading" class="text-body-2 text-muted">Loading...</p>
+    <!-- Loading: the list's own shape, real column names, a bar per cell. -->
+    <div v-else-if="loading" class="overflow-hidden bg-raised border border-subtle rounded-8" aria-busy="true" inert>
+      <table class="table table-compact text-body-2">
+        <thead>
+          <tr><th v-for="c in columns" :key="c.key" class="text-nowrap text-body-3 font-weight-500 text-muted text-left">{{ c.label }}</th></tr>
+        </thead>
+        <tbody class="skeleton">
+          <tr v-for="i in 8" :key="i"><td v-for="(c, j) in columns" :key="c.key" class="text-nowrap"><span>{{ ['Placeholder', 'Longer text', 'Short'][(i + j) % 3] }}</span></td></tr>
+        </tbody>
+      </table>
+    </div>
 
     <SidePanel ref="filterPanel" title="Filters" @submit="applyFilters">
       <div v-for="c in filterable" :key="c.name">

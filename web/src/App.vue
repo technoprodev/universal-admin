@@ -6,13 +6,16 @@ import { pins, isPinned } from './pins.js'
 import { api } from './api.js'
 import Icon from './components/Icon.vue'
 import DatabasePicker from './pages/DatabasePicker.vue'
-import { theme, nextTheme, themeLabel } from './theme.js'
+import { theme } from './theme.js'
+import { appearance } from './appearance.js'
+import AppearancePanel from './components/AppearancePanel.vue'
 
 const route = useRoute()
 const router = useRouter()
 const nav = ref(null)
 const toastEl = ref(null)
 const navFilter = ref('')
+const appearancePanel = ref(null)
 
 const appName = computed(() => state.session?.app_name || 'Universal Admin')
 // When people pick among several databases, the sidebar names the one open.
@@ -22,6 +25,7 @@ const database = computed(() => (state.session?.picks ? state.session.database :
 // Linking tables (customer_tags: two links and nothing else) are reached
 // through the tables they link, so they wait behind a toggle; pinned and
 // recent tables come first.
+
 const showLinking = ref(false)
 const allTables = computed(() => state.schema?.tables || [])
 const linkingCount = computed(() => allTables.value.filter((t) => t.linking).length)
@@ -40,7 +44,7 @@ const shortcuts = computed(() => {
   ].filter(([, list]) => list.length)
 })
 const views = computed(() => state.schema?.views || [])
-const themeIcon = computed(() => ({ system: 'device', light: 'sun', dark: 'moon' })[theme.value])
+const themeIcon = computed(() => ({ system: 'device', light: 'sun', dark: 'moon', midnight: 'midnight' })[theme.value])
 
 function current(kind, name) {
   return route.path.startsWith(`/${kind}/${name}`) && (route.path.length === name.length + 3 || route.path[name.length + 3] === '/')
@@ -86,9 +90,9 @@ async function logout() {
             <span class="inline-flex flex-items-center flex-justify-center shrink-0 size-28px rounded-4 bg-primary-1 text-white font-weight-700 text-body-2" aria-hidden="true">{{ appName.slice(0, 1).toUpperCase() }}</span>
             <span class="font-weight-700 text-nowrap text-ellipsis">{{ appName }}</span>
           </router-link>
-          <span class="hidden-md"><button type="button" class="tooltip tooltip-end inline-flex flex-items-center flex-justify-center size-32px rounded-4 bg-transparent border-transparent text-muted cursor-pointer hover-bg-surface hover-text-primary shrink-0" :aria-label="themeLabel[theme]" @click="nextTheme">
+          <span class="hidden-md"><button type="button" class="tooltip tooltip-end inline-flex flex-items-center flex-justify-center size-32px rounded-4 bg-transparent border-transparent text-muted cursor-pointer hover-bg-surface hover-text-primary shrink-0" aria-label="Appearance" @click="appearancePanel.open()">
             <Icon :name="themeIcon" :size="18" />
-            <span class="tip bg-raised text-primary border border-subtle shadow-2 text-body-3 font-weight-500 padding-x-8 padding-y-4 rounded-4 text-nowrap" aria-hidden="true">{{ themeLabel[theme] }}</span>
+            <span class="tip bg-raised text-primary border border-subtle shadow-2 text-body-3 font-weight-500 padding-x-8 padding-y-4 rounded-4 text-nowrap" aria-hidden="true">Appearance</span>
           </button></span>
         </div>
         <div v-if="database" class="flex flex-items-center flex-gap-8 padding-x-16 padding-y-8 border-bottom border-subtle text-body-3">
@@ -100,8 +104,9 @@ async function logout() {
           <input v-model="navFilter" class="field field-sm" type="search" placeholder="Find a table" aria-label="Find a table">
         </div>
         <nav class="grow-1 overflow-y-auto padding-8" aria-label="Tables">
-          <template v-for="[title, list] in shortcuts" :key="title">
-            <div class="flex flex-justify-between text-body-4 font-weight-600 text-uppercase letter-spacing-1 text-muted padding-x-8 padding-y-8"><span>{{ title }}</span></div>
+          <!-- Each group after the first gets room above its heading. -->
+          <template v-for="([title, list], g) in shortcuts" :key="title">
+            <div class="flex flex-justify-between text-body-4 font-weight-600 text-uppercase letter-spacing-1 text-muted padding-x-8 padding-bottom-8" :class="g ? 'padding-top-16' : 'padding-top-4'"><span>{{ title }}</span></div>
             <router-link
               v-for="t in list"
               :key="title + t.name"
@@ -115,7 +120,7 @@ async function logout() {
             </router-link>
           </template>
           <template v-if="views.length">
-            <div class="flex flex-justify-between text-body-4 font-weight-600 text-uppercase letter-spacing-1 text-muted padding-x-8 padding-y-8"><span>Views</span><span>{{ views.length }}</span></div>
+            <div class="flex flex-justify-between text-body-4 font-weight-600 text-uppercase letter-spacing-1 text-muted padding-x-8 padding-bottom-8" :class="shortcuts.length ? 'padding-top-16' : 'padding-top-4'"><span>Views</span><span>{{ views.length }}</span></div>
             <router-link
               v-for="v in views"
               :key="'v-' + v.name"
@@ -128,7 +133,13 @@ async function logout() {
               <span class="grow-1 text-nowrap text-ellipsis">{{ v.label }}</span>
             </router-link>
           </template>
-          <div class="flex flex-justify-between text-body-4 font-weight-600 text-uppercase letter-spacing-1 text-muted padding-x-8 padding-bottom-8" :class="views.length ? 'padding-top-16' : 'padding-top-4'"><span>Tables</span><span>{{ allTables.length }}</span></div>
+          <div class="flex flex-justify-between text-body-4 font-weight-600 text-uppercase letter-spacing-1 text-muted padding-x-8 padding-bottom-8" :class="views.length || shortcuts.length ? 'padding-top-16' : 'padding-top-4'"><span>Tables</span><span v-if="state.schema">{{ allTables.length }}</span></div>
+          <!-- Before the tables arrive: their shape, not "No tables match". -->
+          <div v-if="!state.schema" class="skeleton" aria-busy="true" inert>
+            <div v-for="w in ['Activity', 'Customers list', 'Orders', 'Product items', 'Teams']" :key="w" class="flex flex-items-center flex-gap-8 padding-y-4 padding-x-8 text-body-2">
+              <span class="size-16px rounded-4"></span><span>{{ w }}</span>
+            </div>
+          </div>
           <router-link
             v-for="t in tables"
             :key="t.name"
@@ -140,7 +151,7 @@ async function logout() {
             <Icon name="table" :size="16" />
             <span class="grow-1 text-nowrap text-ellipsis">{{ t.label }}</span>
           </router-link>
-          <p v-if="!tables.length" class="text-body-3 text-muted padding-x-8 padding-y-8">No tables match.</p>
+          <p v-if="state.schema && !tables.length" class="text-body-3 text-muted padding-x-8 padding-y-8">No tables match.</p>
           <button v-if="linkingCount && !navFilter.trim()" type="button" class="a a-color-reset text-primary-1 bg-transparent border-none padding-x-8 padding-y-8 cursor-pointer text-body-3 text-left" @click="showLinking = !showLinking">
             {{ showLinking ? 'Hide linking tables' : `Show ${linkingCount} linking ${linkingCount === 1 ? 'table' : 'tables'}` }}
           </button>
@@ -189,16 +200,25 @@ async function logout() {
           <Icon name="menu" />
         </button>
         <span class="grow-1 font-weight-700 text-primary text-nowrap text-ellipsis">{{ appName }}</span>
-        <button type="button" class="tooltip tooltip-end inline-flex flex-items-center flex-justify-center size-32px rounded-4 bg-transparent border-transparent text-muted cursor-pointer hover-bg-surface hover-text-primary shrink-0" :aria-label="themeLabel[theme]" @click="nextTheme">
+        <button type="button" class="tooltip tooltip-end inline-flex flex-items-center flex-justify-center size-32px rounded-4 bg-transparent border-transparent text-muted cursor-pointer hover-bg-surface hover-text-primary shrink-0" aria-label="Appearance" @click="appearancePanel.open()">
             <Icon :name="themeIcon" :size="18" />
-            <span class="tip bg-raised text-primary border border-subtle shadow-2 text-body-3 font-weight-500 padding-x-8 padding-y-4 rounded-4 text-nowrap" aria-hidden="true">{{ themeLabel[theme] }}</span>
+            <span class="tip bg-raised text-primary border border-subtle shadow-2 text-body-3 font-weight-500 padding-x-8 padding-y-4 rounded-4 text-nowrap" aria-hidden="true">Appearance</span>
           </button>
       </div>
-      <div class="padding-x-24 padding-y-20 padding-x-16-md padding-y-16-sm">
-        <router-view :key="route.path" />
+      <!-- 48px at the sides on a wide screen, less as it narrows; room above
+           every page. A reading page (meta.page) is a centred column. -->
+      <div class="padding-x-48 padding-x-24-lg padding-x-16-md padding-y-20 padding-y-16-sm">
+        <div class="padding-top-16">
+          <div v-if="route.meta.page" class="margin-x-auto" :style="appearance.width === 'full' ? null : 'max-width: 960px'">
+            <router-view :key="route.path" />
+          </div>
+          <router-view v-else :key="route.path" />
+        </div>
       </div>
     </main>
   </div>
+
+  <AppearancePanel ref="appearancePanel" />
 
   <div
     id="toast"

@@ -16,16 +16,18 @@ import People from './pages/People.vue'
 // the app also works behind a proxy at a sub-path.
 const base = new URL(document.baseURI).pathname
 
+// meta.page: a reading page (not a wide list), kept to a centred column
+// with room above it; the layout for it lives in App.vue, once.
 export const router = createRouter({
   history: createWebHistory(base),
   routes: [
-    { path: '/', component: Home },
+    { path: '/', component: Home, meta: { page: true } },
     { path: '/login', component: Login, meta: { bare: true } },
     { path: '/t/:table', component: TableList },
-    { path: '/t/:table/new', component: Record, props: (r) => ({ table: r.params.table, id: null }) },
-    { path: '/t/:table/r/:id', component: Record, props: (r) => ({ table: r.params.table, id: r.params.id }) },
+    { path: '/t/:table/new', component: Record, meta: { page: true }, props: (r) => ({ table: r.params.table, id: null }) },
+    { path: '/t/:table/r/:id', component: Record, meta: { page: true }, props: (r) => ({ table: r.params.table, id: r.params.id }) },
     { path: '/v/:view', component: ViewList },
-    { path: '/setup', component: Setup },
+    { path: '/setup', component: Setup, meta: { page: true } },
     { path: '/query', component: Query },
     { path: '/people', component: People },
     { path: '/:rest(.*)*', component: NotFound },

@@ -19,6 +19,7 @@ const confirm = ref(null)
 
 onMounted(async () => {
   if (!state.schema?.people) return
+  if (!state.session?.user) api.setup().then((s) => (fixedAccount.value = s.login.account), () => {})
   try {
     accounts.value = (await api.people()).accounts
   } catch (e) {
@@ -30,7 +31,10 @@ const labelOf = (t) => table(t)?.label || t
 const labelOfColumn = (t, c) => column(table(t), c)?.label || c
 const people = computed(() => (accounts.value || []).filter((a) => a.can_login))
 const groups = computed(() => (accounts.value || []).filter((a) => !a.can_login))
-const me = computed(() => state.session?.user || '')
+// The account in use: the logged-in one, or, with no login, the one the
+// config runs as (from the setup).
+const fixedAccount = ref('')
+const me = computed(() => state.session?.user || fixedAccount.value)
 const tables = computed(() => state.schema?.tables || [])
 const VERBS = [
   ['view', 'View'],
@@ -122,7 +126,15 @@ function makePassword() {
       </template>
     </PageHeader>
     <div v-if="error" class="bg-red-light-1 text-red-dark-1 border border-subtle rounded-8 padding-x-16 padding-y-12 text-body-2">{{ error }}</div>
-    <p v-else-if="!accounts" class="text-body-2 text-muted">Loading...</p>
+    <div v-else-if="!accounts" aria-busy="true" inert>
+      <h2 class="text-body-1 font-weight-700 text-primary margin-bottom-12">Accounts</h2>
+      <div class="skeleton bg-raised border border-subtle rounded-8">
+        <div v-for="i in 4" :key="i" class="padding-x-16 padding-y-12" :class="{ 'border-top border-subtle': i > 1 }">
+          <div class="font-weight-600 margin-bottom-4"><span>account_name</span></div>
+          <div class="text-body-2"><span>Can view, add and edit some tables</span></div>
+        </div>
+      </div>
+    </div>
     <template v-else>
       <template v-for="[title, list, note] in [['Accounts', people, 'People who log in.'], ['Groups', groups, 'Accounts can get the rights of a group. Nobody logs in as one; groups are changed in the database.']]" :key="title">
         <section v-if="list.length" class="margin-bottom-24">
@@ -135,7 +147,7 @@ function makePassword() {
                   <span class="font-weight-600 text-primary" data-mono>{{ a.name }}</span>
                   <span v-if="a.superuser" class="text-body-4 font-weight-600 bg-red-light-1 text-red-dark-1 rounded-4 padding-x-8">Superuser</span>
                   <span v-else-if="a.manages" class="text-body-4 font-weight-600 bg-primary-light-1 text-primary-1 rounded-4 padding-x-8">Manages accounts</span>
-                  <span v-if="a.name === me" class="text-body-4 text-muted">you</span>
+                  <span v-if="a.name === me" class="text-body-4 font-weight-600 bg-surface text-secondary rounded-4 padding-x-8">You</span>
                 </div>
                 <ul class="ul-unstyled margin-0 text-body-2 text-secondary">
                   <li v-for="line in rightsLines(a, labelOf, labelOfColumn, tables.map((t) => t.name))" :key="line">{{ line }}</li>

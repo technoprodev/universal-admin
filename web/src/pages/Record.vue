@@ -183,7 +183,7 @@ onBeforeRouteLeave(() => {
     :detail="`There's no ${singular(t.label).toLowerCase()} ${props.id}. It may have been deleted.`"
     :back="{ to: `/t/${t.name}`, label: `Back to ${t.label}` }"
   />
-  <div v-else style="max-width: 960px">
+  <div v-else>
     <router-link :to="`/t/${t.name}`" class="a a-color-reset inline-flex flex-items-center flex-gap-4 text-body-3 text-secondary hover-text-primary margin-bottom-8">
       <Icon name="back" :size="14" /> Back to {{ t.label }}
     </router-link>
@@ -196,9 +196,7 @@ onBeforeRouteLeave(() => {
           <template v-for="(x, k) in linked" :key="x.i">{{ k ? ' · ' : '' }}<button type="button" class="a a-color-reset text-primary-1 bg-transparent border-none padding-0 cursor-pointer text-body-3" @click="jumpTo(x.i)">{{ linkedWords()[k] }}</button></template>
         </template>
         <template #actions>
-          <button v-if="!creating && t.permissions.delete" type="button" class="inline-flex flex-items-center flex-gap-4 bg-transparent border-none padding-0 cursor-pointer text-body-2 font-weight-600 text-red-dark-1 hover-text-primary" @click="remove">
-            <Icon name="trash" :size="14" /> Delete
-          </button>
+          <button v-if="!creating && t.permissions.delete" type="button" class="a a-color-reset bg-transparent border-none padding-0 cursor-pointer text-body-2 text-red-dark-1" @click="remove">Delete</button>
         </template>
       </PageHeader>
 
@@ -216,7 +214,10 @@ onBeforeRouteLeave(() => {
             <Icon name="down" :size="14" class="rotate-when-open" />
             <span class="font-weight-600 text-secondary">System</span>
             <!-- The key facts while closed; open, they are right below. -->
-            <span v-for="c in systemOpen ? [] : systemPeek" :key="c.name">· {{ c.label }} <CellValue :col="c" :value="form[c.name]" empty="not set" /></span>
+            <template v-for="c in systemOpen ? [] : systemPeek" :key="c.name">
+              <span aria-hidden="true">·</span>
+              <span>{{ c.label }} <CellValue :col="c" :value="form[c.name]" empty="not set" /></span>
+            </template>
           </summary>
           <div class="flex flex-wrap flex-gutter-12 padding-top-8">
             <div v-for="c in systemFields" :key="c.name" class="width-25 width-50-md width-100-xs margin-bottom-8">
@@ -225,11 +226,11 @@ onBeforeRouteLeave(() => {
             </div>
           </div>
         </details>
-        <div v-if="editable" class="flex flex-items-center flex-gap-12 border-top border-subtle padding-top-12">
+        <div v-if="editable" class="flex flex-items-center flex-justify-end flex-gap-12 border-top border-subtle padding-top-12">
+          <span v-if="!creating && changed.length" class="text-body-3 text-muted">{{ changed.length }} unsaved {{ changed.length === 1 ? 'change' : 'changes' }}</span>
           <button type="submit" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 padding-x-20" :disabled="saving">
             {{ saving ? 'Saving...' : creating ? 'Create' : 'Save' }}
           </button>
-          <span v-if="!creating && changed.length" class="text-body-3 text-muted">{{ changed.length }} unsaved {{ changed.length === 1 ? 'change' : 'changes' }}</span>
         </div>
       </form>
 
@@ -246,7 +247,15 @@ onBeforeRouteLeave(() => {
         </div>
       </section>
     </template>
-    <p v-else class="text-body-2 text-muted">Loading...</p>
+    <div v-else class="skeleton" aria-busy="true" inert>
+      <div class="h5 margin-bottom-20"><span>A record's name</span></div>
+      <div class="bg-raised border border-subtle rounded-8 padding-16">
+        <div v-for="c in t.columns.slice(0, 6)" :key="c.name" class="margin-bottom-12">
+          <div class="no-skeleton text-body-3 font-weight-600 text-primary margin-bottom-4">{{ c.label }}</div>
+          <div class="field">&nbsp;</div>
+        </div>
+      </div>
+    </div>
 
     <ConfirmDialog ref="confirm" />
   </div>
