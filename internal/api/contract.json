@@ -171,7 +171,9 @@
         "related",
         "columns",
         "config",
-        "guessed"
+        "guessed",
+        "key_from",
+        "indexes"
       ],
       "properties": {
         "name": {
@@ -230,6 +232,50 @@
         },
         "comment": {
           "type": "string"
+        },
+        "key_from": {
+          "enum": [
+            "primary",
+            "unique",
+            ""
+          ],
+          "description": "Where the row key comes from: the primary key, a unique column that can't be empty standing in for a missing one, or nowhere (rows can be viewed and added, not changed)."
+        },
+        "indexes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "columns",
+              "unique",
+              "primary",
+              "partial"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "columns": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "\"(expression)\" for a part that isn't a plain column."
+              },
+              "unique": {
+                "type": "boolean"
+              },
+              "primary": {
+                "type": "boolean"
+              },
+              "partial": {
+                "type": "boolean",
+                "description": "Covers only rows matching a condition."
+              }
+            }
+          }
         }
       }
     },

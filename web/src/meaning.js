@@ -25,7 +25,8 @@ const INTERNAL = /(^|_)(processing|processed|synced|indexed|migrated|imported|ex
 // systemColumn: the row's key, its automatic timestamps, counters and
 // bookkeeping flags. They go together, read-only, in the System section.
 export function systemColumn(t, c) {
-  return c.name === t.primary_key || !!c.auto || (c.readonly && /_count$/.test(c.name)) || INTERNAL.test(c.name)
+  // A key people type (a code, or a unique email standing in for one) stays editable.
+  return (c.name === t.primary_key && c.readonly) || !!c.auto || (c.readonly && /_count$/.test(c.name)) || INTERNAL.test(c.name)
 }
 
 // width says how much of a form row a field needs: short values (numbers,

@@ -22,7 +22,7 @@ func TestSchemaReadsTheShop(t *testing.T) {
 			for _, tb := range s.Tables {
 				names = append(names, tb.Name)
 			}
-			if got := strings.Join(names, ","); got != "audit_log,customer_tags,customers,memberships,orders,outlets,schema_migrations,tags" {
+			if got := strings.Join(names, ","); got != "audit_log,customer_tags,customers,memberships,orders,outlets,schema_migrations,settings,tags" {
 				t.Fatalf("tables = %s", got)
 			}
 
@@ -93,6 +93,13 @@ func TestSchemaReadsTheShop(t *testing.T) {
 			}
 			if len(ct.ForeignKeys) != 2 {
 				t.Errorf("customer_tags fks = %+v", ct.ForeignKeys)
+			}
+			// No primary key: a unique name that can't be empty stands in.
+			if st := s.Table("settings"); st.RowKey() != "name" || s.Table("audit_log").RowKey() != "" || c.RowKey() != "id" {
+				t.Errorf("row keys: settings %q (indexes %+v), audit_log %q", st.RowKey(), st.Indexes, s.Table("audit_log").RowKey())
+			}
+			if ix := c.Indexes; len(ix) < 2 || !ix[0].Primary || ix[0].Columns[0] != "id" {
+				t.Errorf("customers indexes: %+v", ix)
 			}
 			if a := s.Table("audit_log"); len(a.PrimaryKey) != 0 {
 				t.Errorf("audit_log pk = %v", a.PrimaryKey)

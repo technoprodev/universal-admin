@@ -73,3 +73,24 @@ func TestSearchAcrossTables(t *testing.T) {
 		}
 	})
 }
+
+func TestAUniqueColumnStandsInForAMissingKey(t *testing.T) {
+	each(t, func(t *testing.T, s *store.Store) {
+		ctx := context.Background()
+		tb := s.Model.Table("settings")
+		if tb.PrimaryKey != "name" || !tb.Permissions.Update || !tb.Permissions.Delete {
+			t.Fatalf("settings: key %q, permissions %+v", tb.PrimaryKey, tb.Permissions)
+		}
+		row, err := s.Update(ctx, "settings", "currency", map[string]any{"value": "USD"})
+		if err != nil || row.Values["value"] != "USD" || row.ID != "currency" {
+			t.Fatalf("update: %+v %v", row, err)
+		}
+		if err := s.Delete(ctx, "settings", "timezone"); err != nil {
+			t.Fatal(err)
+		}
+		res, _ := s.List(ctx, "settings", store.ListParams{})
+		if res.Total != 1 {
+			t.Errorf("after delete: %d rows", res.Total)
+		}
+	})
+}

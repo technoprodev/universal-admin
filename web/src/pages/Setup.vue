@@ -265,7 +265,17 @@ async function copyYAML() {
                 <dd class="width-75 width-100-sm text-primary padding-y-4 margin-0">{{ t.comment }}</dd>
               </template>
               <dt class="width-25 width-100-sm text-muted padding-y-4">Row key</dt>
-              <dd class="width-75 width-100-sm text-primary padding-y-4 margin-0">{{ t.primary_key || 'None: rows can be viewed and added, not changed' }}</dd>
+              <dd class="width-75 width-100-sm text-primary padding-y-4 margin-0">{{ t.key_from === 'unique' ? `${t.primary_key}: no primary key, so this unique column tells rows apart` : t.primary_key || 'None: rows can be viewed and added, not changed' }}</dd>
+              <template v-if="t.indexes.length">
+                <dt class="width-25 width-100-sm text-muted padding-y-4">Indexes</dt>
+                <dd class="width-75 width-100-sm padding-y-4 margin-0">
+                  <div v-for="ix in t.indexes" :key="ix.name" class="flex flex-wrap flex-gap-x-8 text-primary">
+                    <span>{{ ix.columns.join(', ') }}</span>
+                    <span class="text-muted">{{ [ix.primary ? 'primary key' : ix.unique ? 'unique' : '', ix.partial ? 'some rows only' : ''].filter(Boolean).join(', ') }}</span>
+                    <code class="text-muted">{{ ix.name }}</code>
+                  </div>
+                </dd>
+              </template>
             </dl>
             <template v-if="!t.hidden">
               <div class="text-body-2 font-weight-700 text-primary margin-bottom-4">This admin</div>

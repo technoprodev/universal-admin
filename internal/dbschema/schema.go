@@ -33,6 +33,16 @@ type Table struct {
 	Columns     []*Column
 	PrimaryKey  []string
 	ForeignKeys []ForeignKey
+	Indexes     []Index
+}
+
+// Index is one of a table's indexes, as the database lists it.
+type Index struct {
+	Name    string
+	Columns []string // "(expression)" for a part that isn't a plain column
+	Unique  bool
+	Primary bool
+	Partial bool // covers only rows matching a condition (WHERE ...)
 }
 
 type Column struct {
@@ -79,6 +89,24 @@ func (t *Table) ForeignKey(column string) *ForeignKey {
 		}
 	}
 	return nil
+}
+
+// RowKey is the column that tells rows apart: the primary key when it is a
+// single column, or else a single-column unique index over a column that
+// can't be empty (a code, an email), which addresses a row just as safely.
+// "" when there is neither: such rows can be viewed and added, not changed.
+func (t *Table) RowKey() string {
+	if pk := t.SinglePrimaryKey(); pk != "" || len(t.PrimaryKey) > 1 {
+		return pk
+	}
+	for _, ix := range t.Indexes {
+		if ix.Unique && !ix.Partial && len(ix.Columns) == 1 {
+			if c := t.Column(ix.Columns[0]); c != nil && !c.Nullable {
+				return c.Name
+			}
+		}
+	}
+	return ""
 }
 
 // SinglePrimaryKey returns the primary key column when there is exactly one.

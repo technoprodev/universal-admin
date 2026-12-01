@@ -92,6 +92,7 @@ DROP TABLE IF EXISTS customers;
 DROP TABLE IF EXISTS memberships;
 DROP TABLE IF EXISTS outlets;
 DROP TABLE IF EXISTS audit_log;
+DROP TABLE IF EXISTS settings;
 DROP TABLE IF EXISTS schema_migrations;
 `
 
@@ -109,6 +110,7 @@ INSERT INTO tags (id, name, parent_id, uses_count, api_token, created_at, update
 INSERT INTO schema_migrations (version) VALUES ('20240101000000');
 INSERT INTO customer_tags (customer_id, tag_id) VALUES (1, 1), (1, 2), (2, 2);
 INSERT INTO audit_log (message) VALUES ('started');
+INSERT INTO settings (name, value) VALUES ('currency', 'IDR'), ('timezone', 'Asia/Jakarta');
 `
 
 var fixtures = map[string]string{
@@ -140,6 +142,7 @@ CREATE TABLE customer_tags (
   PRIMARY KEY (customer_id, tag_id)
 );
 CREATE TABLE audit_log (message TEXT NOT NULL);
+CREATE TABLE settings (name VARCHAR(50) NOT NULL UNIQUE, value TEXT);
 ` + rows,
 
 	"mysql": drop + `
@@ -176,6 +179,7 @@ CREATE TABLE customer_tags (
   FOREIGN KEY (tag_id) REFERENCES tags(id)
 );
 CREATE TABLE audit_log (message TEXT NOT NULL);
+CREATE TABLE settings (name VARCHAR(50) NOT NULL UNIQUE, value TEXT);
 ` + rows + `
 DROP USER IF EXISTS 'ua_reader'@'%';
 CREATE USER 'ua_reader'@'%' IDENTIFIED BY 'reader-pass';
@@ -214,6 +218,7 @@ CREATE TABLE customer_tags (
   PRIMARY KEY (customer_id, tag_id)
 );
 CREATE TABLE audit_log (message TEXT NOT NULL);
+CREATE TABLE settings (name VARCHAR(50) NOT NULL UNIQUE, value TEXT);
 COMMENT ON COLUMN customers.notes IS 'Anything staff should know';
 COMMENT ON TABLE customers IS 'People who buy';
 ` + rows + `

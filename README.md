@@ -29,7 +29,7 @@ It is not a dashboard, a reporting tool, or a place for business logic.
 | Start page | Where you are (engine, database, login, query page), a search across every table, your pinned and recent tables, and every table with its row count. |
 | Sidebar | Pin tables from their page; recently opened ones show too. Linking tables (two links and nothing else) wait behind a toggle. Kept in your browser. |
 | Appearance | Each person picks, kept in their browser: theme (device, light, dark, midnight), text size, compact or comfortable rows, centred or full-width reading pages, a plain or navy sidebar, and cards with or without border, shadow, rounded corners and fill, plus striped rows. |
-| Setup page | How the admin is set up, in words: an overview of what the database had and what the admin adds, which settings came from your config, which were guessed, which tables and columns are hidden, and the whole setup as YAML to copy. |
+| Setup page | How the admin is set up, in words: an overview of what the database had and what the admin adds, each table's indexes and notes, which settings came from your config, which were guessed, which tables and columns are hidden, and the whole setup as YAML to copy. |
 | Login | Adminer's way: people log in with their own database account, and pick a database when the config names none. The database checks the password, and the account's rights decide what each person sees and may change. Superuser accounts are refused unless the config allows them. |
 | People | For accounts that may create accounts: who can do what, in words ("Can view Customers and Outlets", "Can edit only Email in Customers"), read from the database's own rights. New accounts, passwords, and view, add, edit or delete per table or per column, each confirmed in words first and logged; never your own account or a superuser. Rights from a group or row rules are named as set elsewhere and left alone. |
 | Query | A SQL scratchpad: Ctrl/Cmd+Enter runs the selection or the statement the cursor is in, the script stays in your browser, results show as a table or download as CSV. Read-only unless the config says `query: write`, and then it asks before changing data. |
@@ -137,7 +137,7 @@ The first line lets editors such as VS Code check the file and complete settings
 | `columns` | Settings per column. |
 | `list_columns` | The columns a list shows, in order. |
 | `sort` | The list's default order, such as `created_at desc`. |
-| `permissions` | `{create, read, update, delete}`, each `true` or `false`. Tables without a single-column primary key can be viewed and added to, not changed. |
+| `permissions` | `{create, read, update, delete}`, each `true` or `false`. A table without a single-column primary key uses a unique column that can't be empty (a code, an email) to tell rows apart; with neither, its rows can be viewed and added to, not changed. |
 | `bulk_edit` | Columns that can be set on many rows at once (choices, links, yes/no). |
 | `related` | The tabs on a record: `[{table: orders, via: customer_id, label: Purchases}]`. `[]` turns them off. |
 

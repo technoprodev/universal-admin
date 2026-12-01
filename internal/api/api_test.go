@@ -174,7 +174,7 @@ func TestWithoutLoginsEverythingIsOpen(t *testing.T) {
 	if s.Status != 200 || s.Body["login_required"] != false || s.Body["user"] != nil || s.Body["app_name"] != "Universal Admin" {
 		t.Errorf("session: %+v", s)
 	}
-	if r := c.do("GET", "/api/schema", ""); r.Status != 200 || len(r.Body["tables"].([]any)) != 7 {
+	if r := c.do("GET", "/api/schema", ""); r.Status != 200 || len(r.Body["tables"].([]any)) != 8 {
 		t.Errorf("schema: %d", r.Status)
 	}
 	if r := c.do("POST", "/api/login", `{"username":"a","password":"b"}`); r.Status != 400 {

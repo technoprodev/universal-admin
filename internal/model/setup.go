@@ -57,12 +57,16 @@ type SetupDatabase struct {
 }
 
 type SetupTable struct {
-	Name        string        `json:"name"`
-	Label       string        `json:"label"`
-	Comment     string        `json:"comment,omitempty"`
-	Hidden      bool          `json:"hidden"`
-	HiddenBy    string        `json:"hidden_by"` // "", "config", "only_listed" or "guess"
-	PrimaryKey  string        `json:"primary_key"`
+	Name       string `json:"name"`
+	Label      string `json:"label"`
+	Comment    string `json:"comment,omitempty"`
+	Hidden     bool   `json:"hidden"`
+	HiddenBy   string `json:"hidden_by"` // "", "config", "only_listed" or "guess"
+	PrimaryKey string `json:"primary_key"`
+	// KeyFrom says where the row key comes from: "primary" (the primary
+	// key), "unique" (a unique column standing in) or "" (none).
+	KeyFrom     string        `json:"key_from"`
+	Indexes     []SetupIndex  `json:"indexes"`
 	Permissions Permissions   `json:"permissions"`
 	ListColumns []string      `json:"list_columns"`
 	Sort        Sort          `json:"sort"`
@@ -71,6 +75,14 @@ type SetupTable struct {
 	Columns     []SetupColumn `json:"columns"`
 	Config      []string      `json:"config"`
 	Guessed     []string      `json:"guessed"`
+}
+
+type SetupIndex struct {
+	Name    string   `json:"name"`
+	Columns []string `json:"columns"`
+	Unique  bool     `json:"unique"`
+	Primary bool     `json:"primary"`
+	Partial bool     `json:"partial"`
 }
 
 type SetupColumn struct {
@@ -197,7 +209,17 @@ func explainTable(cfg *config.Database, dt *dbschema.Table, t *Table, hiddenBy s
 		tc = &config.Table{}
 	}
 	bt := base.Table(dt.Name)
-	st := SetupTable{Name: dt.Name, Comment: dt.Comment, PrimaryKey: dt.SinglePrimaryKey(), Columns: []SetupColumn{}, Config: []string{}, Guessed: []string{}}
+	st := SetupTable{Name: dt.Name, Comment: dt.Comment, PrimaryKey: dt.RowKey(), Columns: []SetupColumn{}, Indexes: []SetupIndex{}, Config: []string{}, Guessed: []string{}}
+	switch {
+	case st.PrimaryKey == "":
+	case st.PrimaryKey == dt.SinglePrimaryKey():
+		st.KeyFrom = "primary"
+	default:
+		st.KeyFrom = "unique"
+	}
+	for _, ix := range dt.Indexes {
+		st.Indexes = append(st.Indexes, SetupIndex{Name: ix.Name, Columns: ix.Columns, Unique: ix.Unique, Primary: ix.Primary, Partial: ix.Partial})
+	}
 	if tc.Hidden != nil && (t == nil) != (bt == nil) {
 		st.Config = append(st.Config, "hidden")
 	}

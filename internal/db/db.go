@@ -96,16 +96,28 @@ func mysqlDSN(raw string) (string, error) {
 	return c.FormatDSN(), nil
 }
 
-// Schema reads the database's tables, columns and keys.
+// Schema reads the database's tables, columns, keys and indexes.
 func (d *DB) Schema(ctx context.Context) (*dbschema.Schema, error) {
+	var s *dbschema.Schema
+	var err error
 	switch d.Driver {
 	case "sqlite":
-		return sqliteSchema(ctx, d.SQL)
+		s, err = sqliteSchema(ctx, d.SQL)
 	case "mysql":
-		return mysqlSchema(ctx, d.SQL)
+		s, err = mysqlSchema(ctx, d.SQL)
 	default:
-		return postgresSchema(ctx, d.SQL)
+		s, err = postgresSchema(ctx, d.SQL)
 	}
+	if err != nil {
+		return nil, err
+	}
+	if err := d.readIndexes(ctx, s); err != nil {
+		return nil, fmt.Errorf("reading indexes: %w", err)
+	}
+	for _, t := range s.Tables {
+		sortIndexes(t.Indexes)
+	}
+	return s, nil
 }
 
 // Quote quotes an identifier. Names come from the database's own structure,

@@ -27,7 +27,7 @@ type Table struct {
 	Name        string      `json:"name"`
 	Label       string      `json:"label"`
 	Comment     string      `json:"comment,omitempty"` // the database's own note on the table
-	PrimaryKey  string      `json:"primary_key"`       // empty when the table has no single-column key
+	PrimaryKey  string      `json:"primary_key"`       // the row key: a single-column primary key, or a unique column that cannot be empty; "" when neither
 	Display     string      `json:"display"`           // the column that names a row, used by relations pointing here
 	Columns     []*Column   `json:"columns"`
 	ListColumns []string    `json:"list_columns"`
@@ -252,7 +252,7 @@ func (r *resolver) table(dt *dbschema.Table) *Table {
 		Name:          dt.Name,
 		Label:         tc.Label,
 		Comment:       dt.Comment,
-		PrimaryKey:    dt.SinglePrimaryKey(),
+		PrimaryKey:    dt.RowKey(),
 		Display:       displayColumn(dt),
 		Columns:       []*Column{},
 		BulkEdit:      []string{},
