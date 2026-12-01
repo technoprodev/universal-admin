@@ -26,7 +26,8 @@
         "views",
         "yaml",
         "types",
-        "types_fallback"
+        "types_fallback",
+        "processes"
       ],
       "properties": {
         "database": {
@@ -152,6 +153,9 @@
         "types_fallback": {
           "type": "string",
           "description": "The kind any other type becomes."
+        },
+        "processes": {
+          "type": "boolean"
         }
       }
     },
@@ -173,7 +177,9 @@
         "config",
         "guessed",
         "key_from",
-        "indexes"
+        "indexes",
+        "import",
+        "empty"
       ],
       "properties": {
         "name": {
@@ -276,6 +282,12 @@
               }
             }
           }
+        },
+        "import": {
+          "type": "boolean"
+        },
+        "empty": {
+          "type": "boolean"
         }
       }
     },

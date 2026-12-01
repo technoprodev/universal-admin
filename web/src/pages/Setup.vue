@@ -52,7 +52,7 @@ const overview = computed(() => {
       ['Login', login],
       ['Tables shown', `${shown.value.length.toLocaleString()} of ${s.tables.length.toLocaleString()}`],
       ...(s.views.length ? [['Views', s.views.length.toLocaleString()]] : []),
-      ['Query page', { read: 'Read-only', write: 'Can change data, after asking', off: 'Off' }[s.query]],
+      ['Query page', { read: 'Read-only', write: 'Can change data, after asking', off: 'Off' }[s.query] + (s.processes ? ', shows running queries' : '')],
       ['From names', `${plural(fromNames, 'setting', 'settings')} worked out`],
       ['Config file', fromConfig ? `Sets ${plural(fromConfig, 'thing', 'things')}` : 'Changes nothing yet'],
     ],
@@ -294,6 +294,8 @@ async function copyYAML() {
                   ['List shows', t.list_columns.map((n) => columnLabel(t, n)).join(', '), 'list_columns'],
                   ['Change many at once', t.bulk_edit.length ? t.bulk_edit.map((n) => columnLabel(t, n)).join(', ') : 'Not set up', 'bulk_edit'],
                   ['Linked tabs', t.related.length ? t.related.map((r) => r.label).join(', ') : 'None', 'related'],
+                  ['Import from CSV', t.import ? 'Allowed' : 'Off', 'import'],
+                  ['Empty the table', t.empty ? 'Allowed' : 'Off', 'empty'],
                 ]" :key="row[0]">
                   <dt class="width-25 width-100-sm text-muted padding-y-4">{{ row[0] }}</dt>
                   <dd

@@ -20,6 +20,7 @@ type Setup struct {
 	Database   SetupDatabase `json:"database"`
 	Login      SetupLogin    `json:"login"`
 	Query      string        `json:"query"`
+	Processes  bool          `json:"processes"` // running queries show on the query page
 	OnlyListed bool          `json:"only_listed"`
 	Tables     []SetupTable  `json:"tables"`
 	Views      []*View       `json:"views"`
@@ -71,6 +72,8 @@ type SetupTable struct {
 	ListColumns []string      `json:"list_columns"`
 	Sort        Sort          `json:"sort"`
 	BulkEdit    []string      `json:"bulk_edit"`
+	Import      bool          `json:"import"`
+	Empty       bool          `json:"empty"`
 	Related     []Related     `json:"related"`
 	Columns     []SetupColumn `json:"columns"`
 	Config      []string      `json:"config"`
@@ -111,6 +114,7 @@ func Explain(cfg *config.Config, database string, s *dbschema.Schema, m *Model, 
 		Database:   SetupDatabase{Driver: cfg.Driver(), Name: database, Label: cfg.DatabaseLabel(database)},
 		Login:      loginFacts(cfg, account),
 		Query:      cfg.QueryMode(),
+		Processes:  m.Processes,
 		OnlyListed: dc.OnlyListed,
 		Tables:     []SetupTable{},
 		Views:      m.Views,
@@ -259,6 +263,9 @@ func explainTable(cfg *config.Database, dt *dbschema.Table, t *Table, hiddenBy s
 	set("sort", tc.Sort != "", t.Sort, bt.Sort)
 	set("permissions", tc.Permissions != nil, t.Permissions, bt.Permissions)
 	set("bulk_edit", len(tc.BulkEdit) > 0, t.BulkEdit, bt.BulkEdit)
+	st.Import, st.Empty = t.Import, t.Empty
+	set("import", tc.Import, t.Import, bt.Import)
+	set("empty", tc.Empty, t.Empty, bt.Empty)
 	set("related", tc.Related != nil, t.Related, bt.Related)
 	if contains(bt.Guessed, "list_columns") && same(t.ListColumns, bt.ListColumns) {
 		st.Guessed = append(st.Guessed, "list_columns")
