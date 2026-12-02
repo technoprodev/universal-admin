@@ -189,7 +189,7 @@ async function copyYAML() {
             <div class="text-body-2 font-weight-700 text-primary margin-bottom-8">This admin</div>
             <ul class="text-body-2 margin-0 padding-0" style="list-style: none" data-checklist>
               <li v-for="item in overview.admin" :key="item.text" class="flex flex-gap-8 padding-y-2" :data-on="item.on === null ? null : String(item.on)">
-                <span class="inline-flex shrink-0 padding-top-2" :class="item.on ? 'text-green-1' : 'text-muted'" :aria-label="item.on ? 'On' : item.on === false ? 'Off' : null">
+                <span class="inline-flex shrink-0 padding-top-2" :class="item.on ? 'text-primary-1' : 'text-muted'" :aria-label="item.on ? 'On' : item.on === false ? 'Off' : null">
                   <Icon :name="item.on ? 'check' : item.on === false ? 'close' : 'info'" :size="16" />
                 </span>
                 <span class="min-width-0" :class="item.on === false ? 'text-secondary' : 'text-primary'" style="overflow-wrap: anywhere">
