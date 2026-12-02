@@ -69,7 +69,7 @@ watch(
     if (!el) return
     if (!el.matches(':popover-open')) el.showPopover()
     clearTimeout(toastTimer)
-    toastTimer = setTimeout(() => el.matches(':popover-open') && el.hidePopover(), state.toast.kind === 'error' ? 8000 : 4000)
+    toastTimer = setTimeout(() => el.matches(':popover-open') && el.hidePopover(), state.toast.kind === 'error' || state.toast.action ? 8000 : 4000)
   },
 )
 
@@ -233,6 +233,7 @@ async function logout() {
       <Icon :name="state.toast.kind === 'error' ? 'alert' : state.toast.kind === 'done' ? 'check' : 'info'" :size="18" />
     </span>
     <span class="text-body-2 grow-1">{{ state.toast.text }}</span>
+    <button v-if="state.toast.action" type="button" popovertarget="toast" popovertargetaction="hide" class="a bg-transparent border-none padding-x-4 cursor-pointer text-body-2 font-weight-600" @click="state.toast.action.run()">{{ state.toast.action.label }}</button>
     <button type="button" popovertarget="toast" popovertargetaction="hide" class="button button-sm bg-transparent border-transparent text-muted hover-text-primary padding-x-4" aria-label="Close">
       <Icon name="close" :size="16" />
     </button>

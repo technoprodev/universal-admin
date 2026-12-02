@@ -6,7 +6,7 @@ export const state = reactive({
   // { login_required, asks, user, app_name, query, picks, database, root }
   session: null,
   schema: null, // { tables: [...], views: [...] }
-  toast: { text: '', kind: 'info', seq: 0 },
+  toast: { text: '', kind: 'info', action: null, seq: 0 },
 })
 
 export async function loadSession() {
@@ -48,8 +48,9 @@ export function column(t, name) {
 
 // toast shows a short message; App.vue displays it. kind: 'done' (something
 // happened: a green check), 'info' (a note) or 'error' (red, stays longer).
-export function toast(text, kind = 'info') {
-  state.toast = { text, kind, seq: state.toast.seq + 1 }
+// action, { label, run }, adds one button, such as Undo.
+export function toast(text, kind = 'info', action = null) {
+  state.toast = { text, kind, action, seq: state.toast.seq + 1 }
 }
 
 // Labels of relation values seen anywhere, so a filter chip or a form can

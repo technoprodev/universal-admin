@@ -164,6 +164,54 @@ test('the query page runs the statement under the cursor and keeps the script', 
   expect(errors).toEqual([])
 })
 
+test('query tabs keep their own scripts; close, clear and Undo', async ({ page }) => {
+  const errors = watch(page)
+  await login(page)
+  await page.getByRole('link', { name: 'Query' }).filter({ visible: true }).click()
+  const editor = page.getByLabel('SQL')
+  const tabs = page.getByRole('radiogroup', { name: 'Query tabs' })
+  await editor.fill('SELECT 1 AS one;')
+
+  await page.getByRole('button', { name: 'New tab' }).click()
+  await expect(editor).toHaveValue('')
+  await editor.fill('SELECT 2 AS two;')
+  await page.keyboard.press('Control+Enter')
+  await expect(page.locator('main thead th')).toHaveText(['two'])
+
+  // Each tab its own script and result.
+  await tabs.locator('label').first().click()
+  await expect(editor).toHaveValue('SELECT 1 AS one;')
+  await expect(page.locator('main thead th')).toHaveCount(0)
+
+  // Renamed, and kept over a reload.
+  await tabs.locator('label').nth(1).dblclick()
+  await page.getByLabel('Tab name').fill('Twos')
+  await page.getByLabel('Tab name').press('Enter')
+  await page.waitForTimeout(400)
+  await page.reload()
+  await expect(tabs.locator('label')).toHaveText([/Query 1/, /Twos/])
+
+  // Closed, then back with Undo.
+  await page.getByRole('button', { name: 'Close Twos' }).click()
+  await expect(tabs.locator('label')).toHaveCount(1)
+  await page.locator('#toast').getByRole('button', { name: 'Undo' }).click()
+  await expect(tabs.locator('label')).toHaveCount(2)
+  await expect(editor).toHaveValue('SELECT 2 AS two;')
+
+  // Clear empties the open tab, Undo puts it back.
+  await page.getByRole('button', { name: 'Clear' }).click()
+  await expect(editor).toHaveValue('')
+  await page.locator('#toast').getByRole('button', { name: 'Undo' }).click()
+  await expect(editor).toHaveValue('SELECT 2 AS two;')
+
+  // Close all leaves one empty tab.
+  await page.getByRole('button', { name: 'More tab actions' }).click()
+  await page.getByRole('button', { name: 'Close all tabs' }).click()
+  await expect(tabs.locator('label')).toHaveCount(1)
+  await expect(editor).toHaveValue('')
+  expect(errors).toEqual([])
+})
+
 test('create, change and delete a customer', async ({ page }) => {
   const errors = watch(page, ['/rows'])
   await login(page)

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch, nextTick } from 'vue'
+import { computed, reactive, ref, watch, nextTick } from 'vue'
 import { api, save } from '../api.js'
 import { state, toast } from '../state.js'
 import { statements, statementAt } from '../sql.js'
@@ -8,11 +8,13 @@ import ConfirmDialog from '../components/ConfirmDialog.vue'
 import Icon from '../components/Icon.vue'
 import NotFound from './NotFound.vue'
 
-// A scratchpad for SQL. The script stays in this browser as you type, so a
-// closed tab or a restart loses nothing; Ctrl/Cmd+Enter runs the selection
-// or the statement the cursor is in. What a query may do is decided by the
-// database (the account's rights) and the config (query: read or write).
-const KEY = 'ua-query-script:' + location.host + document.baseURI
+// A scratchpad for SQL, in tabs. The scripts stay in this browser as you
+// type, so a closed browser tab or a restart loses nothing; Ctrl/Cmd+Enter
+// runs the selection or the statement the cursor is in. What a query may do
+// is decided by the database (the account's rights) and the config (query:
+// read or write).
+const TABS = 'ua-query-tabs:' + location.host + document.baseURI
+const KEY = 'ua-query-script:' + location.host + document.baseURI // the one script from before tabs
 const HISTORY = 'ua-query-history:' + location.host + document.baseURI
 const load = (key, fallback) => {
   try {
@@ -30,7 +32,28 @@ const store = (key, value) => {
 }
 
 const mode = computed(() => state.session?.query || 'read')
-const script = ref(load(KEY, '-- Ctrl+Enter (Cmd+Enter on a Mac) runs the statement your cursor is in.\nSELECT 1;\n'))
+// Tabs: [{ id, name, script }] and the open one, kept as you type. Each
+// tab's result lives only in this page (outcomes): running again brings it back.
+let made = 0
+const newId = () => Date.now().toString(36) + '-' + (made++).toString(36)
+function loadTabs() {
+  try {
+    const v = JSON.parse(load(TABS, 'null'))
+    if (v && Array.isArray(v.tabs) && v.tabs.length && v.tabs.every((t) => t && typeof t.id === 'string' && typeof t.name === 'string' && typeof t.script === 'string')) return v
+  } catch {
+    // a broken entry: start again
+  }
+  return { tabs: [{ id: newId(), name: 'Query 1', script: load(KEY, '-- Ctrl+Enter (Cmd+Enter on a Mac) runs the statement your cursor is in.\nSELECT 1;\n') }], open: null }
+}
+const saved = loadTabs()
+const tabs = ref(saved.tabs)
+const openId = ref(tabs.value.some((t) => t.id === saved.open) ? saved.open : tabs.value[0].id)
+const tab = computed(() => tabs.value.find((t) => t.id === openId.value) || tabs.value[0])
+const script = computed({ get: () => tab.value.script, set: (v) => (tab.value.script = v) })
+
+const blank = () => ({ result: null, error: '', ran: '', explained: false, running: false })
+const outcomes = reactive(Object.fromEntries(tabs.value.map((t) => [t.id, blank()])))
+const o = computed(() => outcomes[tab.value.id])
 const history = ref(JSON.parse(load(HISTORY, '[]')))
 const editor = ref(null)
 const confirm = ref(null)
@@ -58,44 +81,145 @@ async function stopProcess(p) {
   }
   loadProcesses()
 }
-const result = ref(null)
-const error = ref('')
-const ran = ref('')
-const running = ref(false)
-const explained = ref(false) // the result is a plan, not rows
+const result = computed(() => o.value.result)
+const error = computed(() => o.value.error)
+const running = computed(() => o.value.running)
 const fileInput = ref(null)
 
 let saveTimer
-watch(script, (s) => {
-  clearTimeout(saveTimer)
-  saveTimer = setTimeout(() => store(KEY, s), 300)
-})
+watch(
+  [tabs, openId],
+  () => {
+    clearTimeout(saveTimer)
+    saveTimer = setTimeout(() => store(TABS, JSON.stringify({ tabs: tabs.value, open: openId.value })), 300)
+  },
+  { deep: true },
+)
+
+async function focusEditor() {
+  await nextTick()
+  editor.value?.focus()
+}
+
+function openTab(t) {
+  openId.value = t.id
+}
+
+function newTab() {
+  const n = Math.max(0, ...tabs.value.map((t) => Number(/^Query (\d+)$/.exec(t.name)?.[1] || 0))) + 1
+  const t = { id: newId(), name: `Query ${n}`, script: '' }
+  tabs.value.push(t)
+  outcomes[t.id] = blank()
+  openId.value = t.id
+  focusEditor()
+}
+
+// Closing never asks: a tab with something in it can come back with Undo.
+function closeTab(t) {
+  const i = tabs.value.indexOf(t)
+  if (i < 0) return
+  tabs.value.splice(i, 1)
+  let filler = null
+  if (!tabs.value.length) {
+    filler = { id: newId(), name: 'Query 1', script: '' }
+    tabs.value.push(filler)
+    outcomes[filler.id] = blank()
+  }
+  if (openId.value === t.id) openId.value = tabs.value[Math.min(i, tabs.value.length - 1)].id
+  if (!t.script.trim()) return
+  toast(`Closed ${t.name}.`, 'info', {
+    label: 'Undo',
+    run: () => {
+      if (filler && !filler.script.trim()) tabs.value = tabs.value.filter((x) => x !== filler)
+      tabs.value.splice(Math.min(i, tabs.value.length), 0, t)
+      outcomes[t.id] ||= blank()
+      openId.value = t.id
+    },
+  })
+}
+
+const tabMenu = ref(null)
+function closeAll() {
+  tabMenu.value?.hidePopover()
+  const before = { tabs: tabs.value, open: openId.value }
+  const fresh = { id: newId(), name: 'Query 1', script: '' }
+  tabs.value = [fresh]
+  outcomes[fresh.id] = blank()
+  openId.value = fresh.id
+  if (before.tabs.some((t) => t.script.trim())) {
+    toast(`Closed ${before.tabs.length} ${before.tabs.length === 1 ? 'tab' : 'tabs'}.`, 'info', {
+      label: 'Undo',
+      run: () => {
+        tabs.value = before.tabs
+        for (const t of before.tabs) outcomes[t.id] ||= blank()
+        openId.value = before.open
+      },
+    })
+  }
+  focusEditor()
+}
+
+// Clear empties the open tab: its script and its result.
+function clearTab() {
+  const t = tab.value
+  const before = { script: t.script, outcome: { ...outcomes[t.id] } }
+  if (!before.script.trim() && !before.outcome.result && !before.outcome.error) return focusEditor()
+  t.script = ''
+  outcomes[t.id] = blank()
+  toast(`Cleared ${t.name}.`, 'info', {
+    label: 'Undo',
+    run: () => {
+      t.script = before.script
+      outcomes[t.id] = before.outcome
+    },
+  })
+  focusEditor()
+}
+
+// Double-click a tab to rename it; Enter or leaving keeps the name, Esc doesn't.
+const renaming = ref(null)
+const newName = ref('')
+async function startRename(t) {
+  renaming.value = t.id
+  newName.value = t.name
+  await nextTick()
+  const el = document.getElementById('rename-tab')
+  el?.focus()
+  el?.select()
+}
+function endRename(keep) {
+  const t = tabs.value.find((x) => x.id === renaming.value)
+  if (t && keep && newName.value.trim()) t.name = newName.value.trim().slice(0, 40)
+  renaming.value = null
+}
 
 function remember(sql) {
   history.value = [sql, ...history.value.filter((h) => h !== sql)].slice(0, 20)
   store(HISTORY, JSON.stringify(history.value))
 }
 
-async function run(sql, allowChanges = false, explain = false) {
-  running.value = true
-  error.value = ''
-  ran.value = sql
-  explained.value = explain
+// run runs sql for the open tab; its answer goes to that tab even if
+// another is open by the time it comes back.
+async function run(sql, allowChanges = false, explain = false, out = o.value) {
+  out.running = true
+  out.error = ''
+  out.ran = sql
+  out.explained = explain
   try {
-    result.value = await api.query(sql, allowChanges, explain)
+    out.result = await api.query(sql, allowChanges, explain)
     if (!explain) remember(sql)
     return true
   } catch (e) {
     if (e.needsConfirm && !allowChanges) {
-      running.value = false
+      out.running = false
       const ok = await confirm.value.ask('Change data?', `This query changes data, with your account's rights:\n\n${sql}`, 'Run it')
-      return ok ? run(sql, true) : false
+      return ok ? run(sql, true, false, out) : false
     }
-    result.value = null
-    error.value = e.message
+    out.result = null
+    out.error = e.message
     return false
   } finally {
-    running.value = false
+    out.running = false
   }
 }
 
@@ -132,9 +256,10 @@ async function openFile(e) {
 async function runAll() {
   const list = statements(script.value)
   if (!list.length) return toast('Nothing to run: write a query first.')
+  const out = o.value
   for (const [i, st] of list.entries()) {
-    if (!(await run(st.text))) {
-      if (list.length > 1) error.value = `Statement ${i + 1} of ${list.length}: ${error.value}`
+    if (!(await run(st.text, false, false, out))) {
+      if (list.length > 1 && out.error) out.error = `Statement ${i + 1} of ${list.length}: ${out.error}`
       return
     }
   }
@@ -170,7 +295,7 @@ const summary = computed(() => {
   const r = result.value
   if (!r) return ''
   const took = `${r.took_ms.toLocaleString()} ms`
-  if (explained.value) return `How the database would run it (nothing was run) · ${took}`
+  if (o.value.explained) return `How the database would run it (nothing was run) · ${took}`
   if (r.changed !== null) return `${r.changed.toLocaleString()} ${r.changed === 1 ? 'row' : 'rows'} changed · ${took}`
   if (r.truncated) return `The first ${r.rows.length.toLocaleString()} rows · ${took} · Download CSV for all of them`
   return `${r.rows.length.toLocaleString()} ${r.rows.length === 1 ? 'row' : 'rows'} · ${took}`
@@ -185,6 +310,26 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
       <template v-if="mode === 'write'">Queries may change data where your database account is allowed to; you'll be asked first.</template>
       <template v-else>Read-only: queries can't change data, whatever your account may do.</template>
     </PageHeader>
+
+    <!-- Tabs, each its own script and result. Double-click one to rename it. -->
+    <div class="flex flex-items-end flex-gap-8 border-bottom border-subtle margin-bottom-12">
+      <div class="flex flex-gap-16 overflow-x-auto min-width-0" role="radiogroup" aria-label="Query tabs">
+        <label v-for="t in tabs" :key="t.id" class="tab flex flex-items-center flex-gap-4 padding-y-8 text-body-2 font-weight-600 text-nowrap" @dblclick="startRename(t)">
+          <input type="radio" name="query-tab" :checked="t.id === tab.id" :aria-label="t.name" @change="openTab(t)">
+          <input v-if="renaming === t.id" id="rename-tab" v-model="newName" class="field field-sm" style="position: relative; z-index: 2; width: 140px; opacity: 1" aria-label="Tab name" @keydown.enter.prevent="endRename(true)" @keydown.esc.prevent="endRename(false)" @blur="endRename(true)" @click.stop>
+          <span v-else>{{ t.name }}</span>
+          <span v-if="outcomes[t.id]?.running" class="text-muted font-weight-500" aria-label="running">…</span>
+          <button type="button" class="inline-flex bg-transparent border-none padding-2 rounded-4 cursor-pointer text-muted hover-text-primary hover-bg-surface" style="position: relative; z-index: 2" :aria-label="'Close ' + t.name" :title="'Close ' + t.name" @click.prevent.stop="closeTab(t)"><Icon name="close" :size="12" /></button>
+        </label>
+      </div>
+      <button type="button" class="inline-flex bg-transparent border-none padding-4 margin-bottom-4 rounded-4 cursor-pointer text-muted hover-text-primary hover-bg-surface shrink-0" aria-label="New tab" title="New tab" @click="newTab"><Icon name="plus" :size="16" /></button>
+      <button type="button" popovertarget="query-menu" class="inline-flex bg-transparent border-none padding-4 margin-bottom-4 margin-left-auto rounded-4 cursor-pointer text-muted hover-text-primary hover-bg-surface shrink-0" aria-label="More tab actions"><Icon name="more" :size="16" /></button>
+      <div id="query-menu" ref="tabMenu" popover class="menu menu-end padding-4 bg-raised border border-subtle rounded-8 shadow-3">
+        <button type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="closeAll">
+          <Icon name="close" :size="16" /> Close all tabs
+        </button>
+      </div>
+    </div>
 
     <textarea
       ref="editor"
@@ -211,6 +356,7 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
       <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12" @click="download">
         <Icon name="download" :size="14" /> Download CSV
       </button>
+      <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" title="Empty this tab: its script and its result" @click="clearTab">Clear</button>
       <span class="text-body-3 text-muted margin-left-auto hidden-sm">Ctrl+Enter runs the statement your cursor is in, or the selection. Saved in this browser.</span>
     </div>
 
