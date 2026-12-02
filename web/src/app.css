@@ -305,3 +305,10 @@ td[data-saved] {
 [data-rounded='off'] [data-actionbar] {
   border-radius: 0;
 }
+
+/* Renaming a query tab: its name box is an input inside the tab, which
+   Alloy's focus outline for tabs (meant for the hidden radio) would catch;
+   the box shows its own focus. */
+.tab:has(#rename-tab) {
+  outline: none;
+}
