@@ -246,7 +246,7 @@ The landing page's screenshots (`site/images`) are taken from the tour: with `sc
 
 ## License
 
-MIT. See LICENSE.
+MIT. See LICENSE. Built with Go, Vue and Alloy CSS.
 
 ## Read more
 
