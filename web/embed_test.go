@@ -54,6 +54,17 @@ func TestTheLabelGoesIntoThePage(t *testing.T) {
 	}
 }
 
+func TestTheTabIconTakesTheNamesFirstLetter(t *testing.T) {
+	files := fstest.MapFS{"index.html": {Data: []byte(`<title>Universal Admin</title>%3EU%3C/text%3E`)}}
+	for label, want := range map[string]string{"Agency Admin": "%3EA%3C/text%3E", "  kopi": "%3EK%3C/text%3E", "Ølstue": "%3E%C3%98%3C/text%3E"} {
+		w := httptest.NewRecorder()
+		handler(files, "", label).ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
+		if !strings.Contains(w.Body.String(), want) {
+			t.Errorf("%q: got %q, want %q in it", label, w.Body.String(), want)
+		}
+	}
+}
+
 func TestWithoutABuild(t *testing.T) {
 	code, body, _ := get(t, fstest.MapFS{".keep": {Data: []byte("x")}}, "", "/")
 	if code != 503 || !strings.Contains(body, "go generate") {

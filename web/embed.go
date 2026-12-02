@@ -11,8 +11,10 @@ import (
 	"html"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"path"
 	"strings"
+	"unicode"
 
 	"github.com/technoprodev/universal-admin/internal/pagebase"
 )
@@ -32,6 +34,17 @@ func Handler(basePath, label string) http.Handler {
 	return handler(files, basePath, label)
 }
 
+// iconLetter is the first letter of the admin's name, ready to go inside
+// the tab icon's SVG data URL: "A" for "Agency Admin".
+func iconLetter(label string) string {
+	for _, r := range label {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			return url.PathEscape(html.EscapeString(string(unicode.ToUpper(r))))
+		}
+	}
+	return "U"
+}
+
 func handler(files fs.FS, basePath, label string) http.Handler {
 	if basePath == "" {
 		basePath = "/"
@@ -48,6 +61,7 @@ func handler(files fs.FS, basePath, label string) http.Handler {
 		l := []byte(html.EscapeString(label))
 		page = bytes.Replace(page, []byte(`<title>Universal Admin</title>`), append(append([]byte(`<title>`), l...), `</title>`...), 1)
 		page = bytes.Replace(page, []byte(`<meta name="application-name" content="Universal Admin">`), append(append([]byte(`<meta name="application-name" content="`), l...), `">`...), 1)
+		page = bytes.Replace(page, []byte(`%3EU%3C/text%3E`), []byte(`%3E`+iconLetter(label)+`%3C/text%3E`), 1)
 	}
 	withBase := func(base string) []byte {
 		return bytes.Replace(page, []byte(`<base href="/">`), []byte(`<base href="`+html.EscapeString(base)+`">`), 1)
