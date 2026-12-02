@@ -16,7 +16,7 @@ Inspired by Adminer, made for people. Adminer is brilliant: one file, any databa
 |---|---|
 | `outlet_id = 3` | "Downtown" |
 | Forty columns | The five that matter |
-| Two tables | "These are this customer's orders" |
+| `orders.customer_id = 7` | "Ana's orders, on Ana's page" |
 
 It reads your database's structure and makes those human choices for you: links show names and become searchable dropdowns, a customer's page lists their orders, `created_at` fills itself in, and `password_digest` stays hidden. When a guess is wrong, one line in a config file fixes it. Good enough for you, clear enough to hand to your team.
 
