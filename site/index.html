@@ -67,7 +67,7 @@
       </div>
       <pre class="inline-block text-left bg-inverse text-inverse rounded-8 padding-x-20 padding-y-12" style="max-width: 100%"><code>universal-admin --db postgres://user:pass@localhost/shop</code></pre>
     </div>
-    <img src="images/list.png" width="1280" height="760" alt="Universal Admin showing a list of customers: email, outlet and membership by name, status, joined date, with search, a sort menu and filters" class="rounded-8 border border-subtle shadow-3">
+    <img src="images/list.png" width="1280" height="760" alt="Universal Admin showing a list of tasks: project and assignee by name, state, hours and dates, with search, a sort menu, filters and a Columns menu" class="rounded-8 border border-subtle shadow-3">
   </section>
 
   <section class="bg-raised border-top border-bottom border-subtle padding-y-60">
@@ -102,7 +102,7 @@
     <div class="flex flex-wrap flex-gutter-16 margin-bottom-40">
       <div class="width-1-3 width-50-md width-100-sm margin-bottom-24">
         <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-4">Lists that answer questions</h3>
-        <p class="text-body-2 text-secondary">Search across text and linked names. Filter by ranges, yes/no, and "any of these", with a "None" choice. The filtered list lives in the URL, so you can share it.</p>
+        <p class="text-body-2 text-secondary">Search across text and linked names. Filter by ranges, yes/no, and "any of these", with a "None" choice. The filtered list lives in the URL, so you can share it. Pick which columns show; your pick stays in your browser.</p>
       </div>
       <div class="width-1-3 width-50-md width-100-sm margin-bottom-24">
         <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-4">Links between tables</h3>
@@ -122,24 +122,24 @@
       </div>
       <div class="width-1-3 width-50-md width-100-sm margin-bottom-24">
         <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-4">Log in with database accounts</h3>
-        <p class="text-body-2 text-secondary">As in Adminer: the database checks the password, and each account's rights decide what that person sees and may change. Leave the database out of the URL and people pick one. Superusers are refused. Plus a SQL scratchpad that stays read-only unless you allow changes.</p>
+        <p class="text-body-2 text-secondary">As in Adminer: the database checks the password, and each account's rights decide what that person sees and may change. Leave the database out of the URL and people pick one. Superusers are refused. Plus a SQL scratchpad in tabs, read-only unless you allow changes.</p>
       </div>
     </div>
     <div class="flex flex-wrap flex-gutter-16">
       <figure class="width-50 width-100-sm margin-0 margin-bottom-24">
-        <img src="images/record.png" width="1280" height="760" alt="A customer record: a form with outlet and membership as searchable dropdowns, and tabs of the customer's orders below" loading="lazy" class="rounded-8 border border-subtle shadow-2">
+        <img src="images/record.png" width="1280" height="760" alt="A project record: a form with team, owner and reviewer as searchable dropdowns, its system facts in one line, the Save bar, and tabs of the project's tasks and people below" loading="lazy" class="rounded-8 border border-subtle shadow-2">
         <figcaption class="text-body-3 text-muted margin-top-8">A record, with the rows that point to it in tabs.</figcaption>
       </figure>
       <figure class="width-50 width-100-sm margin-0 margin-bottom-24">
-        <img src="images/filters.png" width="1280" height="760" alt="The filters panel: outlet picked from a searchable list, status checkboxes, date ranges" loading="lazy" class="rounded-8 border border-subtle shadow-2">
+        <img src="images/filters.png" width="1280" height="760" alt="The filters panel: project and assignee searched by name, state checkboxes with how many rows each has, ranges for hours and dates" loading="lazy" class="rounded-8 border border-subtle shadow-2">
         <figcaption class="text-body-3 text-muted margin-top-8">Filters by name, not by id.</figcaption>
       </figure>
       <figure class="width-50 width-100-sm margin-0 margin-bottom-24">
-        <img src="images/setup.png" width="1280" height="760" alt="The Setup page: database, login, tables, and each table's columns described in words, with config and guessed marks" loading="lazy" class="rounded-8 border border-subtle shadow-2">
+        <img src="images/setup.png" width="1280" height="760" alt="The Setup page: an overview, how the database's types are read, the config as YAML, and each table with what the config sets marked" loading="lazy" class="rounded-8 border border-subtle shadow-2">
         <figcaption class="text-body-3 text-muted margin-top-8">The Setup page: how it's configured, in words.</figcaption>
       </figure>
       <figure class="width-50 width-100-sm margin-0 margin-bottom-24">
-        <img src="images/list-dark.png" width="1280" height="760" alt="The customer list in dark mode" loading="lazy" class="rounded-8 border border-subtle shadow-2">
+        <img src="images/list-dark.png" width="1280" height="760" alt="The task list in dark mode" loading="lazy" class="rounded-8 border border-subtle shadow-2">
         <figcaption class="text-body-3 text-muted margin-top-8">Dark when your device is.</figcaption>
       </figure>
     </div>
@@ -164,7 +164,7 @@
             <tr><td class="text-primary"><code>password_digest</code>, <code>reset_password_token</code></td><td>Hidden</td></tr>
             <tr><td class="text-primary"><code>orders_count</code></td><td>Read-only: your app keeps that count</td></tr>
             <tr><td class="text-primary"><code>schema_migrations</code>, Laravel's <code>migrations</code>, Django's tables</td><td>Hidden</td></tr>
-            <tr><td class="text-primary">A table with 44 columns</td><td>A list of the 8 that tell rows apart; the record shows them all</td></tr>
+            <tr><td class="text-primary">A table with 44 columns</td><td>A list of the 8 that tell rows apart (anyone can show more from the Columns menu); the record shows them all</td></tr>
             <tr><td class="text-primary"><code>dob</code>, <code>api_key</code></td><td>"Date of birth", "API key"</td></tr>
           </tbody>
         </table>
