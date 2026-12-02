@@ -10,9 +10,15 @@ universal-admin --db postgres://ana:secret@localhost/shop
 
 ## Why it exists
 
-Database tools like Adminer and phpMyAdmin show tables the way the database sees them: ids instead of names, every column at once, one table at a time. That's right for a developer and wrong for the people who run the business. Building a custom admin panel fixes that but takes days, and the result is the same repetitive code every time.
+Inspired by Adminer, made for people. Adminer is brilliant: one file, any database, nothing to set up. Universal Admin keeps that spirit and adds what the database alone can't tell you:
 
-Universal Admin sits in between. It reads your database's structure and makes the human choices for you: an `outlet_id` shows "Downtown" and becomes a searchable dropdown, a customer's page lists their orders, `created_at` fills itself in, and `password_digest` stays hidden. When a guess is wrong, one line in a config file fixes it.
+| The database says | People mean |
+|---|---|
+| `outlet_id = 3` | "Downtown" |
+| Forty columns | The five that matter |
+| Two tables | "These are this customer's orders" |
+
+It reads your database's structure and makes those human choices for you: links show names and become searchable dropdowns, a customer's page lists their orders, `created_at` fills itself in, and `password_digest` stays hidden. When a guess is wrong, one line in a config file fixes it. Good enough for you, clear enough to hand to your team.
 
 It is not a dashboard, a reporting tool, or a place for business logic.
 

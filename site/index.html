@@ -69,30 +69,21 @@
     <img src="images/list.png" width="1280" height="760" alt="Universal Admin showing a list of tasks: project and assignee by name, state, hours and dates, with search, a sort menu, filters and a Columns menu" class="rounded-8 border border-subtle shadow-3">
   </section>
 
-  <section class="bg-raised border-top border-bottom border-subtle padding-y-60">
-    <div class="container-1320 padding-x-24 padding-x-16-sm">
-      <h2 class="h4 font-weight-700 text-primary text-center margin-bottom-8">Between a database tool and a custom admin</h2>
-      <p class="text-body-1 text-secondary text-center margin-bottom-32" style="max-width: 680px; margin-left: auto; margin-right: auto">Database tools show tables the way the database sees them. Custom admin panels take days of the same code every time. This reads your database and makes the human choices for you.</p>
-      <div class="flex flex-wrap flex-gutter-16">
-        <div class="width-1-3 width-100-md margin-bottom-16">
-          <div class="bg-base border border-subtle rounded-8 padding-20" style="height: 100%">
-            <div class="text-body-3 font-weight-600 text-uppercase letter-spacing-1 text-muted margin-bottom-8">Adminer, phpMyAdmin</div>
-            <p class="text-body-2 text-secondary">Ids instead of names, every column at once, one table at a time. Right for a developer, wrong for the people who run the business. And it needs PHP on the server.</p>
-          </div>
-        </div>
-        <div class="width-1-3 width-100-md margin-bottom-16">
-          <div class="bg-base border border-subtle rounded-8 padding-20" style="height: 100%">
-            <div class="text-body-3 font-weight-600 text-uppercase letter-spacing-1 text-muted margin-bottom-8">A custom admin panel</div>
-            <p class="text-body-2 text-secondary">Days of forms, lists and filters for every table, then more days each time the database changes.</p>
-          </div>
-        </div>
-        <div class="width-1-3 width-100-md margin-bottom-16">
-          <div class="bg-primary-light-1 border border-primary-light-3 rounded-8 padding-20" style="height: 100%">
-            <div class="text-body-3 font-weight-600 text-uppercase letter-spacing-1 text-primary-1 margin-bottom-8">Universal Admin</div>
-            <p class="text-body-2 text-primary">An <code>outlet_id</code> shows "Downtown" and becomes a searchable dropdown. A customer's page lists their orders. <code>created_at</code> fills itself in and <code>password_digest</code> stays hidden. Wrong guess? One line of config.</p>
-          </div>
-        </div>
-      </div>
+  <section id="why" class="bg-raised border-top border-bottom border-subtle padding-y-60">
+    <div class="container-960 padding-x-24 padding-x-16-sm" style="max-width: 720px">
+      <h2 class="h4 font-weight-700 text-primary text-center margin-bottom-8">Inspired by Adminer, made for people.</h2>
+      <p class="text-body-1 text-secondary text-center margin-bottom-32">Adminer is brilliant: one file, any database, nothing to set up. Universal Admin keeps that spirit and adds what the database alone can't tell you.</p>
+      <table class="table text-body-1 margin-bottom-24">
+        <thead>
+          <tr><th class="text-left text-body-3 font-weight-600 text-muted">The database says</th><th class="text-left text-body-3 font-weight-600 text-muted">People mean</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code class="text-nowrap">outlet_id = 3</code></td><td class="text-primary font-weight-600">"Downtown"</td></tr>
+          <tr><td class="text-secondary">Forty columns</td><td class="text-primary font-weight-600">The five that matter</td></tr>
+          <tr><td class="text-secondary">Two tables</td><td class="text-primary font-weight-600">"These are this customer's orders"</td></tr>
+        </tbody>
+      </table>
+      <p class="text-body-1 text-secondary text-center">Good enough for you, clear enough to hand to your team.</p>
     </div>
   </section>
 
