@@ -205,7 +205,6 @@ async function copyYAML() {
       <details class="bg-raised border border-subtle rounded-8 margin-bottom-8" data-types>
         <summary class="flex flex-items-center flex-gap-8 padding-x-16 padding-y-12 cursor-pointer">
           <span class="grow-1 text-body-2 font-weight-600 text-primary">How types are read</span>
-          <span class="text-body-2 text-muted">{{ driverName[setup.database.driver] }}</span>
           <Icon name="down" :size="16" class="rotate-when-open shrink-0 text-muted" />
         </summary>
         <div class="border-top border-subtle padding-x-16 padding-y-8">
