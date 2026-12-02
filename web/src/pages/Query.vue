@@ -70,6 +70,10 @@ async function loadProcesses() {
     processError.value = e.message
   }
 }
+// Counted as the page opens, so the closed row already says whether anything
+// is running; opening it asks again.
+if (state.schema?.processes) loadProcesses()
+
 async function stopProcess(p) {
   const ok = await confirm.value.ask('Stop this query?', `${p.account}, running for ${p.seconds}s:\n\n${p.query}`, 'Stop it')
   if (!ok) return
