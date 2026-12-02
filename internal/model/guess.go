@@ -227,6 +227,26 @@ func singular(label string) string {
 
 // linkingTable says a table is mostly two links (and its key, timestamps
 // and a position): a join table people reach through the tables it links.
+// nameFrom picks the links that name a linking row (project_members:
+// project_id, member_id), whose name would otherwise be only its key: its
+// first two links. Other rows without a name keep "Order 12": an order
+// isn't its customer and referrer.
+func nameFrom(t *Table) []string {
+	out := []string{}
+	if t.Display != t.PrimaryKey || !t.Linking {
+		return out
+	}
+	for _, c := range t.Columns {
+		if c.Relation != nil && c.Name != t.PrimaryKey {
+			out = append(out, c.Name)
+		}
+	}
+	if len(out) < 2 {
+		return []string{}
+	}
+	return out[:2]
+}
+
 func linkingTable(t *Table) bool {
 	links := 0
 	for _, c := range t.Columns {

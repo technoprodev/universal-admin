@@ -42,10 +42,13 @@ const systemPeek = computed(() => systemFields.value.filter((c) => c.name === t.
 const editable = computed(() => (creating.value ? t.value.permissions.create : t.value.permissions.update))
 const title = computed(() => {
   if (creating.value) return 'New ' + singular(t.value.label)
-  // A row's name, when it has one; otherwise its kind and key ("Order 12"),
-  // never the bare key, which the form shows anyway.
+  // A row's name, when it has one; a linking row's, from what it links
+  // ("Kiki Santoso · Brand book 2026"); otherwise its kind and key
+  // ("Order 12"), never the bare key, which the form shows anyway.
   const v = t.value.display !== t.value.primary_key ? row.value?.values[t.value.display] : null
-  return v !== null && v !== undefined && v !== '' ? String(v) : `${singular(t.value.label)} ${props.id}`
+  if (v !== null && v !== undefined && v !== '') return String(v)
+  const links = (t.value.name_from || []).map((n) => row.value?.labels?.[n]).filter((l) => l)
+  return links.length ? links.join(' · ') : `${singular(t.value.label)} ${props.id}`
 })
 
 function fill(values) {

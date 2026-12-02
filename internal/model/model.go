@@ -45,6 +45,10 @@ type Table struct {
 	// customer_id, tag_id): people reach it through those, so the sidebar
 	// tucks it away.
 	Linking bool `json:"linking"`
+	// NameFrom names a row that has no name of its own by what it links
+	// ("Kiki Santoso · Brand book 2026" for project_members): the links'
+	// names, in this order. Empty when the row has a name (Display).
+	NameFrom []string `json:"name_from"`
 	// Guessed lists the settings guessed from names, and HiddenColumns why
 	// each hidden column is hidden ("config" or "guess"). Setup page only.
 	Guessed       []string          `json:"-"`
@@ -200,6 +204,7 @@ func (r *resolver) run() *Model {
 			t.Related = []Related{}
 		}
 		t.Linking = linkingTable(t)
+		t.NameFrom = nameFrom(t)
 	}
 	for _, name := range r.cfg.Views.Keys {
 		if v := r.view(m, name, r.cfg.Views.Values[name]); v != nil {

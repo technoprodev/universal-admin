@@ -58,8 +58,10 @@ func (s *Store) Search(ctx context.Context, text string) ([]SearchHit, error) {
 				cols = append(cols, searched{c.Label, t.Name, c.Name})
 			}
 		}
+		named := map[string]int{} // a link's column -> where its name is in the row
 		for _, l := range sel.labels {
 			q.Write(", ", l.alias, ".", s.db.Quote(l.rel.Relation.Display))
+			named[l.column] = 2 + len(cols)
 			cols = append(cols, searched{l.rel.Label, l.rel.Relation.Table, l.rel.Relation.Display})
 		}
 		s.writeFrom(q, t, sel)
@@ -84,6 +86,19 @@ func (s *Store) Search(ctx context.Context, text string) ([]SearchHit, error) {
 				break
 			}
 			r := SearchRow{Value: readValue(s.kind(t.Name, t.PrimaryKey), vals[0]), Label: fmt.Sprint(readValue(s.kind(t.Name, t.Display), vals[1]))}
+			// A row with no name of its own is named by what it links.
+			if len(t.NameFrom) > 0 {
+				var names []string
+				for _, n := range t.NameFrom {
+					if i, ok := named[n]; ok && vals[i] != nil {
+						c := cols[i-2]
+						names = append(names, fmt.Sprint(readValue(s.kind(c.table, c.column), vals[i])))
+					}
+				}
+				if len(names) > 0 {
+					r.Label = strings.Join(names, " · ")
+				}
+			}
 			if !strings.Contains(strings.ToLower(r.Label), low) {
 				for i, c := range cols {
 					if v := vals[2+i]; v != nil {

@@ -212,6 +212,36 @@ func TestBulkEditGuessedUnlessTheConfigSays(t *testing.T) {
 	}
 }
 
+func TestARowWithNoNameIsNamedByItsLinks(t *testing.T) {
+	s := shop()
+	s.Tables = append(s.Tables, &dbschema.Table{
+		Name: "project_members", PrimaryKey: []string{"id"},
+		Columns: []*dbschema.Column{
+			{Name: "id", SQLType: "integer", Kind: dbschema.KindInt, AutoIncrement: true},
+			{Name: "customer_id", SQLType: "integer", Kind: dbschema.KindInt},
+			{Name: "outlet_id", SQLType: "integer", Kind: dbschema.KindInt},
+		},
+		ForeignKeys: []dbschema.ForeignKey{
+			{Column: "customer_id", RefTable: "customers", RefColumn: "id"},
+			{Column: "outlet_id", RefTable: "outlets", RefColumn: "id"},
+		},
+	})
+	m, err := Resolve(dbOf(parse(t, "")), s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(m.Table("project_members").NameFrom, ","); got != "customer_id,outlet_id" {
+		t.Errorf("a linking row's name = %q, want its two links", got)
+	}
+	// A row with a name of its own, or more than links, keeps its name.
+	if got := m.Table("customers").NameFrom; len(got) != 0 {
+		t.Errorf("customers have a name (email), got %v", got)
+	}
+	if got := m.Table("orders").NameFrom; len(got) != 0 {
+		t.Errorf("an order is more than its links (it has a total): keep 'Order 12', got %v", got)
+	}
+}
+
 func TestHiddenTableDropsRelations(t *testing.T) {
 	m := resolve(t, "tables:\n  outlets: {hidden: true}\n")
 	if m.Table("outlets") != nil {

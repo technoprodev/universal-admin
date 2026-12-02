@@ -608,6 +608,7 @@
         "label",
         "primary_key",
         "display",
+        "name_from",
         "columns",
         "list_columns",
         "sort",
@@ -632,6 +633,11 @@
         "display": {
           "type": "string",
           "description": "The column that names a row."
+        },
+        "name_from": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "For a row with no name of its own (display is its key): the links whose names, joined with a middle dot, name it instead. Empty otherwise."
         },
         "columns": {
           "type": "array",

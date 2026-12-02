@@ -53,6 +53,7 @@ export const customers = {
   empty: false,
   related: [{ table: 'orders', via: 'customer_id', label: 'Orders' }],
   linking: false,
+  name_from: [],
 }
 
 export const outlets = {
@@ -69,6 +70,7 @@ export const outlets = {
   empty: false,
   related: [{ table: 'customers', via: 'outlet_id', label: 'Customers' }],
   linking: false,
+  name_from: [],
 }
 
 export const model = {
