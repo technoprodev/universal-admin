@@ -98,48 +98,43 @@
 
   <section id="features" class="container-1320 padding-x-24 padding-x-16-sm padding-y-60">
     <h2 class="h4 font-weight-700 text-primary text-center margin-bottom-32">What you get</h2>
-    <div class="flex flex-wrap flex-gutter-16 margin-bottom-40">
-      <div class="width-1-3 width-50-md width-100-sm margin-bottom-24">
-        <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-4">Lists that answer questions</h3>
-        <p class="text-body-2 text-secondary">Search across text and linked names. Filter by ranges, yes/no, and "any of these", with a "None" choice. The filtered list lives in the URL, so you can share it. Pick which columns show; your pick stays in your browser.</p>
-      </div>
-      <div class="width-1-3 width-50-md width-100-sm margin-bottom-24">
-        <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-4">Links between tables</h3>
-        <p class="text-body-2 text-secondary">Foreign keys become dropdowns that show names. Every record has tabs of the rows that point to it, with their counts and an Add button that fills the link in.</p>
-      </div>
-      <div class="width-1-3 width-50-md width-100-sm margin-bottom-24">
-        <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-4">Forms that explain</h3>
-        <p class="text-body-2 text-secondary">Read-only values as plain text, pictures as pictures, copy buttons on emails and phones, the error beside the field, and plain words when the database refuses: "Other rows still point to this one."</p>
-      </div>
-      <div class="width-1-3 width-50-md width-100-sm margin-bottom-24">
-        <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-4">Many rows at once</h3>
-        <p class="text-body-2 text-secondary">Double-click a cell to change it in place. Or select rows, then set a status or a link on all of them, or delete them. A refused bulk delete deletes nothing.</p>
-      </div>
-      <div class="width-1-3 width-50-md width-100-sm margin-bottom-24">
-        <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-4">Views across tables</h3>
-        <p class="text-body-2 text-secondary">Orders with their customer's email and their outlet's city in one list, or sales by city with totals. Name the columns; it finds the path between the tables.</p>
-      </div>
-      <div class="width-1-3 width-50-md width-100-sm margin-bottom-24">
-        <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-4">Log in with database accounts</h3>
-        <p class="text-body-2 text-secondary">As in Adminer: the database checks the password, and each account's rights decide what that person sees and may change. Leave the database out of the URL and people pick one. Superusers are refused. Plus a SQL scratchpad in tabs, read-only unless you allow changes.</p>
-      </div>
-    </div>
+    <!-- Each point is its picture, a title and one line; web/scripts/site-shots.mjs takes the pictures. -->
     <div class="flex flex-wrap flex-gutter-16">
-      <figure class="width-50 width-100-sm margin-0 margin-bottom-24">
-        <img src="images/record.png" width="1280" height="760" alt="A project record: a form with team, owner and reviewer as searchable dropdowns, its system facts in one line, the Save bar, and tabs of the project's tasks and people below" loading="lazy" class="rounded-8 border border-subtle shadow-2">
-        <figcaption class="text-body-3 text-muted margin-top-8">A record, with the rows that point to it in tabs.</figcaption>
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
+        <img src="images/filters.png" width="1280" height="800" alt="The filters panel: assignee and title, and the state choices with how many rows each has" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
+        <figcaption><span class="block text-body-1 font-weight-700 text-primary">Filters by name, not id</span><span class="text-body-2 text-secondary">Each choice shows how many rows it has.</span></figcaption>
       </figure>
-      <figure class="width-50 width-100-sm margin-0 margin-bottom-24">
-        <img src="images/filters.png" width="1280" height="760" alt="The filters panel: project and assignee searched by name, state checkboxes with how many rows each has, ranges for hours and dates" loading="lazy" class="rounded-8 border border-subtle shadow-2">
-        <figcaption class="text-body-3 text-muted margin-top-8">Filters by name, not by id.</figcaption>
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
+        <img src="images/links.png" width="1280" height="800" alt="An owner field: typing 'a' lists people by name" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
+        <figcaption><span class="block text-body-1 font-weight-700 text-primary">Links show names</span><span class="text-body-2 text-secondary">Pick a row by its name, as you type.</span></figcaption>
       </figure>
-      <figure class="width-50 width-100-sm margin-0 margin-bottom-24">
-        <img src="images/setup.png" width="1280" height="760" alt="The Setup page: an overview, how the database's types are read, the config as YAML, and each table with what the config sets marked" loading="lazy" class="rounded-8 border border-subtle shadow-2">
-        <figcaption class="text-body-3 text-muted margin-top-8">The Setup page: how it's configured, in words.</figcaption>
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
+        <img src="images/tabs.png" width="1280" height="800" alt="A project's tabs: its tasks and its people, with their counts" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
+        <figcaption><span class="block text-body-1 font-weight-700 text-primary">Linked rows in tabs</span><span class="text-body-2 text-secondary">With counts, and Add fills the link in.</span></figcaption>
       </figure>
-      <figure class="width-50 width-100-sm margin-0 margin-bottom-24">
-        <img src="images/list-dark.png" width="1280" height="760" alt="The task list in dark mode" loading="lazy" class="rounded-8 border border-subtle shadow-2">
-        <figcaption class="text-body-3 text-muted margin-top-8">Dark when your device is.</figcaption>
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
+        <img src="images/inline.png" width="1280" height="800" alt="A list with one title being changed in its cell" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
+        <figcaption><span class="block text-body-1 font-weight-700 text-primary">Change a cell in place</span><span class="text-body-2 text-secondary">Double-click, type, Enter.</span></figcaption>
+      </figure>
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
+        <img src="images/bulk.png" width="1280" height="800" alt="Three rows selected, with the bar to delete them" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
+        <figcaption><span class="block text-body-1 font-weight-700 text-primary">Many rows at once</span><span class="text-body-2 text-secondary">Change or delete; all or none.</span></figcaption>
+      </figure>
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
+        <img src="images/views.png" width="1280" height="800" alt="A grouped view: tasks, sum and average of hours per state" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
+        <figcaption><span class="block text-body-1 font-weight-700 text-primary">Views with totals</span><span class="text-body-2 text-secondary">Joins and sums, named in the config.</span></figcaption>
+      </figure>
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
+        <img src="images/login.png" width="1280" height="800" alt="The login page, asking for a database account" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
+        <figcaption><span class="block text-body-1 font-weight-700 text-primary">Your database's accounts</span><span class="text-body-2 text-secondary">Its rights decide who sees what.</span></figcaption>
+      </figure>
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
+        <img src="images/query.png" width="1280" height="800" alt="The query page: two tabs, a query and its result" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
+        <figcaption><span class="block text-body-1 font-weight-700 text-primary">SQL in tabs</span><span class="text-body-2 text-secondary">Read-only unless you allow changes.</span></figcaption>
+      </figure>
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
+        <img src="images/dark.png" width="1280" height="800" alt="The task list in the midnight theme" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
+        <figcaption><span class="block text-body-1 font-weight-700 text-primary">Light, dark or midnight</span><span class="text-body-2 text-secondary">And just as usable on a phone.</span></figcaption>
       </figure>
     </div>
   </section>

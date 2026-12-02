@@ -174,7 +174,7 @@ INSERT INTO members (email, full_name, bio, status, settings) VALUES
 
 INSERT INTO projects (title, team_id, owner_id, reviewer_id, budget, starts_on, ends_on, created_at)
 SELECT
-  (ARRAY['Website refresh', 'Mobile app', 'Spring campaign', 'Data warehouse', 'Brand book', 'Onboarding flow'])[1 + i % 6] || ' ' || (2025 + i % 2),
+  (ARRAY['Website refresh', 'Mobile app', 'Spring campaign', 'Data warehouse', 'Brand book', 'Onboarding flow'])[1 + i % 6] || ' ' || (2025 + i / 6),  -- each name once: 6 names, a year apart
   1 + i % 4,
   1 + i % 24,
   CASE WHEN i % 4 = 0 THEN NULL ELSE 1 + (i * 5) % 24 END,
