@@ -24,6 +24,7 @@ const shown = computed(() => setup.value?.tables.filter((t) => !t.hidden) || [])
 const hidden = computed(() => setup.value?.tables.filter((t) => t.hidden) || [])
 const driverName = { sqlite: 'SQLite', mysql: 'MySQL', postgres: 'PostgreSQL' }
 const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`
+const columnCount = (t) => plural(t.columns.length, 'column', 'columns') + (t.related.length ? ` · ${t.related.length} linked` : '')
 
 // The overview, in two groups: the database (what it is, where, and the
 // account it's read with), and a checklist of what this admin does, each
@@ -290,7 +291,7 @@ async function copyYAML() {
           <summary class="padding-x-16 padding-y-12 cursor-pointer">
             <div class="flex flex-items-center flex-gap-12">
               <span class="grow-1 min-width-0 text-body-2 font-weight-600 text-ellipsis" :class="t.hidden ? 'text-muted' : 'text-primary'">{{ t.label }}</span>
-              <span class="shrink-0 text-nowrap text-body-2 text-muted">{{ plural(t.columns.length, 'column', 'columns') }}<template v-if="t.related.length"> · {{ t.related.length }} linked</template></span>
+              <span class="shrink-0 text-nowrap text-body-2 text-muted hidden-sm">{{ columnCount(t) }}</span>
               <Icon name="down" :size="16" class="rotate-when-open shrink-0 text-muted" />
             </div>
             <div class="flex flex-items-center flex-gap-8 margin-top-4">
@@ -304,6 +305,9 @@ async function copyYAML() {
             <dl class="flex flex-wrap text-body-2 margin-0 margin-bottom-12">
               <dt class="width-25 width-40-sm text-muted padding-y-4 padding-right-12">Table</dt>
               <dd class="width-75 width-60-sm text-primary padding-y-4 margin-0 min-width-0"><code class="text-ellipsis block">{{ t.name }}</code></dd>
+              <!-- On a phone the count lives here; on a wide screen it's on the closed row. -->
+              <dt class="width-25 width-40-sm text-muted padding-y-4 padding-right-12 hidden-sm-greater">Columns</dt>
+              <dd class="width-75 width-60-sm text-primary padding-y-4 margin-0 hidden-sm-greater">{{ columnCount(t) }}</dd>
               <template v-if="t.comment">
                 <dt class="width-25 width-40-sm text-muted padding-y-4 padding-right-12">Note</dt>
                 <dd class="width-75 width-60-sm text-primary padding-y-4 margin-0">{{ t.comment }}</dd>
