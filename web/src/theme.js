@@ -36,9 +36,7 @@ document.head.appendChild(meta)
 function syncBar() {
   requestAnimationFrame(() => {
     const c = getComputedStyle(document.documentElement).getPropertyValue('--color-bg-raised').trim()
-    // Pure white seems to be taken as "no colour" by Chrome on Android,
-    // which then tints the bar itself; a white one step off is used as is.
-    if (c) meta.content = /^(#fff|#ffffff|white)$/i.test(c) ? '#fefefe' : c
+    if (c) meta.content = c
   })
 }
 link.addEventListener('load', syncBar)
