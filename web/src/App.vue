@@ -203,7 +203,8 @@ async function logout() {
         <button type="button" popovertarget="nav" class="button button-sm bg-transparent border-transparent text-primary padding-x-8" aria-label="Open the menu">
           <Icon name="menu" />
         </button>
-        <span class="grow-1 font-weight-700 text-primary text-nowrap text-ellipsis">{{ appName }}</span>
+        <!-- The name goes home, as in most apps. -->
+        <router-link to="/" class="a a-color-reset grow-1 min-width-0 font-weight-700 text-primary text-nowrap text-ellipsis">{{ appName }}</router-link>
         <button type="button" class="tooltip tooltip-end inline-flex flex-items-center flex-justify-center size-32px rounded-4 bg-transparent border-transparent text-muted cursor-pointer hover-bg-surface hover-text-primary shrink-0" aria-label="Appearance" @click="appearancePanel.open()">
             <Icon :name="themeIcon" :size="18" />
             <span class="tip bg-raised text-primary border border-subtle shadow-2 text-body-3 font-weight-500 padding-x-8 padding-y-4 rounded-4 text-nowrap" aria-hidden="true">Appearance</span>
