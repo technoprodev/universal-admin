@@ -22,8 +22,9 @@ const pageName = document.querySelector('meta[name=application-name]')?.content 
 const appName = computed(() => state.session?.app_name || pageName)
 // When people pick among several databases, the sidebar names the one open.
 const database = computed(() => (state.session?.picks ? state.session.database : null))
-// Switch only when there's somewhere else to go: the databases this account
-// may open, asked once.
+// The way back to the list of databases this account may open (asked
+// once): "Switch" when there's more than one, "Databases" when there's
+// only this one, so the link doesn't promise a choice that isn't there.
 const databaseCount = ref(0)
 watch(
   database,
@@ -110,7 +111,7 @@ async function logout() {
         <div v-if="database" class="flex flex-items-center flex-gap-8 padding-x-16 padding-y-8 border-bottom border-subtle text-body-3">
           <Icon name="database" :size="14" class="shrink-0 text-muted" />
           <span class="grow-1 min-width-0 text-primary font-weight-600 text-nowrap text-ellipsis" :title="database.name">{{ database.label }}</span>
-          <a v-if="databaseCount > 1" :href="state.session.root" class="a a-color-reset text-primary-1 shrink-0">Switch</a>
+          <a v-if="databaseCount" :href="state.session.root" class="a a-color-reset text-primary-1 shrink-0">{{ databaseCount > 1 ? 'Switch' : 'Databases' }}</a>
         </div>
         <div v-if="(state.schema?.tables.length || 0) > 8" class="padding-x-12 padding-top-12">
           <input v-model="navFilter" class="field field-sm" type="search" placeholder="Find a table" aria-label="Find a table">
