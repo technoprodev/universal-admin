@@ -239,7 +239,7 @@ pre[data-mono] {
    that can be changed shows its edges on hover; the one being changed
    makes room for its input; the one just saved lights green for a moment. */
 td[data-editable]:hover {
-  box-shadow: inset 0 0 0 1px var(--color-border-default);
+  box-shadow: inset 0 0 0 1px var(--color-border-strong); /* every theme has this one */
 }
 td[data-editing] {
   padding-top: 4px;
