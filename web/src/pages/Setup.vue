@@ -142,6 +142,16 @@ const sourceTitle = { config: 'Set in your config file', name: 'Worked out from 
 
 const from = (item, setting) => item.config.includes(setting)
 
+// A view's query, to run or change on the query page.
+async function copySQL(v) {
+  try {
+    await navigator.clipboard.writeText(setup.value.view_sql[v.name])
+    toast(`Copied the SQL of ${v.label}.`, 'done')
+  } catch {
+    toast("Your browser didn't allow copying. Open it and select the text instead.", 'error')
+  }
+}
+
 async function copyYAML() {
   try {
     await navigator.clipboard.writeText(setup.value.yaml)
@@ -390,7 +400,10 @@ async function copyYAML() {
           <div class="text-body-2 font-weight-600 text-primary">{{ v.label }}</div>
           <p class="text-body-2 text-muted">One row per {{ v.group_by ? v.group_by.label.toLowerCase() + ' of ' + v.table : v.table }}, showing {{ v.columns.map((c) => c.label).join(', ') }}</p>
           <details v-if="setup.view_sql?.[v.name]" class="margin-top-8">
-            <summary class="inline-flex flex-items-center flex-gap-4 cursor-pointer text-body-3 font-weight-600 text-primary-1">Show the SQL <Icon name="down" :size="14" class="rotate-when-open" /></summary>
+            <summary class="flex flex-items-center flex-gap-4 cursor-pointer text-body-3 font-weight-600 text-primary-1">
+              Show the SQL <Icon name="down" :size="14" class="rotate-when-open" />
+              <button type="button" class="a bg-transparent border-none padding-0 cursor-pointer text-body-3 font-weight-600 margin-left-auto" @click.prevent="copySQL(v)">Copy</button>
+            </summary>
             <pre data-mono class="bg-sunken rounded-4 padding-12 text-primary margin-top-8">{{ setup.view_sql[v.name] }}</pre>
           </details>
         </div>
