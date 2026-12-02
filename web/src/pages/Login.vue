@@ -64,6 +64,6 @@ async function submit() {
       </button>
     </form>
     <!-- Whatever the admin is called, a quiet word on what it runs on. -->
-    <a href="https://technoprodev.github.io/universal-admin/" target="_blank" rel="noopener" class="a a-color-reset text-body-3 text-muted hover-text-primary margin-top-16">Universal Admin</a>
+    <a href="https://universaladmin.dev/" target="_blank" rel="noopener" class="a a-color-reset text-body-3 text-muted hover-text-primary margin-top-16">Universal Admin</a>
   </div>
 </template>
