@@ -193,15 +193,21 @@ const shots = {
     await close()
   },
 
-  // The dark themes.
-  async dark() {
-    const { page, root, close } = await open({ theme: 'midnight' })
-    await page.goto(root + 't/tasks')
-    await page.waitForSelector('main tbody tr')
-    await page.mouse.move(0, 799)
+  // One search box on the home page, every table at once.
+  async search() {
+    const { page, root, close } = await open()
+    await page.goto(root)
+    const box_ = page.getByLabel('Search every table')
+    await page.setViewportSize({ width: 1440, height: 1100 })
+    await box_.fill('kiki')
+    await page.waitForSelector('main section[aria-live] a')
+    await page.mouse.move(0, 1099)
     await settle(page)
-    const b = await box(page, 'main h1')
-    await crop(page, 'dark', b.x - 24, b.y - 24, 640)
+    // Down to the second table's matches: two tables make the point.
+    const b = await box_.boundingBox()
+    const second = await page.locator('main section[aria-live] > div').nth(1).boundingBox()
+    const h = second.y + second.height + 16 - (b.y - 24)
+    await crop(page, 'search', b.x - 24, b.y - 24, Math.round((h * 16) / 10))
     await close()
   },
 }
