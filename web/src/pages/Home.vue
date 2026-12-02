@@ -73,15 +73,15 @@ const tableLabel = (name) => byName(name)?.label || name
 
     <!-- Two lines, each with its own link: the database and the setup, you
          and the people page (for accounts that may manage others). -->
-    <div class="bg-raised border border-subtle rounded-8 padding-x-16 padding-y-12 margin-bottom-24 text-body-2" data-overview>
-      <div class="flex flex-items-center flex-gap-8 padding-y-2">
+    <div class="bg-raised border border-subtle rounded-8 padding-x-16 margin-bottom-24 text-body-2" data-overview>
+      <div class="flex flex-items-center flex-gap-8 padding-y-12">
         <Icon name="database" :size="16" class="text-muted shrink-0" />
         <!-- The database's own name: its label is the page's title already. -->
         <span v-if="setup !== false" class="grow-1 min-width-0 text-primary text-ellipsis" :class="{ skeleton: !setup }">{{ setup ? [[driverName[setup.database.driver], setup.database.version].filter(Boolean).join(' '), setup.database.name].join(' · ') : 'PostgreSQL 16 · shop' }}</span>
         <span v-else class="grow-1 min-width-0 text-primary text-ellipsis">{{ state.session.database?.label }}</span>
         <router-link to="/setup" class="a shrink-0">View setup</router-link>
       </div>
-      <div v-if="setup !== false" class="flex flex-items-center flex-gap-8 padding-y-2">
+      <div v-if="setup !== false" class="flex flex-items-center flex-gap-8 padding-y-12 border-top border-subtle">
         <Icon name="user" :size="16" class="text-muted shrink-0" />
         <span class="grow-1 min-width-0 text-secondary text-ellipsis" :class="{ skeleton: !setup }">{{ login || 'Logged in as someone' }}</span>
         <router-link v-if="state.schema?.people" to="/people" class="a shrink-0">Manage people</router-link>
