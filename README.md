@@ -3,10 +3,10 @@
 An admin panel for your database in one file. Point it at SQLite, MySQL or PostgreSQL and you get lists, search, filters, forms, links between tables and changes to many rows at once, in a calm web UI that works on a phone. Nothing to install: no PHP, no web server, no Node, and no database of its own: it keeps nothing but what you put in your config file.
 
 ```
-universal-admin --db postgres://user:pass@localhost/shop
+universal-admin --db postgres://ana:secret@localhost/shop
 ```
 
-Open the address it prints, and every table is there. Website: https://technoprodev.github.io/universal-admin/
+`ana` is your database account, `secret` its password, `localhost` the server and `shop` the database: put in your own. Open the address it prints, and every table is there. Website: https://technoprodev.github.io/universal-admin/
 
 ## Why it exists
 
@@ -49,7 +49,7 @@ go build ./cmd/universal-admin
 To shape it, write a config file from your database and edit it:
 
 ```
-./universal-admin init --db postgres://user:pass@localhost/shop
+./universal-admin init --db postgres://ana:secret@localhost/shop
 ./universal-admin            # reads ./config.yaml
 ```
 
@@ -58,14 +58,14 @@ To shape it, write a config file from your database and edit it:
 | Database | URL |
 |---|---|
 | SQLite | `sqlite:./app.db` |
-| MySQL, MariaDB | `mysql://host:3306/name` |
-| PostgreSQL | `postgres://host:5432/name?sslmode=disable` |
+| MySQL, MariaDB | `mysql://ana:secret@localhost:3306/shop` |
+| PostgreSQL | `postgres://ana:secret@localhost:5432/shop?sslmode=disable` |
 
 Whatever the URL leaves out, the login page asks for:
 
 | `connect:` | People see | Open to the network? |
 |---|---|---|
-| `postgres://ana:pw@db/shop` | Straight into shop, no login | No |
+| `postgres://ana:secret@db/shop` | Straight into shop, no login | No |
 | `postgres://ana@db/shop` | A password box | Yes |
 | `postgres://db/shop` | Username and password | Yes |
 | `postgres://db` | Username and password, then a list of databases to pick from | Yes |
@@ -99,9 +99,9 @@ databases:
           created_at: {label: Created at} # datetime, filled in on create
 ```
 
-With no database in `--db` (`postgres://ana:pw@host`), `init` writes a block for every database the account can open, or for the ones `--only shop,crm` names.
+With no database in `--db` (`postgres://ana:secret@localhost`), `init` writes a block for every database the account can open, or for the ones `--only shop,crm` names.
 
-`universal-admin check` checks a config without starting the admin: the settings first (a typo is reported with its line and the setting it was probably meant to be), then every table and column it names against the database. When people log in, the file has no account to read the database with; give one for the check: `--db postgres://ana:pw@host/shop`.
+`universal-admin check` checks a config without starting the admin: the settings first (a typo is reported with its line and the setting it was probably meant to be), then every table and column it names against the database. When people log in, the file has no account to read the database with; give one for the check: `--db postgres://ana:secret@localhost/shop`.
 
 The first line lets editors such as VS Code check the file and complete settings as you type; AI tools given the same schema write valid configs too. `universal-admin schema` prints it.
 

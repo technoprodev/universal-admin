@@ -353,7 +353,7 @@ var Drivers = []string{"sqlite", "mysql", "postgres"}
 func SplitDatabaseURL(u string) (driver, rest string, err error) {
 	scheme, rest, ok := strings.Cut(u, ":")
 	if !ok {
-		return "", "", fmt.Errorf("connect: %q needs a driver prefix, e.g. sqlite:./app.db or postgres://user:pass@host/db", redact(u))
+		return "", "", fmt.Errorf("connect: %q needs a driver prefix, e.g. sqlite:./app.db or postgres://ana:secret@localhost/shop", redact(u))
 	}
 	scheme = strings.ToLower(scheme)
 	if scheme == "postgresql" {
