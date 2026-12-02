@@ -192,8 +192,8 @@ func TestLoginWithADatabaseAccount(t *testing.T) {
 	for _, e := range loginEngines(t) {
 		t.Run(e.Name, func(t *testing.T) {
 			c := serveLogins(t, e, "")
-			if r := c.do("GET", "/api/session", ""); r.Body["login_required"] != true || r.Body["user"] != nil {
-				t.Errorf("session before login: %+v", r)
+			if r := c.do("GET", "/api/session", ""); r.Body["login_required"] != true || r.Body["user"] != nil || r.Body["version"] != nil {
+				t.Errorf("session before login (no version for strangers): %+v", r)
 			}
 			if r := c.do("GET", "/api/schema", ""); r.Status != 401 {
 				t.Errorf("schema before login: %d", r.Status)
@@ -204,7 +204,7 @@ func TestLoginWithADatabaseAccount(t *testing.T) {
 			if r := c.do("POST", "/api/login", `{"username":"ua_reader","password":"reader-pass"}`); r.Status != 200 || r.Body["user"] != "ua_reader" {
 				t.Fatalf("login: %+v", r)
 			}
-			if r := c.do("GET", "/api/session", ""); r.Body["user"] != "ua_reader" {
+			if r := c.do("GET", "/api/session", ""); r.Body["user"] != "ua_reader" || r.Body["version"] == nil {
 				t.Errorf("session after login: %+v", r)
 			}
 

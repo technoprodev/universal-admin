@@ -37,7 +37,7 @@ async function submit() {
 </script>
 
 <template>
-  <div class="flex flex-items-center flex-justify-center bg-base padding-16" style="min-height: 100dvh">
+  <div class="flex flex-column flex-items-center flex-justify-center bg-base padding-16" style="min-height: 100dvh">
     <form class="bg-raised border border-subtle rounded-12 padding-32 padding-24-xs width-100" style="max-width: 380px" @submit.prevent="submit">
       <h1 class="h4 font-weight-700 text-primary margin-bottom-4">{{ state.session?.app_name }}</h1>
       <p class="text-body-2 text-secondary margin-bottom-24">Log in with your database account. What you see follows its rights in the database.</p>
@@ -56,5 +56,7 @@ async function submit() {
         {{ busy ? 'Logging in...' : 'Log in' }}
       </button>
     </form>
+    <!-- Whatever the admin is called, a quiet word on what it runs on. -->
+    <a href="https://technoprodev.github.io/universal-admin/" target="_blank" rel="noopener" class="a a-color-reset text-body-3 text-muted hover-text-primary margin-top-16">Universal Admin</a>
   </div>
 </template>

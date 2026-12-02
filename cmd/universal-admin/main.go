@@ -120,6 +120,7 @@ Flags:
 	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe() }()
 
+	api.Version = version
 	fmt.Fprintf(stderr, "Universal Admin %s: %s\nOpen http://%s\n", version, startLine(cfg, accounts), browseAddr(cfg.ListenAddr()))
 
 	select {

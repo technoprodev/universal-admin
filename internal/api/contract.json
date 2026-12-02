@@ -484,6 +484,11 @@
         "root": {
           "type": "string",
           "description": "The app's own path (base_path, or /), where the picker and the login page live."
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "description": "This program's version, for the sidebar; only once logged in, or when nobody logs in."
         }
       }
     },

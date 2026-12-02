@@ -61,6 +61,11 @@ const maxBody = 1 << 20
 // maxFileBody is the limit for a file upload: the largest file, in base64.
 const maxFileBody = store.MaxFile/3*4 + 1<<10
 
+// Version is this program's version, set by main; the app shows it in the
+// sidebar, to people inside only (a login page that names its version tells
+// an attacker which holes to try).
+var Version = "dev"
+
 type Server struct {
 	cfg      *config.Config
 	accounts *workspace.Manager
@@ -296,7 +301,7 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) {
 	if asks == nil {
 		asks = []string{}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
+	out := map[string]any{
 		"login_required": s.accounts.LoginRequired(),
 		"asks":           asks,
 		"user":           user,
@@ -305,7 +310,11 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) {
 		"picks":          s.cfg.PicksDatabase(),
 		"database":       database,
 		"root":           s.root(),
-	})
+	}
+	if user != nil || !s.accounts.LoginRequired() {
+		out["version"] = Version
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // databases lists the databases the logged-in account may pick.
