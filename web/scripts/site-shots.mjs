@@ -140,24 +140,19 @@ const shots = {
     await close()
   },
 
-  // Many rows selected, one change for all: Projects, whose config lets a
-  // team or a reviewer be set on many rows, with the Change panel open.
+  // Many rows selected: the bar with what can be done to all of them,
+  // marked.
   async bulk() {
     const { page, root, close } = await open()
-    await page.setViewportSize({ width: 960, height: 800 }) // narrower, so the bar and the panel fit a readable crop
+    await page.setViewportSize({ width: 960, height: 800 }) // narrower, so the bar and its buttons fit a readable crop
     await page.goto(root + 't/projects')
     await page.waitForSelector('main tbody tr')
     for (const i of [1, 2, 4]) await page.locator('main tbody tr').nth(i).locator('input[type=checkbox]').check({ force: true })
-    await page.getByRole('button', { name: 'Change' }).click()
-    await page.waitForSelector('dialog[open] #bulk-value')
-    const to = page.locator('dialog[open] #bulk-value')
-    await to.click()
-    await to.fill('mark')
-    await page.waitForSelector('dialog[open] [data-suggest] [role=option]')
-    await to.press('Enter')
     await page.mouse.move(0, 799)
     await settle(page)
-    await crop(page, 'bulk', 0, 0, 960)
+    const bar = await page.getByText('3 selected').locator('..').boundingBox()
+    await mark(page, { x: bar.x - 8, y: bar.y - 8, width: bar.width + 16, height: bar.height + 16 })
+    await crop(page, 'bulk', 0, bar.y - 120, 960)
     await close()
   },
 
