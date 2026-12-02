@@ -148,7 +148,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Columns that can be set on many selected rows at once. Only enum, relation and bool columns."
+          "description": "Columns that can be set on many selected rows at once. Only enum, relation and bool columns. Without it, every such column people may change; [] turns it off."
         },
         "import": {
           "type": "boolean",

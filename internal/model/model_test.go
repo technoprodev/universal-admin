@@ -2,6 +2,7 @@ package model
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 	"unicode"
@@ -186,6 +187,28 @@ tables:
 	}
 	if strings.Join(c.BulkEdit, ",") != "status,outlet_id" {
 		t.Errorf("bulk edit = %v", c.BulkEdit)
+	}
+}
+
+func TestBulkEditGuessedUnlessTheConfigSays(t *testing.T) {
+	// Without a config: every choice and link people may change; not the
+	// key, the email (text) or created_at (filled in).
+	if got := strings.Join(resolve(t, "").Table("customers").BulkEdit, ","); got != "outlet_id,membership_id,status" {
+		t.Errorf("guessed bulk edit = %q", got)
+	}
+	if g := resolve(t, "").Table("customers").Guessed; !slices.Contains(g, "bulk_edit") {
+		t.Errorf("the guess isn't marked as one: %v", g)
+	}
+	// Read-only columns are left out of the guess.
+	if got := strings.Join(resolve(t, "tables:\n  customers:\n    columns:\n      status: {readonly: true}\n").Table("customers").BulkEdit, ","); got != "outlet_id,membership_id" {
+		t.Errorf("with status read-only = %q", got)
+	}
+	// The config decides when it says, and [] turns it off.
+	if got := strings.Join(resolve(t, "tables:\n  customers:\n    bulk_edit: [status]\n").Table("customers").BulkEdit, ","); got != "status" {
+		t.Errorf("config's bulk edit = %q", got)
+	}
+	if got := resolve(t, "tables:\n  customers:\n    bulk_edit: []\n").Table("customers").BulkEdit; len(got) != 0 {
+		t.Errorf("bulk_edit: [] should turn it off, got %v", got)
 	}
 }
 

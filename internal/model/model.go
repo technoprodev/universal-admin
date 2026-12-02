@@ -335,7 +335,26 @@ func (r *resolver) table(dt *dbschema.Table) *Table {
 			t.BulkEdit = append(t.BulkEdit, name)
 		}
 	}
+	// Not in the config: every choice, link and yes/no column the form lets
+	// people change can be set on many rows at once. bulk_edit: [] turns it off.
+	if tc.BulkEdit == nil {
+		for _, c := range t.Columns {
+			if bulkable(t, c) {
+				t.BulkEdit = append(t.BulkEdit, c.Name)
+			}
+		}
+		if len(t.BulkEdit) > 0 {
+			t.Guessed = append(t.Guessed, "bulk_edit")
+		}
+	}
 	return t
+}
+
+// bulkable says whether c is a column worth setting on many rows at once
+// when the config doesn't say: a choice, a link or a yes/no that people may
+// change, never the key, a timestamp or a counter.
+func bulkable(t *Table, c *Column) bool {
+	return c.Name != t.PrimaryKey && !c.Readonly && c.Auto == "" && (c.Type == "enum" || c.Type == "relation" || c.Type == "bool")
 }
 
 func (r *resolver) column(where string, dt *dbschema.Table, dc *dbschema.Column, cc *config.Column, pk string) *Column {

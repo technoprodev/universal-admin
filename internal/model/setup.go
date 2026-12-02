@@ -270,6 +270,9 @@ func explainTable(cfg *config.Database, dt *dbschema.Table, t *Table, hiddenBy s
 	if contains(bt.Guessed, "list_columns") && same(t.ListColumns, bt.ListColumns) {
 		st.Guessed = append(st.Guessed, "list_columns")
 	}
+	if contains(bt.Guessed, "bulk_edit") && same(t.BulkEdit, bt.BulkEdit) {
+		st.Guessed = append(st.Guessed, "bulk_edit")
+	}
 	for _, dc := range dt.Columns {
 		cc, _ := tc.Columns.Get(dc.Name)
 		c, bc := t.Column(dc.Name), bt.Column(dc.Name)
