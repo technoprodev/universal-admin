@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api.js'
+import Icon from '../components/Icon.vue'
 import { state, loadSchema, picking } from '../state.js'
 
 const route = useRoute()
@@ -11,6 +12,7 @@ const asks = computed(() => state.session?.asks || ['username', 'password'])
 const server = ref('')
 const username = ref('')
 const password = ref('')
+const showPassword = ref(false) // the eye button: to check what was typed
 const error = ref('')
 const busy = ref(false)
 
@@ -50,7 +52,12 @@ async function submit() {
         <input id="login-user" v-model="username" class="field margin-bottom-16" autocomplete="username" autocapitalize="off" :autofocus="!asks.includes('server')" required>
       </template>
       <label for="login-pass" class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Password</label>
-      <input id="login-pass" v-model="password" class="field" type="password" autocomplete="current-password" :autofocus="asks.length === 1" required :aria-invalid="error ? 'true' : null" aria-describedby="login-error">
+      <div class="relative">
+        <input id="login-pass" v-model="password" class="field" style="padding-right: 44px" :type="showPassword ? 'text' : 'password'" autocomplete="current-password" :autofocus="asks.length === 1" required :aria-invalid="error ? 'true' : null" aria-describedby="login-error">
+        <button type="button" class="absolute top-0 bottom-0 right-0 inline-flex flex-items-center flex-justify-center bg-transparent border-none cursor-pointer text-muted hover-text-primary" style="width: 44px" :aria-label="showPassword ? 'Hide the password' : 'Show the password'" :aria-pressed="showPassword ? 'true' : 'false'" @click="showPassword = !showPassword">
+          <Icon :name="showPassword ? 'eye-off' : 'eye'" :size="18" />
+        </button>
+      </div>
       <span id="login-error" class="error-message" v-if="error">{{ error }}</span>
       <button type="submit" class="button width-100 margin-top-24 bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600" :disabled="busy">
         {{ busy ? 'Logging in...' : 'Log in' }}
