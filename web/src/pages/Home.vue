@@ -14,7 +14,8 @@ const byName = (name) => tables.value.find((t) => t.name === name)
 const pinned = computed(() => pins.pinned.map(byName).filter(Boolean))
 const recent = computed(() => pins.recent.filter((n) => !isPinned(n)).map(byName).filter(Boolean))
 
-// Where you are: the engine comes from the setup, the rest from the session.
+// Where you are: the engine and its version come from the setup, the rest
+// from the session. What the admin does is the setup page's to say.
 const setup = ref(null)
 // null while it loads, false if it couldn't be read (the line then just
 // leaves those facts out).
@@ -73,11 +74,10 @@ const tableLabel = (name) => byName(name)?.label || name
     <div class="flex flex-wrap flex-items-center flex-gap-x-24 flex-gap-y-4 bg-raised border border-subtle rounded-8 padding-x-16 padding-y-12 margin-bottom-24 text-body-2" data-overview>
       <span class="flex flex-items-center flex-gap-8 text-primary">
         <Icon name="database" :size="16" class="text-muted shrink-0" />
-        <span><template v-if="setup !== false"><span :class="{ skeleton: !setup }">{{ setup ? driverName[setup.database.driver] : 'PostgreSQL' }}</span> · </template>{{ state.session.database?.label || setup?.database.name }}</span>
+        <span><template v-if="setup !== false"><span :class="{ skeleton: !setup }">{{ setup ? [driverName[setup.database.driver], setup.database.version].filter(Boolean).join(' ') : 'PostgreSQL 16' }}</span> · </template>{{ state.session.database?.label || setup?.database.name }}</span>
       </span>
       <span v-if="setup !== false" class="text-secondary" :class="{ skeleton: !setup }">{{ login || 'No login: runs as someone' }}</span>
-      <span class="text-secondary">Query page: {{ { read: 'read-only', write: 'can change data', off: 'off' }[state.session.query] }}</span>
-      <router-link to="/setup" class="a margin-left-auto">See the setup</router-link>
+      <router-link to="/setup" class="a margin-left-auto">View setup</router-link>
     </div>
 
     <div class="relative margin-bottom-24">
@@ -132,7 +132,7 @@ const tableLabel = (name) => byName(name)?.label || name
           <router-link v-for="(v, i) in state.schema.views" :key="v.name" :to="`/v/${v.name}`" class="a a-color-reset flex flex-items-center flex-gap-12 padding-x-16 padding-y-12 hover-bg-surface" :class="{ 'border-top border-subtle': i }">
             <Icon name="view" :size="16" class="text-muted shrink-0" />
             <span class="grow-1 min-width-0 font-weight-600 text-primary text-ellipsis">{{ v.label }}</span>
-            <span class="shrink-0 text-body-2 text-muted">{{ v.group_by ? `${v.table} by ${v.group_by.label.toLowerCase()}` : `View of ${v.table}` }}</span>
+            <span class="shrink-0 text-body-2 text-muted">{{ v.group_by ? `${tableLabel(v.table)} by ${v.group_by.label.toLowerCase()}` : `From ${tableLabel(v.table)}` }}</span>
           </router-link>
         </div>
       </template>
