@@ -1,6 +1,6 @@
 # Universal Admin
 
-An admin panel for your database in one file. Point it at SQLite, MySQL or PostgreSQL and you get lists, search, filters, forms, links between tables and changes to many rows at once, in a calm web UI that works on a phone. Nothing to install: no PHP, no web server, no Node, no second database.
+An admin panel for your database in one file. Point it at SQLite, MySQL or PostgreSQL and you get lists, search, filters, forms, links between tables and changes to many rows at once, in a calm web UI that works on a phone. Nothing to install: no PHP, no web server, no Node, and no database of its own: it keeps nothing but what you put in your config file.
 
 ```
 universal-admin --db postgres://user:pass@localhost/shop
