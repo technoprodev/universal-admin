@@ -84,7 +84,7 @@ const tableLabel = (name) => byName(name)?.label || name
       <div v-if="setup !== false" class="flex flex-items-center flex-gap-8 padding-y-2">
         <Icon name="user" :size="16" class="text-muted shrink-0" />
         <span class="grow-1 min-width-0 text-secondary text-ellipsis" :class="{ skeleton: !setup }">{{ login || 'Logged in as someone' }}</span>
-        <router-link v-if="state.schema?.people" to="/people" class="a shrink-0">People</router-link>
+        <router-link v-if="state.schema?.people" to="/people" class="a shrink-0">Manage people</router-link>
       </div>
     </div>
 

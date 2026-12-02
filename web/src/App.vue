@@ -175,7 +175,7 @@ async function logout() {
             :class="route.path === '/people' ? 'bg-primary-light-1 text-primary-1 font-weight-600' : 'text-secondary hover-bg-surface'"
             class="a a-color-reset flex flex-items-center flex-gap-8 padding-y-4 padding-x-8 rounded-4 text-body-2"
           >
-            <Icon name="people" :size="16" /> People
+            <Icon name="people" :size="16" /> Manage people
           </router-link>
           <router-link
             to="/setup"
