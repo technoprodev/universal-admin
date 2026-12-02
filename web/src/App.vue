@@ -203,7 +203,7 @@ async function logout() {
             </button>
           </div>
           <!-- What it runs on, and which version, for whoever reports a problem. -->
-          <a href="https://technoprodev.github.io/universal-admin/" target="_blank" rel="noopener" class="a a-color-reset block padding-x-8 padding-y-2 text-body-4 text-muted hover-text-primary">{{ ['Universal Admin', state.session?.version].filter(Boolean).join(' ') }}</a>
+          <a href="https://universaladmin.dev/" target="_blank" rel="noopener" class="a a-color-reset block padding-x-8 padding-y-2 text-body-4 text-muted hover-text-primary">{{ ['Universal Admin', state.session?.version].filter(Boolean).join(' ') }}</a>
         </div>
       </div>
     </aside>
