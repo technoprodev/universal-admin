@@ -57,6 +57,19 @@ func (c *Config) Driver() string {
 	return d
 }
 
+// ServerFor says where the database is: the server someone typed at login,
+// or the one in connect; for SQLite, the file.
+func (c *Config) ServerFor(l Login) string {
+	if c.Driver() == "sqlite" {
+		_, rest, _ := SplitDatabaseURL(c.Connect)
+		return rest
+	}
+	if l.Server != "" {
+		return l.Server
+	}
+	return c.parsed().Host
+}
+
 func (c *Config) parsed() *url.URL {
 	u, err := url.Parse(c.Connect)
 	if err != nil {

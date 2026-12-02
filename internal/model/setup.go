@@ -22,6 +22,7 @@ type Setup struct {
 	Query      string        `json:"query"`
 	Processes  bool          `json:"processes"` // running queries show on the query page
 	OnlyListed bool          `json:"only_listed"`
+	ConfigFile string        `json:"config_file"` // the file in use; "" when there is none
 	Tables     []SetupTable  `json:"tables"`
 	Views      []*View       `json:"views"`
 	YAML       string        `json:"yaml"`
@@ -52,9 +53,12 @@ type SetupLogin struct {
 }
 
 type SetupDatabase struct {
-	Driver string `json:"driver"`
-	Name   string `json:"name"`
-	Label  string `json:"label"`
+	Driver  string `json:"driver"`
+	Name    string `json:"name"`
+	Label   string `json:"label"`
+	Version string `json:"version"` // the database's own, "" when it won't say
+	Server  string `json:"server"`  // where it is: host and port, or SQLite's file
+	Account string `json:"account"` // the account the admin reads it with; "" for SQLite
 }
 
 type SetupTable struct {
@@ -116,6 +120,7 @@ func Explain(cfg *config.Config, database string, s *dbschema.Schema, m *Model, 
 		Query:      cfg.QueryMode(),
 		Processes:  m.Processes,
 		OnlyListed: dc.OnlyListed,
+		ConfigFile: cfg.File,
 		Tables:     []SetupTable{},
 		Views:      m.Views,
 	}

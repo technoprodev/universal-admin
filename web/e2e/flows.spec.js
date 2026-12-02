@@ -83,7 +83,11 @@ test('the Setup page reads the config and offers it as YAML', async ({ page }) =
   await page.locator('summary', { hasText: 'How types are read' }).click()
   await expect(page.locator('[data-types]')).toContainText('Any other type is read as text.')
   await page.locator('summary', { hasText: 'Overview' }).click()
-  await expect(page.locator('[data-facts]')).toContainText('None: SQLite has no accounts')
+  await expect(page.locator('[data-facts]')).toContainText('No login (SQLite has no accounts)')
+  // What's off says what turns it on.
+  const off = page.locator('[data-checklist] li[data-on=false]', { hasText: 'Changing data from the Query page' })
+  await expect(off).toContainText('To turn it on: query: write')
+  await expect(page.locator('[data-checklist]')).toContainText('Config file: web/e2e/config.yaml')
   await page.locator('summary', { hasText: 'Customers' }).click()
   // Status's choices come from e2e/config.yaml, so they read as set in the config.
   const status = page.locator('[data-setup-column]', { hasText: 'status' }).filter({ hasText: 'Choices' })

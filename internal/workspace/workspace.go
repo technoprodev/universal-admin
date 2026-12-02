@@ -285,6 +285,10 @@ func (m *Manager) build(ctx context.Context, l config.Login, database string) (*
 	}
 	mdl.Processes = m.cfg.Processes && conn.Driver != "sqlite"
 	setup := model.Explain(m.cfg, database, schema, mdl, l.Username)
+	setup.Database.Version, setup.Database.Server = conn.Version(ctx), m.cfg.ServerFor(l)
+	if conn.Driver != "sqlite" {
+		setup.Database.Account = setup.Login.Account
+	}
 	rows, fallback := db.TypeTable(conn.Driver)
 	setup.Types, setup.TypesFallback = []model.SetupType{}, string(fallback)
 	for _, r := range rows {

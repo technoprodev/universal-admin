@@ -19,6 +19,9 @@ import (
 )
 
 type Config struct {
+	// File is the config file this was read from; "" when there is none
+	// (only --db). The Setup page names it.
+	File string `yaml:"-"`
 	// Label is the app's name, in the sidebar and the browser tab.
 	Label string `yaml:"label,omitempty"`
 	// Connect is where the database is. Whatever it leaves out, the login

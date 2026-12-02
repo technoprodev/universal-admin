@@ -27,7 +27,8 @@
         "yaml",
         "types",
         "types_fallback",
-        "processes"
+        "processes",
+        "config_file"
       ],
       "properties": {
         "database": {
@@ -36,7 +37,10 @@
           "required": [
             "driver",
             "name",
-            "label"
+            "label",
+            "version",
+            "server",
+            "account"
           ],
           "properties": {
             "driver": {
@@ -52,6 +56,18 @@
             },
             "label": {
               "type": "string"
+            },
+            "version": {
+              "type": "string",
+              "description": "The database's own version number; empty when it won't say."
+            },
+            "server": {
+              "type": "string",
+              "description": "Where the database is: host and port, or SQLite's file."
+            },
+            "account": {
+              "type": "string",
+              "description": "The account the admin reads the database with; empty for SQLite."
             }
           }
         },
@@ -156,6 +172,10 @@
         },
         "processes": {
           "type": "boolean"
+        },
+        "config_file": {
+          "type": "string",
+          "description": "The config file in use, as it was given; empty when there is none (only --db)."
         }
       }
     },
@@ -636,7 +656,10 @@
         },
         "name_from": {
           "type": "array",
-          "items": { "type": "string", "minLength": 1 },
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
           "description": "For a row with no name of its own (display is its key): the links whose names, joined with a middle dot, name it instead. Empty otherwise."
         },
         "columns": {

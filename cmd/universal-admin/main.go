@@ -153,6 +153,7 @@ func loadConfig(path, dbURL, listen string) (cfg *config.Config, dir string, err
 			return nil, "", fmt.Errorf("%s: %w", path, err)
 		}
 		dir = filepath.Dir(path)
+		cfg.File = path
 	case errors.Is(err, os.ErrNotExist) && !explicit:
 		if dbURL == "" {
 			return nil, "", errors.New("no config.yaml here; pass --db, e.g. universal-admin --db sqlite:./app.db (see --help)")

@@ -26,36 +26,50 @@ const hidden = computed(() => setup.value?.tables.filter((t) => t.hidden) || [])
 const driverName = { sqlite: 'SQLite', mysql: 'MySQL', postgres: 'PostgreSQL' }
 const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`
 
-// The overview, in two groups: what the database already had before this
-// admin existed, and what the admin adds on top (from the config file or
-// worked out from names).
+// The overview, in two groups: the database (what it is, where, and the
+// account it's read with), and a checklist of what this admin does, each
+// thing on or off. An off line names the setting that turns it on, so
+// whoever can't find a feature knows what to ask for.
 const overview = computed(() => {
   const s = setup.value
   if (!s) return { database: [], admin: [] }
-  const cols = s.tables.flatMap((t) => t.columns)
-  const keys = cols.filter((c) => c.relation && !c.guessed.includes('relation'))
-  const fromConfig = s.tables.reduce((n, t) => n + t.config.length + t.columns.reduce((m, c) => m + c.config.length, 0), 0)
-  const fromNames = s.tables.reduce((n, t) => n + t.guessed.length + t.columns.reduce((m, c) => m + c.guessed.length, 0), 0)
-  const login = {
-    accounts: `Database accounts; you're ${s.login.account}`,
-    fixed: `None: runs as ${s.login.account}`,
-  }[s.login.mode] || 'None: SQLite has no accounts'
+  const d = s.database
+  const names = (list) => list.map((t) => t.label).join(', ')
+  const shownTables = s.tables.filter((t) => !t.hidden)
+  const withSetting = (key) => shownTables.filter((t) => (Array.isArray(t[key]) ? t[key].length : t[key]))
+  const admin = []
+  const add = (on, text, hint = '') => admin.push({ on, text, hint })
+
+  if (s.login.mode === 'accounts') add(true, 'People log in with their own database accounts')
+  else if (s.login.mode === 'fixed') add(null, `No login: it opens as ${s.login.account}, on this computer only`, 'Leave the account out of connect for a login page')
+  else add(null, 'No login (SQLite has no accounts), on this computer only')
+
+  if (s.query === 'write') add(true, 'Query page, changing data too (asks before each change)')
+  else if (s.query === 'read') {
+    add(true, 'Query page, reading only')
+    add(false, 'Changing data from the Query page', 'query: write')
+  } else add(false, 'Query page', 'query: read')
+  if (d.driver !== 'sqlite') s.processes ? add(true, 'Running queries, with Stop') : add(false, 'Running queries, with Stop', 'processes: true')
+
+  const bulk = withSetting('bulk_edit')
+  bulk.length ? add(true, `Change many rows at once: ${names(bulk)}`) : add(false, 'Change many rows at once', 'bulk_edit on a table')
+  const imports = withSetting('import')
+  imports.length ? add(true, `Import from CSV: ${names(imports)}`) : add(false, 'Import from CSV', 'import: true on a table')
+  const empties = withSetting('empty')
+  empties.length ? add(true, `Empty a table: ${names(empties)}`) : add(false, 'Empty a table', 'empty: true on a table')
+  s.views.length ? add(true, `Views: ${s.views.map((v) => v.label).join(', ')}`) : add(false, 'Views across tables', 'views')
+
+  if (hidden.value.length) add(null, `Hidden: ${names(hidden.value)}`)
+  add(null, s.config_file ? `Config file: ${s.config_file}` : 'No config file: all of this is worked out from the database')
+
   return {
     database: [
-      ['Engine', driverName[s.database.driver]],
-      ['Name', s.database.name],
-      ['Tables', s.tables.length.toLocaleString()],
-      ['Columns', cols.length.toLocaleString()],
-      ['Foreign keys', keys.length.toLocaleString()],
+      ['Engine', [driverName[d.driver], d.version].filter(Boolean).join(' ')],
+      [d.driver === 'sqlite' ? 'File' : 'Server', d.server],
+      ...(d.driver === 'sqlite' ? [] : [['Database', d.name]]),
+      ...(d.account ? [['Connected as', d.account]] : []),
     ],
-    admin: [
-      ['Login', login],
-      ['Tables shown', `${shown.value.length.toLocaleString()} of ${s.tables.length.toLocaleString()}`],
-      ...(s.views.length ? [['Views', s.views.length.toLocaleString()]] : []),
-      ['Query page', { read: 'Read-only', write: 'Can change data, after asking', off: 'Off' }[s.query] + (s.processes ? ', shows running queries' : '')],
-      ['From names', `${plural(fromNames, 'setting', 'settings')} worked out`],
-      ['Config file', fromConfig ? `Sets ${plural(fromConfig, 'thing', 'things')}` : 'Changes nothing yet'],
-    ],
+    admin,
   }
 })
 
@@ -161,15 +175,29 @@ async function copyYAML() {
           <Icon name="down" :size="16" class="rotate-when-open shrink-0 text-muted" />
         </summary>
         <div class="flex flex-wrap border-top border-subtle">
-          <div v-for="[group, title, note] in [['database', 'Database', 'There before this admin'], ['admin', 'This admin', 'What it adds on top']]" :key="group" class="width-50 width-100-sm padding-16">
-            <div class="text-body-2 font-weight-700 text-primary">{{ title }}</div>
-            <div class="text-body-2 text-muted margin-bottom-8">{{ note }}</div>
+          <div class="width-40 width-100-sm padding-16">
+            <div class="text-body-2 font-weight-700 text-primary margin-bottom-8">Database</div>
             <dl class="text-body-2 margin-0">
-              <div v-for="[label, value] in overview[group]" :key="label" class="flex flex-gap-12 padding-y-2">
-                <dt class="text-muted shrink-0" style="width: 112px">{{ label }}</dt>
+              <div v-for="[label, value] in overview.database" :key="label" class="flex flex-gap-12 padding-y-2">
+                <dt class="text-muted shrink-0" style="width: 104px">{{ label }}</dt>
                 <dd class="margin-0 text-primary min-width-0" style="overflow-wrap: anywhere">{{ value }}</dd>
               </div>
             </dl>
+          </div>
+          <!-- What this admin does, on or off; an off line says what turns it on. -->
+          <div class="width-60 width-100-sm padding-16">
+            <div class="text-body-2 font-weight-700 text-primary margin-bottom-8">This admin</div>
+            <ul class="text-body-2 margin-0 padding-0" style="list-style: none" data-checklist>
+              <li v-for="item in overview.admin" :key="item.text" class="flex flex-gap-8 padding-y-2" :data-on="item.on === null ? null : String(item.on)">
+                <span class="inline-flex shrink-0 padding-top-2" :class="item.on ? 'text-green-1' : 'text-muted'" :aria-label="item.on ? 'On' : item.on === false ? 'Off' : null">
+                  <Icon :name="item.on ? 'check' : item.on === false ? 'close' : 'info'" :size="16" />
+                </span>
+                <span class="min-width-0" :class="item.on === false ? 'text-secondary' : 'text-primary'" style="overflow-wrap: anywhere">
+                  {{ item.text }}<template v-if="item.on === false">: off</template>
+                  <span v-if="item.hint" class="block text-body-3 text-muted"><template v-if="item.on === false">To turn it on: </template><code>{{ item.hint }}</code></span>
+                </span>
+              </li>
+            </ul>
           </div>
         </div>
       </details>

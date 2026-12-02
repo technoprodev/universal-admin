@@ -71,6 +71,21 @@ func Open(ctx context.Context, databaseURL string) (*DB, error) {
 
 func (d *DB) Close() error { return d.SQL.Close() }
 
+// Version is the database's own version ("16.4", "8.0.36", "3.45.1"),
+// or "" when it won't say.
+func (d *DB) Version(ctx context.Context) string {
+	q := map[string]string{"sqlite": "SELECT sqlite_version()", "mysql": "SELECT VERSION()", "postgres": "SHOW server_version"}[d.Driver]
+	var v string
+	if q == "" || d.SQL.QueryRowContext(ctx, q).Scan(&v) != nil {
+		return ""
+	}
+	// Postgres adds the build ("16.4 (Debian 16.4-1.pgdg120+1)"): the number is enough.
+	if i := strings.IndexByte(v, ' '); i > 0 {
+		v = v[:i]
+	}
+	return v
+}
+
 // mysqlDSN turns mysql://user:pass@host:port/db?param=x into the driver's
 // own format.
 func mysqlDSN(raw string) (string, error) {
