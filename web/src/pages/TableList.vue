@@ -26,7 +26,12 @@ const t = computed(() => table(route.params.table))
 // The list's state lives in the URL, so it survives a reload and can be shared.
 const search = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''))
 const filters = computed(() => readFilters(route.query.f))
-const sort = computed(() => readSort(route.query.s) || (t.value?.sort.column ? { column: t.value.sort.column, desc: t.value.sort.desc } : null))
+const defaultSort = computed(() => (t.value?.sort.column ? { column: t.value.sort.column, desc: t.value.sort.desc } : null))
+const sort = computed(() => readSort(route.query.s) || defaultSort.value)
+// A toolbar button whose setting differs from the table's own default shows
+// it, in blue: a sort other than the table's, any filter, columns of your own.
+const sortChanged = computed(() => writeSort(sort.value) !== writeSort(defaultSort.value))
+const changed = (on) => (on ? 'border-primary-1 text-primary-1' : 'border-subtle text-primary')
 const page = computed(() => Math.max(1, Number(route.query.p) || 1))
 
 const result = ref(null)
@@ -294,7 +299,7 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
            long sort ("Updated at, newest first") ends in "…" rather than
            spilling out. -->
       <div class="flex flex-items-center flex-gap-8 margin-left-auto width-100-xs">
-        <button type="button" popovertarget="sort-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-justify-center flex-gap-4 padding-x-12 min-width-0 grow-1-xs" :title="'Sort: ' + sortLabel">
+        <button type="button" popovertarget="sort-menu" :class="changed(sortChanged)" class="button button-sm bg-raised hover-bg-surface flex flex-items-center flex-justify-center flex-gap-4 padding-x-12 min-width-0 grow-1-xs" :title="'Sort: ' + sortLabel">
           <Icon name="sort" :size="16" class="shrink-0" /><span class="text-nowrap text-ellipsis min-width-0">Sort: {{ sortLabel }}</span>
         </button>
         <div id="sort-menu" ref="sortMenu" popover class="menu menu-end padding-4 bg-raised border border-subtle rounded-8 shadow-3">
@@ -313,12 +318,12 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
             </button>
           </template>
         </div>
-        <button v-if="filterable.length" type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12 shrink-0" @click="openFilters">
+        <button v-if="filterable.length" type="button" :class="changed(chips.length)" class="button button-sm bg-raised hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12 shrink-0" @click="openFilters">
           <Icon name="filter" :size="16" /> Filters
           <span v-if="chips.length" class="inline-flex flex-items-center flex-justify-center padding-x-4 rounded-4 text-body-4 font-weight-700 bg-primary-1 text-white" style="min-width: 18px; height: 18px">{{ chips.length }}</span>
         </button>
         <!-- Which columns the list shows, for this person, in this browser. -->
-        <button type="button" popovertarget="columns-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-0 flex flex-items-center flex-justify-center shrink-0" style="width: var(--control-h)" aria-label="Columns" title="Columns"><Icon name="columns" :size="16" /></button>
+        <button type="button" popovertarget="columns-menu" :class="changed(picked)" class="button button-sm bg-raised hover-bg-surface padding-x-0 flex flex-items-center flex-justify-center shrink-0" style="width: var(--control-h)" aria-label="Columns" title="Columns"><Icon name="columns" :size="16" /></button>
         <div id="columns-menu" popover class="menu menu-end padding-4 bg-raised border border-subtle rounded-8 shadow-3" style="max-height: 70vh; overflow-y: auto">
           <div class="padding-x-12 padding-y-8 text-body-3 font-weight-600 text-muted">Show in the list</div>
           <label v-for="c in t.columns" :key="c.name" class="flex flex-items-center flex-gap-8 padding-x-12 padding-y-4 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap">
