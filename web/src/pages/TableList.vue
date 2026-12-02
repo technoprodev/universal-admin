@@ -281,7 +281,7 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
     <PageHeader :title="t.label">
       <template v-if="result">{{ result.total.toLocaleString() }} {{ result.total === 1 ? 'row' : 'rows' }}<template v-if="chips.length || search"> match</template> · </template><template v-else-if="loading"><span class="skeleton">00 rows</span> · </template><code>{{ t.name }}</code><template v-if="t.comment"> · {{ t.comment }}</template>
       <template #actions>
-        <button type="button" class="button button-sm bg-raised border-subtle hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12" :class="isPinned(t.name) ? 'text-primary-1' : 'text-secondary'" :aria-pressed="isPinned(t.name) ? 'true' : 'false'" @click="togglePin(t.name)">
+        <button type="button" class="button button-sm bg-raised hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12" :class="isPinned(t.name) ? 'border-primary-1 text-primary-1' : 'border-subtle text-secondary'" :aria-pressed="isPinned(t.name) ? 'true' : 'false'" @click="togglePin(t.name)">
           <Icon name="pin" :size="16" /> {{ isPinned(t.name) ? 'Pinned' : 'Pin' }}
         </button>
         <router-link v-if="t.permissions.create" :to="`/t/${t.name}/new`" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 flex flex-items-center flex-gap-4 padding-x-12">
@@ -291,7 +291,7 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
     </PageHeader>
 
     <div class="flex flex-items-center flex-gap-8 flex-wrap margin-bottom-12">
-      <div class="relative grow-1 width-100-xs" style="max-width: 360px">
+      <div class="relative grow-1 width-100-xs" data-searchbox>
         <span class="absolute top-0 bottom-0 left-0 flex flex-items-center flex-justify-center text-muted" style="width: 32px; pointer-events: none"><Icon name="search" :size="16" /></span>
         <input v-model="searchText" class="field field-sm padding-left-32" type="search" :placeholder="'Search ' + t.label.toLowerCase()" :aria-label="'Search ' + t.label">
       </div>

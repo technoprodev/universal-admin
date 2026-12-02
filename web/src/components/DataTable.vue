@@ -117,7 +117,9 @@ async function save(row, c, value, leaving) {
 <template>
   <div class="relative overflow-x-auto bg-raised border border-subtle rounded-8" tabindex="0" role="region" :aria-label="label">
     <!-- On a phone, rows become cards only when there are too many columns to fit; one or two stay a plain table. -->
-    <table class="table table-compact table-hovered text-body-2" :class="{ 'table-stack-sm': columns.length > 2 }" role="table">
+    <!-- With no rows, a phone shows only the message: its cards have no header
+         row to show, so the empty table would only add space above it. -->
+    <table class="table table-compact table-hovered text-body-2" :class="{ 'table-stack-sm': columns.length > 2, 'hidden-sm': !rows.length }" role="table">
       <thead role="rowgroup">
         <tr role="row">
           <th v-if="selectable" role="columnheader" class="th-shrink">

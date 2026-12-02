@@ -69,7 +69,7 @@ function rowLink(row) {
       <template v-if="v.group_by">One row per {{ v.group_by.label.toLowerCase() }}, from <router-link :to="`/t/${v.table}`" class="a">{{ base?.label || v.table }}</router-link></template>
       <template v-else>Each row is one of <router-link :to="`/t/${v.table}`" class="a">{{ base?.label || v.table }}</router-link></template>
     </PageHeader>
-    <div class="relative margin-bottom-12" style="max-width: 360px">
+    <div class="relative margin-bottom-12" data-searchbox>
       <span class="absolute top-0 bottom-0 left-0 flex flex-items-center flex-justify-center text-muted" style="width: 32px; pointer-events: none"><Icon name="search" :size="16" /></span>
       <input v-model="searchText" class="field field-sm padding-left-32" type="search" :placeholder="'Search ' + v.label.toLowerCase()" :aria-label="'Search ' + v.label">
     </div>

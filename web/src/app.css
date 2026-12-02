@@ -312,3 +312,14 @@ td[data-saved] {
 .tab:has(#rename-tab) {
   outline: none;
 }
+
+/* A list's search box: 360px beside the buttons on a wide screen; on a
+   phone, the whole row, like the buttons under it. */
+[data-searchbox] {
+  max-width: 360px;
+}
+@media (max-width: 576px) {
+  [data-searchbox] {
+    max-width: none;
+  }
+}
