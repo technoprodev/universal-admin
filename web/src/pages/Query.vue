@@ -198,6 +198,20 @@ function remember(sql) {
   store(HISTORY, JSON.stringify(history.value))
 }
 
+// Clearing the recent queries asks nothing: the toast offers Undo.
+function clearHistory() {
+  const before = history.value
+  history.value = []
+  store(HISTORY, '[]')
+  toast('Cleared the recent queries.', 'info', {
+    label: 'Undo',
+    run: () => {
+      history.value = before
+      store(HISTORY, JSON.stringify(before))
+    },
+  })
+}
+
 // run runs sql for the open tab; its answer goes to that tab even if
 // another is open by the time it comes back.
 async function run(sql, allowChanges = false, explain = false, out = o.value) {
@@ -384,6 +398,7 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
     <details v-if="history.length" class="bg-raised border border-subtle rounded-8">
       <summary class="flex flex-items-center flex-gap-8 padding-x-16 padding-y-12 cursor-pointer">
         <span class="grow-1 text-body-2 font-weight-600 text-primary">Recent queries</span>
+        <button type="button" class="a bg-transparent border-none padding-0 cursor-pointer text-body-3 font-weight-600" @click.prevent="clearHistory">Clear</button>
         <span class="text-body-3 text-muted">{{ history.length }}</span>
         <Icon name="down" :size="16" class="rotate-when-open text-muted" />
       </summary>
