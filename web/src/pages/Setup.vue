@@ -396,15 +396,15 @@ async function copyYAML() {
 
       <template v-if="setup.views.length">
         <h2 class="text-body-1 font-weight-700 text-primary margin-top-24 margin-bottom-8">Views</h2>
-        <div v-for="v in setup.views" :key="v.name" class="bg-raised border border-subtle rounded-8 padding-x-16 padding-y-12 margin-bottom-8">
-          <div class="text-body-2 font-weight-600 text-primary">{{ v.label }}</div>
+        <div v-for="v in setup.views" :key="v.name" class="bg-raised border border-subtle rounded-8 padding-16 margin-bottom-8">
+          <div class="text-body-2 font-weight-600 text-primary margin-bottom-4">{{ v.label }}</div>
           <p class="text-body-2 text-muted">One row per {{ v.group_by ? v.group_by.label.toLowerCase() + ' of ' + v.table : v.table }}, showing {{ v.columns.map((c) => c.label).join(', ') }}</p>
-          <details v-if="setup.view_sql?.[v.name]" class="margin-top-8">
+          <details v-if="setup.view_sql?.[v.name]" class="margin-top-12">
             <summary class="flex flex-items-center flex-gap-4 cursor-pointer text-body-3 font-weight-600 text-primary-1">
               Show the SQL <Icon name="down" :size="14" class="rotate-when-open" />
               <button type="button" class="a bg-transparent border-none padding-0 cursor-pointer text-body-3 font-weight-600 margin-left-auto" @click.prevent="copySQL(v)">Copy</button>
             </summary>
-            <pre data-mono class="bg-sunken rounded-4 padding-12 text-primary margin-top-8">{{ setup.view_sql[v.name] }}</pre>
+            <pre data-mono class="bg-sunken rounded-4 padding-16 text-primary margin-top-12">{{ setup.view_sql[v.name] }}</pre>
           </details>
         </div>
       </template>
