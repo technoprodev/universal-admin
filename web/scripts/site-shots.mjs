@@ -49,6 +49,14 @@ async function crop(page, name, x, y, w) {
   y = Math.max(0, Math.min(Math.round(y), v.height - h))
   await page.screenshot({ path: out(name), clip: { x, y, width: w, height: h } })
 }
+// mark draws a red rounded outline around r (screen coordinates), so a
+// picture with context shows where to look.
+const mark = (page, r) =>
+  page.evaluate((r) => {
+    const d = document.createElement('div')
+    Object.assign(d.style, { position: 'fixed', left: r.x + 'px', top: r.y + 'px', width: r.width + 'px', height: r.height + 'px', border: '3px solid #e5484d', borderRadius: '12px', pointerEvents: 'none', zIndex: 9999 })
+    document.body.append(d)
+  }, r)
 const box = (page, sel) => page.locator(sel).first().boundingBox()
 const column = (page, label) => page.locator('main thead th').allInnerTexts().then((ts) => ts.findIndex((t) => t.trim() === label))
 
@@ -96,16 +104,22 @@ const shots = {
     await close()
   },
 
-  // A record's linked rows, in tabs with counts.
+  // A record's linked rows, in tabs with counts: zoomed out to the record
+  // they belong to, the tabs marked.
   async tabs() {
     const { page, root, close } = await open()
+    await page.setViewportSize({ width: 1440, height: 1000 })
     await page.goto(root + 't/projects/r/10')
     await page.waitForSelector('section tbody tr')
-    await page.locator('section .tabs').scrollIntoViewIfNeeded()
-    await page.evaluate(() => window.scrollBy(0, document.querySelector('section .tabs').getBoundingClientRect().top - 120))
     await settle(page)
-    const b = await box(page, 'section .tabs')
-    await crop(page, 'tabs', b.x - 24, b.y - 24, 640)
+    const title = await box(page, 'main h1')
+    const tabs = await box(page, 'section .tabs')
+    const x = title.x - 16
+    const y = title.y - 64
+    const w = 1176 // narrow enough to start right of the sidebar
+    const bottom = y + (w * 10) / 16
+    await mark(page, { x: tabs.x - 12, y: tabs.y - 12, width: Math.min(tabs.width + 24, x + w - tabs.x), height: bottom - tabs.y })
+    await crop(page, 'tabs', x, y, w)
     await close()
   },
 
@@ -126,18 +140,24 @@ const shots = {
     await close()
   },
 
-  // Many rows selected, one change for all.
+  // Many rows selected, one change for all: Projects, whose config lets a
+  // team or a reviewer be set on many rows, with the Change panel open.
   async bulk() {
     const { page, root, close } = await open()
-    await page.setViewportSize({ width: 860, height: 800 }) // narrower, so the bar and its buttons fit a readable crop
-    await page.goto(root + 't/tasks')
+    await page.setViewportSize({ width: 960, height: 800 }) // narrower, so the bar and the panel fit a readable crop
+    await page.goto(root + 't/projects')
     await page.waitForSelector('main tbody tr')
     for (const i of [1, 2, 4]) await page.locator('main tbody tr').nth(i).locator('input[type=checkbox]').check({ force: true })
+    await page.getByRole('button', { name: 'Change' }).click()
+    await page.waitForSelector('dialog[open] #bulk-value')
+    const to = page.locator('dialog[open] #bulk-value')
+    await to.click()
+    await to.fill('mark')
+    await page.waitForSelector('dialog[open] [data-suggest] [role=option]')
+    await to.press('Enter')
     await page.mouse.move(0, 799)
     await settle(page)
-    const b = await box(page, 'main [role=region]')
-    const bar = await page.getByText('3 selected').boundingBox()
-    await crop(page, 'bulk', b.x - 16, bar.y - 16, b.width + 32)
+    await crop(page, 'bulk', 0, 0, 960)
     await close()
   },
 
