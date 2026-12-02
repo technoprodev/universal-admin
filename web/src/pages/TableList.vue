@@ -324,7 +324,7 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
         </button>
         <!-- Which columns the list shows, for this person, in this browser. -->
         <button type="button" popovertarget="columns-menu" :class="changed(picked)" class="button button-sm bg-raised hover-bg-surface padding-x-0 flex flex-items-center flex-justify-center shrink-0" style="width: var(--control-h)" aria-label="Columns" title="Columns"><Icon name="columns" :size="16" /></button>
-        <div id="columns-menu" popover class="menu menu-end padding-4 bg-raised border border-subtle rounded-8 shadow-3" style="max-height: 70vh; overflow-y: auto">
+        <div id="columns-menu" popover class="menu menu-end padding-4 bg-raised border border-subtle rounded-8 shadow-3 overflow-y-auto" style="max-height: 70vh">
           <div class="padding-x-12 padding-y-8 text-body-3 font-weight-600 text-muted">Show in the list</div>
           <label v-for="c in t.columns" :key="c.name" class="flex flex-items-center flex-gap-8 padding-x-12 padding-y-4 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap">
             <input type="checkbox" :checked="shown.includes(c.name)" :disabled="shown.length === 1 && shown.includes(c.name)" @change="toggleColumn(c.name)">

@@ -207,7 +207,7 @@ test('query tabs keep their own scripts; close, clear and Undo', async ({ page }
   await expect(editor).toHaveValue('SELECT 2 AS two;')
 
   // Clear empties the open tab, Undo puts it back.
-  await page.getByRole('button', { name: 'Clear' }).click()
+  await page.getByRole('button', { name: 'Clear', exact: true }).click()
   await expect(editor).toHaveValue('')
   await page.locator('#toast').getByRole('button', { name: 'Undo' }).click()
   await expect(editor).toHaveValue('SELECT 2 AS two;')

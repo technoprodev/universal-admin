@@ -90,7 +90,7 @@ const tableLabel = (name) => byName(name)?.label || name
 
     <div class="relative margin-bottom-24">
       <span class="absolute top-0 bottom-0 left-0 flex flex-items-center flex-justify-center text-muted" style="width: 40px; pointer-events: none"><Icon name="search" :size="18" /></span>
-      <input v-model="searchText" class="field" style="padding-left: 40px" type="search" placeholder="Search every table" aria-label="Search every table">
+      <input v-model="searchText" class="field padding-left-40" type="search" placeholder="Search every table" aria-label="Search every table">
     </div>
 
     <!-- Searching: the matches of each table instead of the lists below. -->

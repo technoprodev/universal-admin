@@ -41,11 +41,11 @@ const equalsBool = computed({
          field as a blank box, with no hint of what goes in it. -->
     <div v-else-if="c.filter === 'range'" class="flex flex-items-center flex-gap-8">
       <label v-for="edge in ['min', 'max']" :key="edge" class="relative block grow-1 min-width-0">
-        <span class="absolute top-0 bottom-0 left-0 flex flex-items-center text-body-3 text-muted" style="padding-left: 12px; pointer-events: none">{{ edge === 'min' ? 'From' : 'To' }}</span>
+        <span class="absolute top-0 bottom-0 left-0 flex flex-items-center text-body-3 text-muted padding-left-12" style="pointer-events: none">{{ edge === 'min' ? 'From' : 'To' }}</span>
         <input
           :id="edge === 'min' ? id : null"
-          class="field field-sm"
-          style="padding-left: 48px"
+          class="field field-sm padding-left-48"
+         
           :type="rangeType"
           :inputmode="rangeType === 'text' ? 'decimal' : null"
           :value="modelValue?.[edge] ?? ''"

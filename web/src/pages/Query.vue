@@ -337,7 +337,7 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
           <input v-if="renaming === t.id" id="rename-tab" v-model="newName" class="field field-sm" style="position: relative; z-index: 2; width: 140px; opacity: 1" aria-label="Tab name" @keydown.enter.prevent="endRename(true)" @keydown.esc.prevent="endRename(false)" @blur="endRename(true)" @click.stop>
           <span v-else>{{ t.name }}</span>
           <span v-if="outcomes[t.id]?.running" class="text-muted font-weight-500" aria-label="running">…</span>
-          <button type="button" class="inline-flex bg-transparent border-none padding-2 rounded-4 cursor-pointer text-muted hover-text-primary hover-bg-surface" style="position: relative; z-index: 2" :aria-label="'Close ' + t.name" :title="'Close ' + t.name" @click.prevent.stop="closeTab(t)"><Icon name="close" :size="12" /></button>
+          <button type="button" class="inline-flex bg-transparent border-none padding-2 rounded-4 cursor-pointer text-muted hover-text-primary hover-bg-surface relative z-2" :aria-label="'Close ' + t.name" :title="'Close ' + t.name" @click.prevent.stop="closeTab(t)"><Icon name="close" :size="12" /></button>
         </label>
       </div>
       <button type="button" class="inline-flex bg-transparent border-none padding-4 rounded-4 cursor-pointer text-muted hover-text-primary hover-bg-surface shrink-0" aria-label="New tab" title="New tab" @click="newTab"><Icon name="plus" :size="16" /></button>
@@ -402,7 +402,7 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
     <details v-if="history.length" class="bg-raised border border-subtle rounded-8">
       <summary class="flex flex-items-center flex-gap-8 padding-x-16 padding-y-12 cursor-pointer">
         <span class="grow-1 text-body-2 font-weight-600 text-primary">Recent queries</span>
-        <button type="button" class="a bg-transparent border-none padding-0 cursor-pointer text-body-3 font-weight-600" @click.prevent="clearHistory">Clear</button>
+        <button type="button" class="a bg-transparent border-none padding-0 cursor-pointer text-body-3 font-weight-600" aria-label="Clear recent queries" @click.prevent="clearHistory">Clear</button>
         <span class="text-body-3 text-muted">{{ history.length }}</span>
         <Icon name="down" :size="16" class="rotate-when-open text-muted" />
       </summary>

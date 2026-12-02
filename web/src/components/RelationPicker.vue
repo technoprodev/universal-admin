@@ -132,7 +132,7 @@ function blur(e) {
 
 <template>
   <div class="relative" @focusout="blur">
-    <div class="field flex flex-items-center flex-gap-4 padding-y-4" :class="multiple ? 'flex-wrap' : ''" :aria-invalid="invalid ? 'true' : null" style="height: auto; min-height: 40px">
+    <div class="field flex flex-items-center flex-gap-4 padding-y-4 height-auto" :class="multiple ? 'flex-wrap' : ''" :aria-invalid="invalid ? 'true' : null" style="min-height: 40px">
       <span
         v-for="v in multiple ? values : []"
         :key="String(v)"

@@ -97,7 +97,7 @@ async function logout() {
   <DatabasePicker v-else-if="picking()" />
   <div v-else class="flex bg-base" style="min-height: 100dvh">
     <aside id="nav" ref="nav" popover class="drawer bg-raised border-right border-subtle">
-      <div class="flex flex-column" style="height: 100%">
+      <div class="flex flex-column height-100">
         <div class="flex flex-items-center flex-gap-8 padding-x-16 padding-y-12 border-bottom border-subtle">
           <router-link to="/" class="a a-color-reset flex flex-items-center flex-gap-8 grow-1 min-width-0 text-primary">
             <span class="inline-flex flex-items-center flex-justify-center shrink-0 size-28px rounded-4 bg-primary-1 text-white font-weight-700 text-body-2" aria-hidden="true">{{ appName.slice(0, 1).toUpperCase() }}</span>

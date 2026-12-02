@@ -198,7 +198,7 @@ async function copyYAML() {
           <!-- What this admin does, on or off; an off line says what turns it on. -->
           <div class="width-60 width-100-sm padding-16">
             <div class="text-body-2 font-weight-700 text-primary margin-bottom-8">This admin</div>
-            <ul class="text-body-2 margin-0 padding-0" style="list-style: none" data-checklist>
+            <ul class="text-body-2 margin-0 padding-0 ul-unstyled" data-checklist>
               <li v-for="item in overview.admin" :key="item.text" class="flex flex-gap-8 padding-y-2" :data-on="item.on === null ? null : String(item.on)">
                 <span class="inline-flex shrink-0 padding-top-2" :class="item.on ? 'text-primary-1' : 'text-muted'" :aria-label="item.on ? 'On' : item.on === false ? 'Off' : null">
                   <Icon :name="item.on ? 'check' : item.on === false ? 'close' : 'info'" :size="16" />
@@ -365,7 +365,7 @@ async function copyYAML() {
 
             <div class="flex flex-wrap flex-gutter-12">
               <div v-for="c in t.columns" :key="c.name" class="width-1-3 width-50-md width-100-sm margin-bottom-12" data-setup-column>
-                <div class="bg-surface rounded-8 padding-x-12 padding-y-8" style="height: 100%">
+                <div class="bg-surface rounded-8 padding-x-12 padding-y-8 height-100">
                   <div class="text-body-2 font-weight-600 margin-bottom-4" :class="c.hidden ? 'text-muted' : from(c, 'label') ? 'text-green-dark-1' : 'text-primary'" :title="from(c, 'label') ? sourceTitle.config : null">{{ c.label }}</div>
                   <dl class="margin-0 text-body-2">
                     <div class="flex flex-gap-8 padding-y-2">
