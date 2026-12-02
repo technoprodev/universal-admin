@@ -282,7 +282,6 @@ async function copyYAML() {
 
       <details class="bg-raised border border-subtle rounded-8 margin-bottom-24">
         <summary class="flex flex-items-center flex-gap-12 padding-x-16 padding-y-12 cursor-pointer">
-          <Icon name="copy" :size="16" class="shrink-0" />
           <span class="grow-1 min-width-0 text-body-2 font-weight-600 text-primary text-ellipsis">Show the YAML</span>
           <button type="button" class="a bg-transparent border-none padding-0 cursor-pointer text-body-2 font-weight-600 shrink-0" @click.prevent="copyYAML">Copy</button>
           <Icon name="down" :size="16" class="rotate-when-open shrink-0 text-muted" />
