@@ -6,6 +6,7 @@ import { state, table, column, toast, knownLabel, fetchLabels } from '../state.j
 import { inlineEditable, saveCell } from '../inline.js'
 import { readSort, writeSort, readFilters, activeFilters, optionLabel, isEmpty } from '../format.js'
 import DataTable from '../components/DataTable.vue'
+import ListSkeleton from '../components/ListSkeleton.vue'
 import Pager from '../components/Pager.vue'
 import FilterField from '../components/FilterField.vue'
 import FieldInput from '../components/FieldInput.vue'
@@ -396,17 +397,7 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
       </DataTable>
       <Pager :page="result.page" :per-page="result.per_page" :total="result.total" @page="setQuery({ p: $event > 1 ? String($event) : undefined })" />
     </template>
-    <!-- Loading: the list's own shape, real column names, a bar per cell. -->
-    <div v-else-if="loading" class="overflow-hidden bg-raised border border-subtle rounded-8" aria-busy="true" inert>
-      <table class="table table-compact text-body-2">
-        <thead>
-          <tr><th v-for="c in columns" :key="c.key" class="text-nowrap text-body-3 font-weight-500 text-muted text-left">{{ c.label }}</th></tr>
-        </thead>
-        <tbody class="skeleton">
-          <tr v-for="i in 8" :key="i"><td v-for="(c, j) in columns" :key="c.key" class="text-nowrap"><span>{{ ['Placeholder', 'Longer text', 'Short'][(i + j) % 3] }}</span></td></tr>
-        </tbody>
-      </table>
-    </div>
+    <ListSkeleton v-else-if="loading" :columns="columns" />
 
     <SidePanel ref="filterPanel" title="Filters" @submit="applyFilters">
       <div v-for="c in filterable" :key="c.name">

@@ -5,6 +5,7 @@ import { api } from '../api.js'
 import { view, table } from '../state.js'
 import { readSort, writeSort } from '../format.js'
 import DataTable from '../components/DataTable.vue'
+import ListSkeleton from '../components/ListSkeleton.vue'
 import Pager from '../components/Pager.vue'
 import Icon from '../components/Icon.vue'
 import PageHeader from '../components/PageHeader.vue'
@@ -40,6 +41,9 @@ async function load() {
     error.value = e.message
   }
 }
+// Another view starts empty: the last one's rows under this one's columns
+// would be wrong for a moment.
+watch(() => route.params.view, () => (result.value = null))
 watch(() => [route.params.view, route.query], load, { immediate: true, deep: true })
 
 let timer
@@ -65,7 +69,7 @@ function rowLink(row) {
   <NotFound v-if="!v" title="View not found" :detail="`There's no view called ${route.params.view} in the config.`" />
   <template v-else>
     <PageHeader :title="v.label">
-      <template v-if="result">{{ result.total.toLocaleString() }} {{ result.total === 1 ? 'row' : 'rows' }} · </template>
+      <template v-if="result">{{ result.total.toLocaleString() }} {{ result.total === 1 ? 'row' : 'rows' }} · </template><template v-else-if="!error"><span class="skeleton">00 rows</span> · </template>
       <template v-if="v.group_by">One row per {{ v.group_by.label.toLowerCase() }}, from <router-link :to="`/t/${v.table}`" class="a">{{ base?.label || v.table }}</router-link></template>
       <template v-else>Each row is one of <router-link :to="`/t/${v.table}`" class="a">{{ base?.label || v.table }}</router-link></template>
     </PageHeader>
@@ -80,5 +84,6 @@ function rowLink(row) {
       </DataTable>
       <Pager :page="result.page" :per-page="result.per_page" :total="result.total" @page="setQuery({ p: $event > 1 ? String($event) : undefined })" />
     </template>
+    <ListSkeleton v-else-if="!error" :columns="columns" />
   </template>
 </template>
