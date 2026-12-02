@@ -295,11 +295,16 @@ func (m *Manager) build(ctx context.Context, l config.Login, database string) (*
 		w, f := model.KindDefaults(string(r.Kind))
 		setup.Types = append(setup.Types, model.SetupType{Kind: string(r.Kind), Types: r.Types, Widget: w, Filter: f})
 	}
+	st := store.New(conn, schema, mdl)
+	setup.ViewSQL = map[string]string{}
+	for _, v := range mdl.Views {
+		setup.ViewSQL[v.Name] = st.ViewSQL(v)
+	}
 	return &Workspace{
 		Account:  l.Username,
 		Database: database,
 		DB:       conn,
-		Store:    store.New(conn, schema, mdl),
+		Store:    st,
 		Setup:    setup,
 		used:     time.Now(),
 	}, nil

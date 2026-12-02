@@ -81,7 +81,10 @@ test('the Setup page reads the config and offers it as YAML', async ({ page }) =
   await page.goto('setup')
   await expect(page.locator('summary', { hasText: 'Overview' })).toContainText('SQLite')
   await page.locator('summary', { hasText: 'How types are read' }).click()
-  await expect(page.locator('[data-types]')).toContainText('Any other type is read as text.')
+  await expect(page.locator('[data-types] dl', { has: page.getByText('Read as') })).toContainText('Text')
+  // Each view shows the query behind it, folded.
+  await page.locator('summary', { hasText: 'Show the SQL' }).first().click()
+  await expect(page.locator('pre', { hasText: 'FROM "orders" b' }).first()).toBeVisible()
   await page.locator('summary', { hasText: 'Overview' }).click()
   await expect(page.locator('[data-facts]')).toContainText('No login (SQLite has no accounts)')
   // What's off says what turns it on.
@@ -93,8 +96,9 @@ test('the Setup page reads the config and offers it as YAML', async ({ page }) =
   const status = page.locator('[data-setup-column]', { hasText: 'status' }).filter({ hasText: 'Choices' })
   await expect(status.locator('dd', { hasText: 'Active, Banned' })).toHaveAttribute('title', 'Set in your config file')
   await page.locator('summary', { hasText: 'Show the YAML' }).click()
-  await expect(page.locator('pre')).toContainText('connect: sqlite:./.e2e/shop.db')
-  await expect(page.locator('pre')).not.toContainText('$2a$')
+  const yaml = page.locator('details', { hasText: 'Show the YAML' }).locator('pre')
+  await expect(yaml).toContainText('connect: sqlite:./.e2e/shop.db')
+  await expect(yaml).not.toContainText('$2a$')
   expect(errors).toEqual([])
 })
 

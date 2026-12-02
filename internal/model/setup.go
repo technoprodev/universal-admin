@@ -25,6 +25,8 @@ type Setup struct {
 	ConfigFile string        `json:"config_file"` // the file in use; "" when there is none
 	Tables     []SetupTable  `json:"tables"`
 	Views      []*View       `json:"views"`
+	// ViewSQL is each view's query, written out to read (store.ViewSQL).
+	ViewSQL map[string]string `json:"view_sql"`
 	YAML       string        `json:"yaml"`
 	// Types says how this database's column types are read: which become
 	// which kind, and the input and filter each kind gets.

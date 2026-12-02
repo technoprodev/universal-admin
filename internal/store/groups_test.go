@@ -59,6 +59,30 @@ func TestFilterAcrossLinks(t *testing.T) {
 	})
 }
 
+// The query the Setup page shows for a view runs, on every engine, and
+// gives the view's columns under their labels.
+func TestViewSQLRuns(t *testing.T) {
+	each(t, func(t *testing.T, s *store.Store) {
+		for _, v := range s.Model.Views {
+			sql := s.ViewSQL(v)
+			if sql == "" {
+				t.Fatalf("%s: no SQL", v.Name)
+			}
+			r, err := s.Query(ctx, sql, store.QueryOptions{Timeout: 10 * time.Second})
+			if err != nil {
+				t.Fatalf("%s: %v\n%s", v.Name, err, sql)
+			}
+			want := len(v.Columns)
+			if v.GroupBy != nil {
+				want++
+			}
+			if len(r.Columns) != want || r.Columns[len(r.Columns)-1] != v.Columns[len(v.Columns)-1].Label {
+				t.Errorf("%s: columns %v\n%s", v.Name, r.Columns, sql)
+			}
+		}
+	})
+}
+
 func TestGroupedView(t *testing.T) {
 	each(t, func(t *testing.T, s *store.Store) {
 		r, err := s.ViewList(ctx, "by_city", store.ListParams{})

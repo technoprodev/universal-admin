@@ -28,7 +28,8 @@
         "types",
         "types_fallback",
         "processes",
-        "config_file"
+        "config_file",
+        "view_sql"
       ],
       "properties": {
         "database": {
@@ -176,6 +177,13 @@
         "config_file": {
           "type": "string",
           "description": "The config file in use, as it was given; empty when there is none (only --db)."
+        },
+        "view_sql": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Each view's query by the view's name, written out to read: columns under their labels, one join per line, without paging or search."
         }
       }
     },

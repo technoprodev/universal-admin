@@ -252,6 +252,64 @@ func (s *Store) aggregate(fn, expr string) string {
 // group column, with its totals. Search covers the group's value; sort
 // takes the group's key or a total's ("count", "sum(total)"), and starts at
 // the biggest count.
+// groupExprs is what a grouped view groups by: the column, and the name
+// of the row it links to when it's a link ("" otherwise).
+func (s *Store) groupExprs(p *viewPlan, g *model.ViewColumn) (group, label string, t *model.Table, err error) {
+	alias, t, err := p.aliasFor(g.Path)
+	if err != nil {
+		return "", "", nil, err
+	}
+	group = alias + "." + s.db.Quote(g.Column)
+	if c := t.Column(g.Column); c != nil && c.Relation != nil {
+		la, _, err := p.aliasFor(append(append([]string{}, g.Path...), t.Name+"."+g.Column))
+		if err != nil {
+			return "", "", nil, err
+		}
+		label = la + "." + s.db.Quote(c.Relation.Display)
+	}
+	return group, label, t, nil
+}
+
+// ViewSQL is the query behind a view, written out for people to read (the
+// Setup page shows it, to check or to take to the query page): each column
+// under its label, a link by its name, one join per line, without the
+// paging and search the list adds. "" when the view can't be planned.
+func (s *Store) ViewSQL(v *model.View) string {
+	p, err := s.planView(v)
+	if err != nil {
+		return ""
+	}
+	var cols []string
+	groupBy := ""
+	if g := v.GroupBy; g != nil {
+		group, label, _, err := s.groupExprs(p, g)
+		if err != nil {
+			return ""
+		}
+		shown := group
+		groupBy = "\nGROUP BY " + group
+		if label != "" {
+			shown = label
+			groupBy += ", " + label
+		}
+		cols = append(cols, shown+" AS "+s.db.Quote(g.Label))
+	}
+	for i, e := range p.exprs {
+		if p.labels[i] != "" {
+			e = p.labels[i] // a link shows its row's name
+		}
+		cols = append(cols, e+" AS "+s.db.Quote(v.Columns[i].Label))
+	}
+	var b strings.Builder
+	b.WriteString("SELECT " + strings.Join(cols, ",\n       "))
+	b.WriteString("\nFROM " + s.db.Quote(p.base.Name) + " b")
+	for _, j := range p.joins {
+		b.WriteString("\n" + strings.TrimPrefix(j, " "))
+	}
+	b.WriteString(groupBy)
+	return b.String()
+}
+
 func (s *Store) groupList(ctx context.Context, v *model.View, lp ListParams) (*ListResult, error) {
 	p, err := s.planView(v)
 	if err != nil {
@@ -265,18 +323,9 @@ func (s *Store) groupList(ctx context.Context, v *model.View, lp ListParams) (*L
 		return nil, err
 	}
 	g := v.GroupBy
-	gAlias, gTable, err := p.aliasFor(g.Path)
+	group, label, gTable, err := s.groupExprs(p, g)
 	if err != nil {
 		return nil, err
-	}
-	group := gAlias + "." + s.db.Quote(g.Column)
-	label := ""
-	if c := gTable.Column(g.Column); c != nil && c.Relation != nil {
-		la, _, err := p.aliasFor(append(append([]string{}, g.Path...), gTable.Name+"."+g.Column))
-		if err != nil {
-			return nil, err
-		}
-		label = la + "." + s.db.Quote(c.Relation.Display)
 	}
 	groupBy := " GROUP BY " + group
 	if label != "" {

@@ -53,7 +53,9 @@ test('every table, record, link and tab opens a real page', async ({ page }) => 
   await page.goto('setup')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Setup')
   const setup = await (await page.request.get('api/setup')).json()
-  await expect(page.locator('main details')).toHaveCount(3 + setup.tables.length) // the facts, how types are read, the YAML, then every table, hidden ones too
+  // The facts, how types are read, the YAML, then every table, hidden ones too
+  // (each view's folded SQL aside).
+  await expect(page.locator('main details').filter({ hasNotText: 'Show the SQL' })).toHaveCount(3 + setup.tables.length)
   await expectRealPage(page, 'the Setup page')
 
   for (const v of schema.views) {

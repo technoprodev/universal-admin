@@ -4,7 +4,6 @@ import { api } from '../api.js'
 import { toast } from '../state.js'
 import { optionLabel, rowsWords, bytesWords } from '../format.js'
 import Icon from '../components/Icon.vue'
-import ConfigMark from '../components/ConfigMark.vue'
 import PageHeader from '../components/PageHeader.vue'
 
 // How this admin is set up, in words, for reading only: the config file is
@@ -100,10 +99,6 @@ function columnPreview(t) {
   return names.length > 5 ? `${names.slice(0, 5).join(', ')} and ${names.length - 5} more` : names.join(', ')
 }
 
-function marks(t) {
-  return { config: t.config.length + t.columns.reduce((n, c) => n + c.config.length, 0) }
-}
-
 const kindWords = {
   string: 'Text', text: 'Long text', int: 'Whole number', decimal: 'Number', bool: 'Yes or no', date: 'Date', datetime: 'Date and time',
   time: 'Time', enum: 'Choice', json: 'JSON', binary: 'File data', relation: 'Link',
@@ -129,6 +124,9 @@ function columnLines(c) {
 }
 // What the admin works out from names when the database doesn't say; each
 // can be turned off in the config.
+// The kind any unlisted type becomes, for its input and filter.
+const fallbackKind = computed(() => setup.value?.types.find((k) => k.kind === setup.value.types_fallback))
+
 const nameRules = [
   ['A *_id column with no foreign key, when a table of that name exists', 'Links to it', 'type: int'],
   ['created_at, updated_at', 'Fill themselves in', 'auto: none'],
@@ -228,8 +226,25 @@ async function copyYAML() {
                 </div>
               </dl>
             </div>
+            <!-- Whatever isn't listed: read as the fallback kind, with its input and filter. -->
+            <div class="width-50 width-100-sm border-bottom border-subtle padding-y-12">
+              <div class="text-body-2 font-weight-700 text-primary margin-bottom-8">Any other type</div>
+              <dl class="margin-0 text-body-2">
+                <div class="flex flex-gap-12 padding-y-2">
+                  <dt class="text-muted shrink-0" style="width: 80px">Read as</dt>
+                  <dd class="margin-0 text-primary">{{ kindWords[setup.types_fallback] || setup.types_fallback }}</dd>
+                </div>
+                <div class="flex flex-gap-12 padding-y-2">
+                  <dt class="text-muted shrink-0" style="width: 80px">Input</dt>
+                  <dd class="margin-0 text-primary">{{ widgetWords[fallbackKind?.widget] || fallbackKind?.widget }}</dd>
+                </div>
+                <div class="flex flex-gap-12 padding-y-2">
+                  <dt class="text-muted shrink-0" style="width: 80px">Filter</dt>
+                  <dd class="margin-0 text-primary">{{ filterWords[fallbackKind?.filter] || fallbackKind?.filter }}</dd>
+                </div>
+              </dl>
+            </div>
           </div>
-          <p class="text-body-2 text-muted padding-y-12 margin-0">Any other type is read as {{ (kindWords[setup.types_fallback] || setup.types_fallback).toLowerCase() }}.</p>
 
           <div class="border-top border-subtle padding-y-12">
             <div class="text-body-2 font-weight-700 text-primary margin-bottom-8">From the database's rules</div>
@@ -242,13 +257,12 @@ async function copyYAML() {
 
           <div class="border-top border-subtle padding-y-12">
             <div class="text-body-2 font-weight-700 text-blue-dark-1 margin-bottom-8">Worked out from names</div>
-            <dl class="margin-0 text-body-2">
-              <div v-for="[when, then, off] in nameRules" :key="when" class="flex flex-wrap flex-gap-x-12 padding-y-4 border-bottom border-subtle">
-                <dt class="text-secondary" style="flex: 1 1 220px">{{ when }}</dt>
-                <dd class="margin-0 text-primary" style="flex: 1 1 160px">{{ then }}</dd>
-                <dd class="margin-0 text-muted" style="flex: 1 1 180px">Turn off: <code>{{ off }}</code></dd>
-              </div>
-            </dl>
+            <ul class="ul-unstyled margin-0 text-body-2">
+              <li v-for="[when, then, off] in nameRules" :key="when" class="padding-y-4">
+                <span class="text-secondary">{{ when }}:</span> <span class="text-primary font-weight-600">{{ then.toLowerCase() }}</span>
+                <span class="block text-body-3 text-muted">Undo with <code>{{ off }}</code></span>
+              </li>
+            </ul>
           </div>
         </div>
       </details>
@@ -257,7 +271,7 @@ async function copyYAML() {
         <summary class="flex flex-items-center flex-gap-12 padding-x-16 padding-y-12 cursor-pointer">
           <Icon name="copy" :size="16" class="shrink-0" />
           <span class="grow-1 min-width-0 text-body-2 font-weight-600 text-primary text-ellipsis">Show the YAML</span>
-          <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12 shrink-0" @click.prevent="copyYAML">Copy</button>
+          <button type="button" class="a bg-transparent border-none padding-0 cursor-pointer text-body-2 font-weight-600 shrink-0" @click.prevent="copyYAML">Copy</button>
           <Icon name="down" :size="16" class="rotate-when-open shrink-0 text-muted" />
         </summary>
         <div class="border-top border-subtle padding-16">
@@ -282,28 +296,27 @@ async function copyYAML() {
             <div class="flex flex-items-center flex-gap-8 margin-top-4">
               <span v-if="t.hidden" class="grow-1 min-width-0 text-body-2 text-muted text-ellipsis">{{ { only_listed: 'Hidden: not listed in the config', guess: "Hidden: a framework's bookkeeping table" }[t.hidden_by] || 'Hidden by the config' }}</span>
               <span v-else class="grow-1 min-width-0 text-body-2 text-muted text-ellipsis">{{ columnPreview(t) }}</span>
-              <ConfigMark v-if="marks(t).config" :text="marks(t).config + ' config'" class="shrink-0" />
             </div>
           </summary>
 
           <div class="border-top border-subtle margin-x-16 padding-y-16">
             <div class="text-body-2 font-weight-700 text-primary margin-bottom-4">Database</div>
             <dl class="flex flex-wrap text-body-2 margin-0 margin-bottom-12">
-              <dt class="width-25 width-100-sm text-muted padding-y-4">Table</dt>
-              <dd class="width-75 width-100-sm text-primary padding-y-4 margin-0 min-width-0"><code class="text-ellipsis block">{{ t.name }}</code></dd>
+              <dt class="width-25 width-40-sm text-muted padding-y-4 padding-right-12">Table</dt>
+              <dd class="width-75 width-60-sm text-primary padding-y-4 margin-0 min-width-0"><code class="text-ellipsis block">{{ t.name }}</code></dd>
               <template v-if="t.comment">
-                <dt class="width-25 width-100-sm text-muted padding-y-4">Note</dt>
-                <dd class="width-75 width-100-sm text-primary padding-y-4 margin-0">{{ t.comment }}</dd>
+                <dt class="width-25 width-40-sm text-muted padding-y-4 padding-right-12">Note</dt>
+                <dd class="width-75 width-60-sm text-primary padding-y-4 margin-0">{{ t.comment }}</dd>
               </template>
               <template v-if="sizeWords(t.name)">
-                <dt class="width-25 width-100-sm text-muted padding-y-4">Size</dt>
-                <dd class="width-75 width-100-sm text-primary padding-y-4 margin-0">{{ sizeWords(t.name) }}</dd>
+                <dt class="width-25 width-40-sm text-muted padding-y-4 padding-right-12">Size</dt>
+                <dd class="width-75 width-60-sm text-primary padding-y-4 margin-0">{{ sizeWords(t.name) }}</dd>
               </template>
-              <dt class="width-25 width-100-sm text-muted padding-y-4">Row key</dt>
-              <dd class="width-75 width-100-sm text-primary padding-y-4 margin-0">{{ t.key_from === 'unique' ? `${t.primary_key}: no primary key, so this unique column tells rows apart` : t.primary_key || 'None: rows can be viewed and added, not changed' }}</dd>
+              <dt class="width-25 width-40-sm text-muted padding-y-4 padding-right-12">Row key</dt>
+              <dd class="width-75 width-60-sm text-primary padding-y-4 margin-0">{{ t.key_from === 'unique' ? `${t.primary_key}: no primary key, so this unique column tells rows apart` : t.primary_key || 'None: rows can be viewed and added, not changed' }}</dd>
               <template v-if="t.indexes.length">
-                <dt class="width-25 width-100-sm text-muted padding-y-4">Indexes</dt>
-                <dd class="width-75 width-100-sm padding-y-4 margin-0">
+                <dt class="width-25 width-40-sm text-muted padding-y-4 padding-right-12">Indexes</dt>
+                <dd class="width-75 width-60-sm padding-y-4 margin-0">
                   <div v-for="ix in t.indexes" :key="ix.name" class="flex flex-wrap flex-gap-x-8 text-primary">
                     <span>{{ ix.columns.join(', ') }}</span>
                     <span class="text-muted">{{ [ix.primary ? 'primary key' : ix.unique ? 'unique' : '', ix.partial ? 'some rows only' : ''].filter(Boolean).join(', ') }}</span>
@@ -324,9 +337,9 @@ async function copyYAML() {
                   ['Import from CSV', t.import ? 'Allowed' : 'Off', 'import'],
                   ['Empty the table', t.empty ? 'Allowed' : 'Off', 'empty'],
                 ]" :key="row[0]">
-                  <dt class="width-25 width-100-sm text-muted padding-y-4">{{ row[0] }}</dt>
+                  <dt class="width-25 width-40-sm text-muted padding-y-4 padding-right-12">{{ row[0] }}</dt>
                   <dd
-                    class="width-75 width-100-sm padding-y-4 margin-0"
+                    class="width-75 width-60-sm padding-y-4 margin-0"
                     :class="sourceClass[from(t, row[2]) ? 'config' : t.guessed.includes(row[2]) ? 'name' : '']"
                     :title="from(t, row[2]) ? sourceTitle.config : t.guessed.includes(row[2]) ? sourceTitle.name : null"
                   >{{ row[1] }}</dd>
@@ -368,11 +381,12 @@ async function copyYAML() {
       <template v-if="setup.views.length">
         <h2 class="text-body-1 font-weight-700 text-primary margin-top-24 margin-bottom-8">Views</h2>
         <div v-for="v in setup.views" :key="v.name" class="bg-raised border border-subtle rounded-8 padding-x-16 padding-y-12 margin-bottom-8">
-          <div class="flex flex-items-center flex-gap-8">
-            <span class="grow-1 min-width-0 text-body-2 font-weight-600 text-primary text-ellipsis">{{ v.label }}</span>
-            <ConfigMark class="shrink-0" />
-          </div>
+          <div class="text-body-2 font-weight-600 text-primary">{{ v.label }}</div>
           <p class="text-body-2 text-muted">One row per {{ v.group_by ? v.group_by.label.toLowerCase() + ' of ' + v.table : v.table }}, showing {{ v.columns.map((c) => c.label).join(', ') }}</p>
+          <details v-if="setup.view_sql?.[v.name]" class="margin-top-8">
+            <summary class="inline-flex flex-items-center flex-gap-4 cursor-pointer text-body-3 font-weight-600 text-primary-1">Show the SQL <Icon name="down" :size="14" class="rotate-when-open" /></summary>
+            <pre data-mono class="bg-sunken rounded-4 padding-12 text-primary margin-top-8">{{ setup.view_sql[v.name] }}</pre>
+          </details>
         </div>
       </template>
     </template>
