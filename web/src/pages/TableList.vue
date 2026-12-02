@@ -318,7 +318,7 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
           <span v-if="chips.length" class="inline-flex flex-items-center flex-justify-center padding-x-4 rounded-4 text-body-4 font-weight-700 bg-primary-1 text-white" style="min-width: 18px; height: 18px">{{ chips.length }}</span>
         </button>
         <!-- Which columns the list shows, for this person, in this browser. -->
-        <button type="button" popovertarget="columns-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-8 shrink-0" aria-label="Columns" title="Columns"><Icon name="columns" :size="16" /></button>
+        <button type="button" popovertarget="columns-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-0 flex flex-items-center flex-justify-center shrink-0" style="width: var(--control-h)" aria-label="Columns" title="Columns"><Icon name="columns" :size="16" /></button>
         <div id="columns-menu" popover class="menu menu-end padding-4 bg-raised border border-subtle rounded-8 shadow-3" style="max-height: 70vh; overflow-y: auto">
           <div class="padding-x-12 padding-y-8 text-body-3 font-weight-600 text-muted">Show in the list</div>
           <label v-for="c in t.columns" :key="c.name" class="flex flex-items-center flex-gap-8 padding-x-12 padding-y-4 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap">
@@ -331,7 +331,7 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
           </div>
         </div>
         <!-- Less frequent actions on the whole table. -->
-        <button type="button" popovertarget="table-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-8 shrink-0" aria-label="More actions"><Icon name="more" :size="16" /></button>
+        <button type="button" popovertarget="table-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-0 flex flex-items-center flex-justify-center shrink-0" style="width: var(--control-h)" aria-label="More actions"><Icon name="more" :size="16" /></button>
         <div id="table-menu" ref="tableMenu" popover class="menu menu-end padding-4 bg-raised border border-subtle rounded-8 shadow-3">
           <button type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="downloadCSV">
             <Icon name="download" :size="16" /> {{ chips.length || search ? 'Download these rows (CSV)' : 'Download all rows (CSV)' }}
