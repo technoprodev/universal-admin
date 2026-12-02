@@ -67,7 +67,9 @@ const overview = computed(() => {
       ['Engine', [driverName[d.driver], d.version].filter(Boolean).join(' ')],
       [d.driver === 'sqlite' ? 'File' : 'Server', d.server],
       ...(d.driver === 'sqlite' ? [] : [['Database', d.name]]),
-      ...(d.account ? [['Connected as', d.account]] : []),
+      // Logged in, when people use their own accounts; a fixed account is
+      // only what the admin connects with.
+      ...(d.account ? [[s.login.mode === 'accounts' ? 'Logged in as' : 'Connected as', d.account]] : []),
     ],
     admin,
   }
