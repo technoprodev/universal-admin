@@ -403,7 +403,7 @@ async function copyYAML() {
               Show the SQL <Icon name="down" :size="14" class="rotate-when-open" />
               <button type="button" class="a bg-transparent border-none padding-0 cursor-pointer text-body-3 font-weight-600 margin-left-auto" @click.prevent="copySQL(v)">Copy</button>
             </summary>
-            <pre data-mono class="bg-sunken rounded-4 padding-16 text-primary margin-top-12">{{ setup.view_sql[v.name] }}</pre>
+            <div class="padding-top-12"><pre data-mono class="bg-sunken rounded-4 padding-16 text-primary">{{ setup.view_sql[v.name] }}</pre></div>
           </details>
         </div>
       </template>
