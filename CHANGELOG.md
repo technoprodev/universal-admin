@@ -2,6 +2,14 @@
 
 Each release's notes. The release workflow publishes a version's section as its notes on GitHub, so each version gets a `## <version>` heading.
 
+## 1.0.1
+
+- The app now shows its own font, Plus Jakarta Sans, from the program itself; before, everyone saw their system's font.
+- SQLite columns declared `TINYINT(1)`, as Laravel writes `boolean()`, are yes or no, as on MySQL.
+- In a Laravel database, Laravel's own `cache`, `jobs` and `sessions` tables are hidden like its other bookkeeping tables (only when they have Laravel's shape, so a job board's `jobs` stays).
+- A foreign key that points at a table that isn't there (SQLite allows it) no longer stops the admin from starting: the column shows its plain value.
+- Built on Alloy CSS 1.4.0.
+
 ## 1.0.0
 
 The first release. Inspired by Adminer, made for people: point it at SQLite, MySQL or PostgreSQL and get an admin panel your team can read, in one program with nothing else to install.
