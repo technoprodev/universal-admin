@@ -172,7 +172,8 @@ func sqliteKind(declared string) dbschema.Kind {
 	switch {
 	case t == "":
 		return dbschema.KindString
-	case strings.HasPrefix(t, "BOOL"):
+	case strings.HasPrefix(t, "BOOL"), strings.HasPrefix(strings.ReplaceAll(t, " ", ""), "TINYINT(1)"):
+		// TINYINT(1): how Laravel (and MySQL habits) declare a yes/no.
 		return dbschema.KindBool
 	case strings.Contains(t, "DATETIME") || strings.Contains(t, "TIMESTAMP"):
 		return dbschema.KindDateTime
