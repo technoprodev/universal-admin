@@ -1,0 +1,308 @@
+"""Writes the site's guide pages (site/rails/, site/laravel/, site/django/,
+site/deploy/) from one template, so their header, footer and look can't
+drift apart. Run it after changing this file, and commit what it writes:
+
+    python3 scripts/site-pages.py
+
+Every claim here is true of the program on main and checked on the guide's
+sample (/try/?sample=rails and so on, from try/frameworks.py); the pictures
+come from web/scripts/guide-shots.mjs.
+"""
+import html
+import os
+
+ROOT = os.path.join(os.path.dirname(__file__), "..", "site")
+GH = "https://" + "git" + "hub.com/technoprodev/universal-admin"
+
+
+def code(text):
+    return f'<pre class="bg-inverse text-inverse rounded-8 padding-20 margin-bottom-16"><code>{html.escape(text.strip())}</code></pre>'
+
+
+def table(rows, head=("It sees", "It does")):
+    body = "".join(f'<tr><td class="text-primary">{a}</td><td>{b}</td></tr>' for a, b in rows)
+    return f'''<div class="overflow-x-auto border border-subtle rounded-8 margin-bottom-24" tabindex="0" role="region" aria-label="{head[0]}">
+        <table class="table table-compact text-body-2" style="min-width: 520px">
+          <thead><tr><th class="text-left text-body-3 font-weight-500 text-muted">{head[0]}</th><th class="text-left text-body-3 font-weight-500 text-muted">{head[1]}</th></tr></thead>
+          <tbody class="text-secondary">{body}</tbody>
+        </table>
+      </div>'''
+
+
+def h2(text):
+    return f'<h2 class="h5 font-weight-700 text-primary margin-top-40 margin-bottom-12">{text}</h2>'
+
+
+def p(text, cls="text-body-1 text-secondary margin-bottom-16"):
+    return f'<p class="{cls}">{text}</p>'
+
+
+def page(slug, title, description, h1, lead, body, sample=None, shot=None, shot_alt=""):
+    buttons = []
+    if sample:
+        buttons.append(f'<a href="/try/?sample={sample}" class="button bg-primary-1 border-primary-1 text-white hover-bg-primary-2 font-weight-600 padding-x-20">Open the {sample.capitalize()} sample in your browser</a>')
+    buttons.append('<a href="/#start" class="button bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-20">Get Universal Admin</a>')
+    picture = f'<img src="/images/guides/{shot}.png" width="1280" height="796" alt="{html.escape(shot_alt)}" class="rounded-8 border border-subtle shadow-2 margin-bottom-12" loading="lazy">' if shot else ""
+    return f'''<!doctype html>
+<!-- Written by scripts/site-pages.py: change that file, not this one. -->
+<html lang="en" class="scrollbar-thin">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{html.escape(title)}</title>
+  <meta name="description" content="{html.escape(description)}">
+  <link rel="canonical" href="https://universaladmin.dev/{slug}/">
+  <meta property="og:url" content="https://universaladmin.dev/{slug}/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Universal Admin">
+  <meta property="og:title" content="{html.escape(title)}">
+  <meta property="og:description" content="{html.escape(description)}">
+  <meta property="og:image" content="https://universaladmin.dev/images/card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23125182'/%3E%3Ctext x='16' y='22' font-family='sans-serif' font-size='18' font-weight='700' fill='white' text-anchor='middle'%3EU%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.4.0/dist/alloy.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.4.0/dist/themes/dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    @font-face {{ font-family: "Plus Jakarta Sans"; font-style: normal; font-display: swap; font-weight: 200 800; src: url(/fonts/plus-jakarta-sans-latin-wght-normal.woff2) format("woff2-variations"); }}
+    :root {{
+      --brand-primary-1: hsl(205, 75%, 28%);
+      --brand-primary-2: hsl(205, 78%, 24%);
+      --brand-primary-light-1: hsl(205, 70%, 96%);
+      --brand-dark-primary-1: hsl(205, 50%, 62%);
+      --brand-dark-primary-2: hsl(205, 55%, 70%);
+      --brand-dark-on-primary: hsl(205, 30%, 8%);
+      --control-radius: 6px;
+    }}
+    pre, code {{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }}
+    pre {{ margin: 0; overflow-x: auto; white-space: pre; line-height: 1.6; }}
+    pre code {{ white-space: inherit; }} /* Alloy wraps code; a code block scrolls instead, so YAML keeps its lines */
+    img {{ display: block; width: 100%; height: auto; }}
+  </style>
+</head>
+<body class="bg-base">
+<header class="sticky top-0 z-3 bg-raised border-bottom border-subtle">
+  <div class="container-1320 flex flex-items-center flex-gap-16 padding-x-24 padding-x-16-sm padding-y-12">
+    <a href="/" class="a a-color-reset flex flex-items-center flex-gap-8 text-primary">
+      <span class="inline-flex flex-items-center flex-justify-center size-28px rounded-4 bg-primary-1 text-white font-weight-700 text-body-2" aria-hidden="true">U</span>
+      <span class="font-weight-700">Universal Admin</span>
+    </a>
+    <nav class="flex flex-gap-20 margin-left-auto text-body-2 hidden-sm" aria-label="Guides">
+      <a href="/rails/" class="a a-color-reset text-secondary hover-text-primary">Rails</a>
+      <a href="/laravel/" class="a a-color-reset text-secondary hover-text-primary">Laravel</a>
+      <a href="/django/" class="a a-color-reset text-secondary hover-text-primary">Django</a>
+      <a href="/deploy/" class="a a-color-reset text-secondary hover-text-primary">Deploy</a>
+      <a href="/try/" class="a a-color-reset text-secondary hover-text-primary">Try it</a>
+    </nav>
+    <a href="{GH}" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 margin-left-auto-sm">GitHub</a>
+  </div>
+</header>
+<main class="container-960 padding-x-24 padding-x-16-sm padding-top-60 padding-top-40-sm padding-bottom-60">
+  <h1 class="h3 h4-sm font-weight-700 text-primary margin-bottom-12">{h1}</h1>
+  <p class="text-body-1 text-secondary margin-bottom-24">{lead}</p>
+  <div class="flex flex-wrap flex-gap-8 margin-bottom-32">{"".join(buttons)}</div>
+  {picture}
+  {body}
+</main>
+<footer class="border-top border-subtle">
+  <div class="container-1320 flex flex-wrap flex-items-center flex-justify-between flex-gap-x-16 flex-gap-y-4 padding-x-24 padding-x-16-sm padding-y-20 text-body-3 text-muted">
+    <span>Universal Admin · MIT license</span>
+    <span>Built with Go, Vue and <a class="a text-secondary" href="https://alloyhtml.com">Alloy CSS</a> · <a class="a text-secondary" href="{GH}/releases">Changelog</a> · <a class="a text-secondary" href="{GH}">GitHub</a></span>
+  </div>
+</footer>
+</body>
+</html>
+'''
+
+
+def guess_note():
+    return p('Every guess is only a default. When one is wrong, <code>universal-admin init</code> writes a config file from your database, one line per column, and a line in it changes the guess. <a class="a text-primary-1" href="' + GH + '#the-app">Every setting</a> is in the README.', "text-body-2 text-secondary margin-bottom-16")
+
+
+PAGES = {}
+
+PAGES["rails"] = page(
+    "rails",
+    "An admin for your Rails app's database · Universal Admin",
+    "Point Universal Admin at your Rails app's database: links by name, has_secure_password hidden, timestamps filled in, schema_migrations out of the way. No gem, no routes, no code in your app.",
+    "An admin for your Rails app's database",
+    "Point Universal Admin at the database your Rails app already uses. It reads Rails' conventions on its own, so your team sees names instead of ids from the first run. No gem, no routes, no code added to your app.",
+    "\n  ".join([
+        h2("Run it"),
+        p("New Rails apps keep their development database in <code>storage/</code>. Point the admin at it, or at your Postgres or MySQL database:"),
+        code("""
+./universal-admin --db sqlite:./storage/development.sqlite3
+./universal-admin --db postgres://localhost/myapp_development
+"""),
+        h2("What it reads from a Rails app"),
+        table([
+            ("<code>user_id</code> with no foreign key, and a <code>users</code> table", "A link that shows the user's name, picked by typing it. The user's page gets a tab of the rows that point to it. (Rails apps often skip foreign keys; the name is enough.)"),
+            ("<code>password_digest</code> from has_secure_password", "Hidden: never read, never written"),
+            ("<code>created_at</code>, <code>updated_at</code>", "Filled in on save, shown read-only"),
+            ("<code>products_count</code> from counter_cache", "Read-only: your app keeps that count"),
+            ("<code>schema_migrations</code>, <code>ar_internal_metadata</code>", "Hidden"),
+            ("<code>commentable_type</code> and <code>commentable_id</code> (polymorphic)", "Shown as plain values for now, not as a link"),
+        ]),
+        p("Rails enums stored as integers show as numbers until you name them, in one line of the config:"),
+        code("""
+databases:
+  development:
+    tables:
+      products:
+        columns:
+          status: {type: enum, options: [{value: 0, label: Draft}, {value: 1, label: Published}, {value: 2, label: Archived}]}
+"""),
+        guess_note(),
+        h2("Next to your app in production"),
+        p("With Kamal, add it as an accessory. Leave the password out of the database URL, so people log in with their own database accounts, and give it a key for their logins in <code>.kamal/secrets</code>:"),
+        code("""
+accessories:
+  admin:
+    image: ghcr.io/technoprodev/universal-admin:latest
+    host: 192.168.0.1
+    port: "127.0.0.1:8080:8080"
+    cmd: --db postgres://myapp-db/myapp_production
+    env:
+      secret:
+        - UA_SESSION_SECRET
+"""),
+        p('More ways to run it on a server, and how to put it behind HTTPS: <a class="a text-primary-1" href="/deploy/">Deploy</a>.', "text-body-2 text-secondary"),
+    ]),
+    sample="rails", shot="rails", shot_alt="A Rails store's page: its owner shown by name, and a tab of its products",
+)
+
+PAGES["laravel"] = page(
+    "laravel",
+    "An admin for your Laravel app's database · Universal Admin",
+    "Point Universal Admin at your Laravel app's database: links from foreignId()->constrained(), passwords and remember tokens hidden, Laravel's own tables out of the way. No package, no panel to write.",
+    "An admin for your Laravel app's database",
+    "Point Universal Admin at the database your Laravel app already uses. It reads the foreign keys your migrations declare and Laravel's naming, so your team gets a clear admin without a package or a resource class per model.",
+    "\n  ".join([
+        h2("Run it"),
+        p("A new Laravel app keeps its SQLite database in <code>database/</code>; MySQL and Postgres work the same way:"),
+        code("""
+./universal-admin --db sqlite:./database/database.sqlite
+./universal-admin --db mysql://root@127.0.0.1:3306/laravel
+"""),
+        h2("What it reads from a Laravel app"),
+        table([
+            ("<code>foreignId('user_id')->constrained()</code>", "A link that shows the user's name; the user's page gets tabs of their posts and comments, with counts"),
+            ("<code>password</code>, <code>remember_token</code>", "Hidden: never read, never written"),
+            ("<code>created_at</code>, <code>updated_at</code>", "Filled in on save, shown read-only"),
+            ("<code>email_verified_at</code>", "A date and time, shown in each viewer's own time"),
+            ("<code>boolean()</code> columns (<code>tinyint(1)</code>)", "Yes or No, settable on many rows at once"),
+            ("A pivot table such as <code>category_post</code>", "A linking table, out of the sidebar until you ask for it"),
+            ("<code>migrations</code>, <code>failed_jobs</code>, <code>password_reset_tokens</code>, <code>personal_access_tokens</code>, <code>job_batches</code>, <code>cache_locks</code>; and <code>cache</code>, <code>jobs</code>, <code>sessions</code> when they have Laravel's shape", "Hidden"),
+        ]),
+        guess_note(),
+        h2("Next to your app in production"),
+        p('Run it on the same server, with the database URL your app uses minus the password, so people log in with their own database accounts. Docker, systemd and HTTPS: <a class="a text-primary-1" href="/deploy/">Deploy</a>.'),
+    ]),
+    sample="laravel", shot="laravel", shot_alt="A Laravel user's page: name and email, and tabs of their comments and posts",
+)
+
+PAGES["django"] = page(
+    "django",
+    "An admin for your Django app's database · Universal Admin",
+    "Point Universal Admin at your Django project's database: ForeignKeys as links by name, passwords hidden, Django's bookkeeping tables out of the way. Nothing to register, no ModelAdmin to write.",
+    "An admin for your Django app's database",
+    "Django's admin is great once you write a ModelAdmin for each model. Universal Admin needs none: point it at your project's database and every table is there, read the way a person would read it.",
+    "\n  ".join([
+        h2("Run it"),
+        p("A new Django project keeps its SQLite database next to <code>manage.py</code>:"),
+        code("""
+./universal-admin --db sqlite:./db.sqlite3
+./universal-admin --db postgres://localhost/mysite
+"""),
+        h2("What it reads from a Django project"),
+        table([
+            ("A <code>ForeignKey</code> (<code>question_id</code>)", "A link that shows the question's text; the question's page gets a tab of its choices, with a count"),
+            ("<code>auth_user.password</code>", "Hidden: never read, never written"),
+            ("<code>django_migrations</code>, <code>django_session</code>, <code>django_content_type</code>, <code>django_admin_log</code>", "Hidden"),
+            ("Tables named <code>app_model</code> (<code>polls_choice</code>)", "Labelled \"Polls choice\"; one line of config renames it"),
+        ]),
+        p("Renaming a table and a column:"),
+        code("""
+databases:
+  db:
+    tables:
+      polls_choice:
+        label: Choices
+        columns:
+          choice_text: {label: Choice}
+"""),
+        guess_note(),
+        h2("Next to your app in production"),
+        p('Run it beside your project with the database URL minus the password, so people log in with their own database accounts. Docker, systemd and HTTPS: <a class="a text-primary-1" href="/deploy/">Deploy</a>.'),
+    ]),
+    sample="django", shot="django", shot_alt="A Django poll's choices, each showing its question's text",
+)
+
+PAGES["deploy"] = page(
+    "deploy",
+    "Run Universal Admin on a server · Universal Admin",
+    "Run Universal Admin on a server for your whole team: one program as a service, Docker, Docker Compose, Kamal, and HTTPS behind Caddy or nginx.",
+    "Run it on a server for your whole team",
+    "It's one program: put it on a server, and everyone opens it in a browser and logs in with their own database account. The database checks the password, and each account's rights decide what that person sees and may change.",
+    "\n  ".join([
+        h2("The one rule"),
+        p("Leave the password out of the database URL (<code>postgres://db.example.com/shop</code>), so people log in. With the password in the URL, nobody logs in, so the admin only answers on the machine it runs on, and refuses requests that come through a proxy."),
+        h2("As a service (systemd)"),
+        p("Put the program and a two-line config in a folder:"),
+        code("""
+# /opt/universal-admin/config.yaml
+connect: postgres://localhost/shop
+"""),
+        code("""
+# /etc/systemd/system/universal-admin.service
+[Service]
+ExecStart=/opt/universal-admin/universal-admin --config /opt/universal-admin/config.yaml
+WorkingDirectory=/opt/universal-admin
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+"""),
+        p("On its first start it writes the key for people's logins next to the config, as <code>.universal-admin-secret</code>, readable by its owner only, so logins survive restarts."),
+        h2("Docker"),
+        code("""
+docker run -p 8080:8080 -e UA_SESSION_SECRET=change-me-to-32-or-more-characters \\
+  ghcr.io/technoprodev/universal-admin --db postgres://db.example.com/shop
+"""),
+        p("In a container, set <code>UA_SESSION_SECRET</code> (32 characters or more), since the container's disk is thrown away. To use a config file, mount its folder at <code>/data</code>."),
+        h2("Docker Compose, beside your database"),
+        code("""
+services:
+  admin:
+    image: ghcr.io/technoprodev/universal-admin:latest
+    command: --db postgres://db/shop
+    environment:
+      UA_SESSION_SECRET: ${UA_SESSION_SECRET}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on: [db]
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: shop
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+"""),
+        h2("Kamal"),
+        p('As an accessory beside a Rails app: see <a class="a text-primary-1" href="/rails/">the Rails guide</a>.'),
+        h2("HTTPS"),
+        p("Put any reverse proxy in front. With Caddy, which gets the certificate by itself:"),
+        code("""
+admin.example.com {
+  reverse_proxy 127.0.0.1:8080
+}
+"""),
+        p("To serve it under a path such as <code>/admin/</code>, have the proxy strip that prefix and set <code>base_path: /admin/</code> in the config, so links and files point the right way."),
+        p(f'Everything else (every setting, the config file, checking it with <code>universal-admin check</code>) is in <a class="a text-primary-1" href="{GH}#running-it-on-a-server">the README</a>.', "text-body-2 text-secondary"),
+    ]),
+)
+
+for slug, text in PAGES.items():
+    os.makedirs(os.path.join(ROOT, slug), exist_ok=True)
+    with open(os.path.join(ROOT, slug, "index.html"), "w") as f:
+        f.write(text)
+    print("wrote site/%s/index.html" % slug)
