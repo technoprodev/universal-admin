@@ -308,5 +308,9 @@ go build ./cmd/universal-admin</code></pre>
     setTimeout(() => { e.target.textContent = 'Copy' }, 2000)
   })
 </script>
+<script>
+  // A link in the phone menu jumps on the page, which leaves the menu open on top of it; close it.
+  document.querySelectorAll('#site-menu a').forEach((a) => a.addEventListener('click', () => document.getElementById('site-menu').hidePopover()))
+</script>
 </body>
 </html>

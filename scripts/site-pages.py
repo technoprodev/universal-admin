@@ -122,6 +122,10 @@ def page(slug, title, description, h1, lead, body, sample=None, shot=None, shot_
     <span>Built with Go, Vue and <a class="a text-secondary" href="https://alloyhtml.com">Alloy CSS</a> · <a class="a text-secondary" href="{GH}/releases">Changelog</a> · <a class="a text-secondary" href="{GH}">GitHub</a></span>
   </div>
 </footer>
+<script>
+  // A link in the phone menu jumps on the page, which leaves the menu open on top of it; close it.
+  document.querySelectorAll('#site-menu a').forEach((a) => a.addEventListener('click', () => document.getElementById('site-menu').hidePopover()))
+</script>
 </body>
 </html>
 '''
