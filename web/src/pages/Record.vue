@@ -130,6 +130,16 @@ watch(barEnd, (el, old) => {
 })
 onBeforeUnmount(() => barWatch.disconnect())
 
+// Reset puts every unsaved change back, without asking: the toast offers
+// Undo, which brings the changes back, as closing a query tab does.
+function reset() {
+  const edits = {}
+  for (const k of changed.value) edits[k] = JSON.parse(JSON.stringify(form[k] ?? null))
+  errors.value = {}
+  for (const k of Object.keys(edits)) form[k] = JSON.parse(JSON.stringify(original.value[k] ?? null))
+  toast('Changes put back.', 'info', { label: 'Undo', run: () => Object.assign(form, edits) })
+}
+
 // Ctrl/Cmd+Enter saves from anywhere in the form.
 function onKey(e) {
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && editable.value && !saving.value) {
@@ -306,6 +316,7 @@ onBeforeRouteLeave(() => {
           <span class="flex flex-items-center flex-gap-12 margin-left-auto">
           <span class="text-body-3 text-muted hidden-md">Ctrl/⌘ + Enter</span>
           <span v-if="!creating" class="text-body-3 text-muted">{{ changed.length ? `${changed.length} unsaved ${changed.length === 1 ? 'change' : 'changes'}` : 'No changes' }}</span>
+          <button v-if="!creating && changed.length" type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12" :disabled="saving" @click="reset">Reset</button>
           <button type="submit" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 padding-x-20" :disabled="saving">
             {{ saving ? 'Saving...' : creating ? 'Create' : 'Save' }}
           </button>
