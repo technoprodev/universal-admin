@@ -24,9 +24,44 @@ var frameworkTables = map[string]string{
 	"__efmigrationshistory": "Entity Framework", "sequelizemeta": "Sequelize", "typeorm_metadata": "TypeORM",
 }
 
-// frameworkTable names the framework a table belongs to, or "".
-func frameworkTable(name string) string {
-	return frameworkTables[strings.ToLower(name)]
+// frameworkCompanions are bookkeeping tables a framework makes under
+// ordinary names: Laravel 11's cache, jobs and sessions. They count as the
+// framework's only with its column shape (a job board's jobs table is
+// data) and beside one of its unmistakable tables.
+var frameworkCompanions = map[string]struct {
+	framework string
+	columns   []string
+}{
+	"cache":    {"Laravel", []string{"key", "value", "expiration"}},
+	"jobs":     {"Laravel", []string{"queue", "payload", "attempts", "available_at"}},
+	"sessions": {"Laravel", []string{"payload", "last_activity"}},
+}
+
+// frameworkSigns are the tables that settle which framework made a database.
+var frameworkSigns = map[string][]string{"Laravel": {"failed_jobs", "cache_locks", "job_batches", "password_reset_tokens"}}
+
+// frameworkTable names the framework a table of s belongs to, or "".
+func frameworkTable(s *dbschema.Schema, name string) string {
+	lower := strings.ToLower(name)
+	if f := frameworkTables[lower]; f != "" {
+		return f
+	}
+	c, ok := frameworkCompanions[lower]
+	t := s.Table(name)
+	if !ok || t == nil {
+		return ""
+	}
+	for _, col := range c.columns {
+		if t.Column(col) == nil {
+			return ""
+		}
+	}
+	for _, sign := range frameworkSigns[c.framework] {
+		if s.Table(sign) != nil {
+			return c.framework
+		}
+	}
+	return ""
 }
 
 var secretName = regexp.MustCompile(`(?i)^(password|passwd|pass_hash|secret|api_key|token|otp_secret|salt)$|(password|_digest|_token|_secret|_hash|_salt)$|^encrypted_`)
