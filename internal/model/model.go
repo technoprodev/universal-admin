@@ -471,19 +471,29 @@ func (r *resolver) relation(where string, dt *dbschema.Table, dc *dbschema.Colum
 		return nil, false // the config set another type on purpose
 	}
 
+	// A foreign key the database itself holds can point at a table or column
+	// that isn't there (SQLite allows it): the column then shows its raw
+	// value. Only the config's own mistakes are reported.
+	fromConfig := cc.Relation != nil
 	target := r.s.Table(out.Table)
 	if target == nil {
-		r.missing("%s.relation: no such table %q", where, out.Table)
+		if fromConfig {
+			r.missing("%s.relation: no such table %q", where, out.Table)
+		}
 		return nil, false
 	}
 	if out.Key == "" {
 		out.Key = target.SinglePrimaryKey()
 		if out.Key == "" {
-			r.fail("%s.relation: %s has no single primary key, so set relation.key", where, out.Table)
+			if fromConfig {
+				r.fail("%s.relation: %s has no single primary key, so set relation.key", where, out.Table)
+			}
 			return nil, false
 		}
 	} else if target.Column(out.Key) == nil {
-		r.missing("%s.relation.key: %s has no column %q", where, out.Table, out.Key)
+		if fromConfig {
+			r.missing("%s.relation.key: %s has no column %q", where, out.Table, out.Key)
+		}
 		return nil, false
 	}
 	if out.Display == "" {

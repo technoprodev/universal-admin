@@ -31,3 +31,19 @@ func TestLaravelCompanionTables(t *testing.T) {
 		t.Errorf("a queue-shaped jobs table with no other sign was taken for %s bookkeeping", got)
 	}
 }
+
+// SQLite lets a foreign key point at a table that isn't there. The admin
+// still starts, and the column shows its raw value.
+func TestForeignKeyToAMissingTable(t *testing.T) {
+	orders := &dbschema.Table{Name: "orders", PrimaryKey: []string{"id"},
+		Columns:     []*dbschema.Column{{Name: "id", Kind: dbschema.KindInt}, {Name: "user_id", Kind: dbschema.KindInt}},
+		ForeignKeys: []dbschema.ForeignKey{{Column: "user_id", RefTable: "users", RefColumn: "id"}},
+	}
+	m, err := Resolve(dbOf(parse(t, "")), &dbschema.Schema{Tables: []*dbschema.Table{orders}})
+	if err != nil {
+		t.Fatalf("a dangling foreign key stopped the admin: %v", err)
+	}
+	if c := m.Table("orders").Column("user_id"); c == nil || c.Relation != nil {
+		t.Errorf("user_id should be a plain column: %+v", c)
+	}
+}
