@@ -6,4 +6,6 @@
   <url><loc>https://universaladmin.dev/laravel/</loc></url>
   <url><loc>https://universaladmin.dev/django/</loc></url>
   <url><loc>https://universaladmin.dev/deploy/</loc></url>
+  <url><loc>https://universaladmin.dev/adminer/</loc></url>
+  <url><loc>https://universaladmin.dev/security/</loc></url>
 </urlset>

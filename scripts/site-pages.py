@@ -106,7 +106,7 @@ def page(slug, title, description, h1, lead, body, sample=None, shot=None, shot_
 </main>
 <footer class="border-top border-subtle">
   <div class="container-1320 flex flex-wrap flex-items-center flex-justify-between flex-gap-x-16 flex-gap-y-4 padding-x-24 padding-x-16-sm padding-y-20 text-body-3 text-muted">
-    <span>Universal Admin · MIT license</span>
+    <span>Universal Admin · MIT license · <a class="a text-secondary" href="/adminer/">Coming from Adminer</a> · <a class="a text-secondary" href="/security/">How logins stay safe</a></span>
     <span>Built with Go, Vue and <a class="a text-secondary" href="https://alloyhtml.com">Alloy CSS</a> · <a class="a text-secondary" href="{GH}/releases">Changelog</a> · <a class="a text-secondary" href="{GH}">GitHub</a></span>
   </div>
 </footer>
@@ -298,6 +298,56 @@ admin.example.com {
 """),
         p("To serve it under a path such as <code>/admin/</code>, have the proxy strip that prefix and set <code>base_path: /admin/</code> in the config, so links and files point the right way."),
         p(f'Everything else (every setting, the config file, checking it with <code>universal-admin check</code>) is in <a class="a text-primary-1" href="{GH}#running-it-on-a-server">the README</a>.', "text-body-2 text-secondary"),
+    ]),
+)
+
+PAGES["adminer"] = page(
+    "adminer",
+    "Coming from Adminer · Universal Admin",
+    "Universal Admin is inspired by Adminer: one file, any of SQLite, MySQL or PostgreSQL, logins with database accounts. Where each familiar thing lives, and when Adminer is still the better tool.",
+    "Coming from Adminer",
+    "Universal Admin is inspired by Adminer, and keeps what makes it brilliant: one file, nothing to set up, people logging in with the database's own accounts. What it adds is for the people around you: names instead of ids, and forms that know a timestamp from a password.",
+    "\n  ".join([
+        h2("Where the familiar things are"),
+        table([
+            ("One PHP file you drop on a server", "One program you run: no PHP and no web server needed"),
+            ("The login form: system, server, username, password, database", "The same login, asking only for what the address you start it with leaves out"),
+            ("Select data, with search and sort", "Lists with search (also across linked names), sorting, and filters that count the rows behind each choice"),
+            ("A foreign key's value, linking to its row", "The linked row's name, picked by typing it; each row also shows tabs of the rows that point to it"),
+            ("Edit a row", "A form with an input for each kind of column; timestamps fill in, secrets stay hidden"),
+            ("SQL command", "The query page, in tabs, read-only unless the config allows changes"),
+        ], head=("In Adminer", "In Universal Admin")),
+        h2("When Adminer is the better tool"),
+        p("Universal Admin works on the rows. It doesn't change a database's structure: no creating or altering tables, no indexes, no dumps of a whole database. It speaks SQLite, MySQL, MariaDB and PostgreSQL, where Adminer reaches more engines. For those jobs, keep Adminer close; the two get along fine on the same database."),
+        h2("Try it on a file you have"),
+        p('Drop a SQLite file on <a class="a text-primary-1" href="/try/">the try page</a> and it opens in your browser, nothing uploaded. For MySQL and PostgreSQL, <a class="a text-primary-1" href="/#start">download it</a>: it starts with one command.'),
+    ]),
+)
+
+PAGES["security"] = page(
+    "security",
+    "How logins stay safe · Universal Admin",
+    "How Universal Admin keeps a team's access safe: people log in with their own database accounts, the database checks the password and enforces each account's rights, and an admin without logins only answers on its own machine.",
+    "How logins stay safe",
+    "Universal Admin has no users of its own and keeps no data of its own. People log in with their own database accounts, so the database stays the one place that decides who may see and change what.",
+    "\n  ".join([
+        h2("Logging in"),
+        table([
+            ("The password", "Checked by the database itself, not by Universal Admin"),
+            ("What each person sees and may change", "The account's own rights in the database: a table it can't read isn't there for that person, and a change it may not make is refused"),
+            ("Superuser accounts (<code>postgres</code>, <code>root</code>)", "Refused at the login page, unless the config says <code>allow_superuser: true</code>"),
+            ("Wrong passwords", "After five for one account within ten minutes, further tries wait, so guessing through the page is slow"),
+            ("The login itself", "A cookie holding the account, encrypted with a random key written once on the server (readable by its owner only); it can't be read by the page's scripts, and it ends after 12 hours"),
+        ], head=("What", "How")),
+        h2("An admin nobody logs in to"),
+        p("When the database address carries the password, nobody logs in, so the address itself is the lock. Then the admin only answers on the machine it runs on: it refuses to listen where other machines can reach it, refuses requests that come through a proxy or tunnel, and refuses pages that address it under another site name, which stops a web page in your browser from reaching it."),
+        h2("Changing data"),
+        table([
+            ("Forms and lists", "Changes go through requests a page on another site can't send (they must be JSON)"),
+            ("The query page", "Read-only unless the config says <code>query: write</code>; then every statement runs read-only first, and one that would change data asks before running again"),
+            ("The People page", "Only for accounts allowed to manage accounts; never changes your own account or a superuser; each change is confirmed in words first and written to the log"),
+        ], head=("Where", "How")),
+        p(f'More on accounts and running it on a server: <a class="a text-primary-1" href="{GH}#connecting">Connecting</a> in the README, and <a class="a text-primary-1" href="/deploy/">Deploy</a>. Found a problem? Please report it privately through GitHub\'s security advisories on the repository.', "text-body-2 text-secondary"),
     ]),
 )
 
