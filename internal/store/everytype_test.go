@@ -99,7 +99,7 @@ func TestEveryTypeRoundTrips(t *testing.T) {
 				t.Fatal(err)
 			}
 			s := store.New(d, schema, m)
-			table := m.Table("every_column_type")
+			table := m.Table("kitchen_sink")
 
 			first, second := map[string]any{}, map[string]any{}
 			var cols []*model.Column
@@ -109,18 +109,18 @@ func TestEveryTypeRoundTrips(t *testing.T) {
 				}
 				v, ok := valuesFor(c)
 				if !ok {
-					t.Errorf("%s (%s, %s): no test values for this kind", c.Name, c.Type, schema.Table("every_column_type").Column(c.Name).SQLType)
+					t.Errorf("%s (%s, %s): no test values for this kind", c.Name, c.Type, schema.Table("kitchen_sink").Column(c.Name).SQLType)
 					continue
 				}
 				cols = append(cols, c)
 				first[c.Name], second[c.Name] = v[0], v[1]
 			}
 
-			row, err := s.Create(ctx, "every_column_type", first)
+			row, err := s.Create(ctx, "kitchen_sink", first)
 			if err != nil {
 				t.Fatalf("create: %v", err)
 			}
-			got, err := s.Get(ctx, "every_column_type", row.ID)
+			got, err := s.Get(ctx, "kitchen_sink", row.ID)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -152,7 +152,7 @@ func TestEveryTypeRoundTrips(t *testing.T) {
 				default:
 					continue
 				}
-				res, err := s.List(ctx, "every_column_type", store.ListParams{Filters: map[string]json.RawMessage{c.Name: json.RawMessage(f)}})
+				res, err := s.List(ctx, "kitchen_sink", store.ListParams{Filters: map[string]json.RawMessage{c.Name: json.RawMessage(f)}})
 				if err != nil {
 					t.Errorf("%s (%s) filter %s %s: %v", c.Name, c.Type, c.Filter, f, err)
 					continue
@@ -162,10 +162,10 @@ func TestEveryTypeRoundTrips(t *testing.T) {
 				}
 			}
 
-			if _, err := s.Update(ctx, "every_column_type", row.ID, second); err != nil {
+			if _, err := s.Update(ctx, "kitchen_sink", row.ID, second); err != nil {
 				t.Fatalf("change: %v", err)
 			}
-			got, _ = s.Get(ctx, "every_column_type", row.ID)
+			got, _ = s.Get(ctx, "kitchen_sink", row.ID)
 			for _, c := range cols {
 				if !same(c.Type, second[c.Name], got.Values[c.Name]) {
 					t.Errorf("%s (%s): changed to %v, read %v", c.Name, c.Type, second[c.Name], got.Values[c.Name])
@@ -176,10 +176,10 @@ func TestEveryTypeRoundTrips(t *testing.T) {
 			for _, c := range cols {
 				empty[c.Name] = nil
 			}
-			if _, err := s.Update(ctx, "every_column_type", row.ID, empty); err != nil {
+			if _, err := s.Update(ctx, "kitchen_sink", row.ID, empty); err != nil {
 				t.Fatalf("clear: %v", err)
 			}
-			got, _ = s.Get(ctx, "every_column_type", row.ID)
+			got, _ = s.Get(ctx, "kitchen_sink", row.ID)
 			for _, c := range cols {
 				if got.Values[c.Name] != nil {
 					t.Errorf("%s (%s): cleared, read %v", c.Name, c.Type, got.Values[c.Name])

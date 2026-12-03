@@ -6,8 +6,8 @@ package testdb
 // dropped again by the test that uses it.
 var EveryType = map[string][]string{
 	"sqlite": {
-		`DROP TABLE IF EXISTS every_column_type`,
-		`CREATE TABLE every_column_type (
+		`DROP TABLE IF EXISTS kitchen_sink`,
+		`CREATE TABLE kitchen_sink (
   id INTEGER PRIMARY KEY,
   a_varchar VARCHAR(50), a_text TEXT, a_clob CLOB,
   an_integer INTEGER, a_bigint BIGINT,
@@ -18,8 +18,8 @@ var EveryType = map[string][]string{
 )`,
 	},
 	"mysql": {
-		`DROP TABLE IF EXISTS every_column_type`,
-		`CREATE TABLE every_column_type (
+		`DROP TABLE IF EXISTS kitchen_sink`,
+		`CREATE TABLE kitchen_sink (
   id INT AUTO_INCREMENT PRIMARY KEY,
   a_varchar VARCHAR(50), a_char CHAR(3), a_text TEXT, a_longtext LONGTEXT,
   a_tinyint TINYINT, a_smallint SMALLINT, an_int INT, a_bigint BIGINT, a_year YEAR,
@@ -31,10 +31,10 @@ var EveryType = map[string][]string{
 )`,
 	},
 	"postgres": {
-		`DROP TABLE IF EXISTS every_column_type`,
+		`DROP TABLE IF EXISTS kitchen_sink`,
 		`DROP TYPE IF EXISTS every_state`,
 		`CREATE TYPE every_state AS ENUM ('todo', 'doing', 'done')`,
-		`CREATE TABLE every_column_type (
+		`CREATE TABLE kitchen_sink (
   id SERIAL PRIMARY KEY,
   a_varchar VARCHAR(50), a_char CHAR(3), a_text TEXT, a_uuid UUID, an_inet INET, a_cidr CIDR, a_macaddr MACADDR,
   a_smallint SMALLINT, an_integer INTEGER, a_bigint BIGINT,
@@ -49,7 +49,7 @@ var EveryType = map[string][]string{
 
 // EveryTypeDrop removes it again.
 var EveryTypeDrop = map[string][]string{
-	"sqlite":   {`DROP TABLE IF EXISTS every_column_type`},
-	"mysql":    {`DROP TABLE IF EXISTS every_column_type`},
-	"postgres": {`DROP TABLE IF EXISTS every_column_type`, `DROP TYPE IF EXISTS every_state`},
+	"sqlite":   {`DROP TABLE IF EXISTS kitchen_sink`},
+	"mysql":    {`DROP TABLE IF EXISTS kitchen_sink`},
+	"postgres": {`DROP TABLE IF EXISTS kitchen_sink`, `DROP TYPE IF EXISTS every_state`},
 }

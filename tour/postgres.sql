@@ -31,7 +31,7 @@ GRANT USAGE ON SCHEMA public TO tour_staff, tour_budi;
 -- From here on the tables are made by, and belong to, tour_owner.
 SET ROLE tour_owner;
 
-DROP TABLE IF EXISTS every_type, every_column_type, tasks, project_members, projects, members, teams, activity_log, notes, schema_migrations, ar_internal_metadata CASCADE;
+DROP TABLE IF EXISTS every_type, every_column_type, kitchen_sink, tasks, project_members, projects, members, teams, activity_log, notes, schema_migrations, ar_internal_metadata CASCADE;
 DROP TYPE IF EXISTS member_status, task_state CASCADE;
 
 CREATE TYPE member_status AS ENUM ('active', 'invited', 'left');
@@ -96,9 +96,9 @@ CREATE TABLE tasks (
   updated_at TIMESTAMP NOT NULL DEFAULT now()
 );
 
--- Every type Postgres has that the admin reads, plus a few it reads as
+-- The kitchen sink: every type Postgres has that the admin reads, plus a few it reads as
 -- plain text (an array, an interval, xml).
-CREATE TABLE every_column_type (
+CREATE TABLE kitchen_sink (
   id SERIAL PRIMARY KEY,
   a_varchar VARCHAR(50),
   a_char CHAR(3),
@@ -200,7 +200,7 @@ SELECT
   date_trunc('hour', now()) - (131 - i) * interval '13 hours' + ((i * 7919) % ((131 - i) * 780)) * interval '1 minute'
 FROM generate_series(1, 130) AS i;
 
-INSERT INTO every_column_type (a_varchar, a_char, a_text, a_uuid, an_inet, a_cidr, a_macaddr, a_smallint, an_integer, a_bigint, a_numeric, a_real, a_double, a_money, a_boolean, a_date, a_timestamp, a_timestamptz, a_time, a_timetz, an_enum, a_json, a_jsonb, a_bytea, an_int_array, an_interval, an_xml) VALUES
+INSERT INTO kitchen_sink (a_varchar, a_char, a_text, a_uuid, an_inet, a_cidr, a_macaddr, a_smallint, an_integer, a_bigint, a_numeric, a_real, a_double, a_money, a_boolean, a_date, a_timestamp, a_timestamptz, a_time, a_timetz, an_enum, a_json, a_jsonb, a_bytea, an_int_array, an_interval, an_xml) VALUES
   -- An ordinary row.
   ('hello', 'abc', 'Some longer text.', '6f1f1c2e-9c3a-4a7b-8e2d-1a2b3c4d5e6f', '192.168.1.10', '10.0.0.0/8', '08:00:2b:01:02:03', 12, 34567, 9876543210, 1234.5678, 3.25, 2.718281828, 19.99, TRUE, '2026-11-20', '2026-11-20 18:30:16', '2026-11-20 18:30:16+07', '18:30:16', '18:30:16+07', 'doing', '{"a": 1}', '{"b": [1, 2]}', '\x48656c6c6f', '{1,2,3}', '3 days 04:05:06', '<note>hi</note>'),
   -- Nothing at all.
