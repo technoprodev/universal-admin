@@ -210,6 +210,18 @@ const shots = {
     await crop(page, 'search', b.x - 24, b.y - 24, Math.round((h * 16) / 10))
     await close()
   },
+
+  // The share picture (card.png, 1200 x 630) for links posted anywhere: made
+  // from scripts/card.html and the list.png above, so it needs no tour and
+  // follows list.png when that is retaken.
+  async card() {
+    const ctx = await browser.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 })
+    const page = await ctx.newPage()
+    await page.goto(new URL('./card.html', import.meta.url).href)
+    await page.waitForLoadState('networkidle')
+    await page.screenshot({ path: out('card') })
+    await ctx.close()
+  },
 }
 
 const wanted = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(shots)

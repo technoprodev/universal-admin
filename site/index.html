@@ -10,11 +10,38 @@
   <meta property="og:url" content="https://universaladmin.dev/">
   <meta property="og:title" content="Universal Admin">
   <meta property="og:description" content="An admin panel for your database, in one file.">
-  <meta property="og:image" content="https://universaladmin.dev/images/list.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Universal Admin">
+  <meta property="og:image" content="https://universaladmin.dev/images/card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Universal Admin: an admin panel for your database, in one file. Inspired by Adminer, made for people.">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- What search engines and AI tools read about the program; every fact here is also on this page or in the README. -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Universal Admin",
+    "description": "An admin panel for your database, in one file. Point it at SQLite, MySQL or PostgreSQL and get lists, filters, forms and links between tables in a web UI your team can use. Inspired by Adminer, made for people.",
+    "url": "https://universaladmin.dev/",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Linux, macOS, Windows",
+    "license": "https://opensource.org/licenses/MIT",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "downloadUrl": "https://github.com/technoprodev/universal-admin/releases/latest",
+    "codeRepository": "https://github.com/technoprodev/universal-admin",
+    "image": "https://universaladmin.dev/images/card.png"
+  }
+  </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23125182'/%3E%3Ctext x='16' y='22' font-family='sans-serif' font-size='18' font-weight='700' fill='white' text-anchor='middle'%3EU%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.4.0/dist/alloy.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.4.0/dist/themes/dark.min.css" media="(prefers-color-scheme: dark)">
   <style>
+    /* Alloy's font, served from this site (fonts/, OFL licence). */
+    @font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-display: swap; font-weight: 200 800; src: url(fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2) format("woff2-variations"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+    @font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-display: swap; font-weight: 200 800; src: url(fonts/plus-jakarta-sans-latin-wght-normal.woff2) format("woff2-variations"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
     /* The brand: the same navy as the app (Alloy's Admin template). */
     :root {
       --brand-primary-1: hsl(205, 75%, 28%);
@@ -239,7 +266,7 @@ go build ./cmd/universal-admin</code></pre>
   <!-- The two ends apart on a wide screen; on a phone, one under the other, both from the left. -->
   <div class="container-1320 flex flex-wrap flex-items-center flex-justify-between flex-gap-x-16 flex-gap-y-4 padding-x-24 padding-x-16-sm padding-y-20 text-body-3 text-muted">
     <span>Universal Admin · MIT license</span>
-    <span>Built with Go, Vue and <a class="a text-secondary" href="https://alloyhtml.com">Alloy CSS</a> · <a class="a text-secondary" href="https://github.com/technoprodev/universal-admin">GitHub</a></span>
+    <span>Built with Go, Vue and <a class="a text-secondary" href="https://alloyhtml.com">Alloy CSS</a> · <a class="a text-secondary" href="https://github.com/technoprodev/universal-admin/releases">Changelog</a> · <a class="a text-secondary" href="https://github.com/technoprodev/universal-admin">GitHub</a></span>
   </div>
 </footer>
 </body>

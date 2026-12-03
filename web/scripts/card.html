@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- The share picture (site/images/card.png, 1200 x 630): what X, LinkedIn,
+     Slack and the rest show when someone posts universaladmin.dev.
+     `node scripts/site-shots.mjs card` renders it; the app picture inside is
+     the landing page's own list.png, cropped to the list. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.4.0/dist/alloy.min.css">
+<style>
+  @font-face { font-family: "Plus Jakarta Sans"; font-weight: 200 800; src: url(../../site/fonts/plus-jakarta-sans-latin-wght-normal.woff2) format("woff2-variations"); }
+  :root { --brand-primary-1: hsl(205, 75%, 28%); }
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body { background: radial-gradient(900px 500px at 85% 20%, hsl(205, 70%, 92%), transparent 70%), hsl(205, 40%, 98%); }
+  .shot { position: absolute; left: 640px; top: 70px; width: 760px; height: 490px; border-radius: 12px; overflow: hidden;
+    box-shadow: 0 24px 60px hsla(205, 60%, 20%, .18), 0 0 0 1px hsla(205, 40%, 30%, .12);
+    background: url(../../site/images/list.png) no-repeat; background-size: 1280px auto; background-position: -270px -20px; }
+  .say { position: absolute; left: 72px; top: 0; bottom: 0; width: 520px; display: flex; flex-direction: column; justify-content: center; }
+</style>
+</head>
+<body>
+  <div class="say">
+    <div class="flex flex-items-center flex-gap-12 margin-bottom-32">
+      <span class="inline-flex flex-items-center flex-justify-center rounded-8 bg-primary-1 text-white font-weight-700" style="width: 48px; height: 48px; font-size: 28px">U</span>
+      <span class="font-weight-700 text-primary" style="font-size: 30px">Universal Admin</span>
+    </div>
+    <div class="font-weight-700 text-primary" style="font-size: 48px; line-height: 1.15; letter-spacing: -.01em">An admin panel for your database, in one file.</div>
+    <div class="text-secondary margin-top-24" style="font-size: 26px">Inspired by Adminer, made for people.</div>
+    <div class="text-primary-1 font-weight-600 margin-top-40" style="font-size: 24px">universaladmin.dev</div>
+  </div>
+  <div class="shot"></div>
+</body>
+</html>

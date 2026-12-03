@@ -34,3 +34,15 @@ jobs:
           npx --yes wrangler@4 pages project list | grep -q universaladmin \
             || npx --yes wrangler@4 pages project create universaladmin --production-branch=main
           npx --yes wrangler@4 pages deploy site --project-name=universaladmin --branch=main
+
+      # Tells Bing and the other IndexNow engines (ChatGPT's search reads
+      # Bing) that the pages in the sitemap changed. The key is the file
+      # site/<key>.txt, which proves the site is ours.
+      - name: Tell search engines (IndexNow)
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        continue-on-error: true
+        run: |
+          key=$(ls site | sed -n 's/^\([0-9a-f]\{32\}\)\.txt$/\1/p')
+          urls=$(grep -o '<loc>[^<]*' site/sitemap.xml | sed 's/<loc>//' | jq -R . | jq -s -c .)
+          curl -fsS -X POST https://api.indexnow.org/indexnow -H 'Content-Type: application/json; charset=utf-8' \
+            -d "{\"host\":\"universaladmin.dev\",\"key\":\"$key\",\"urlList\":$urls}"
