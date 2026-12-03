@@ -6,8 +6,6 @@ import (
 	"fmt"
 	"sort"
 	"strings"
-
-	"github.com/go-sql-driver/mysql"
 )
 
 // Rights are what an account may do with a table or a column.
@@ -277,8 +275,7 @@ func (d *DB) mysqlAccess(ctx context.Context) (map[string]*Account, error) {
 		return user + "@" + host
 	}
 	hidden := func(err error) error {
-		var my *mysql.MySQLError
-		if errors.As(err, &my) && (my.Number == 1142 || my.Number == 1044) {
+		if num, ok := mysqlError(err); ok && (num == 1142 || num == 1044) {
 			return ErrAccessHidden
 		}
 		return err

@@ -8,3 +8,12 @@
 # Font files never change under the same name.
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
+
+# /try: the relay and the admin keep their names from one deploy to the next,
+# so browsers check for a newer one each time (a quick 304 when unchanged).
+/try/sw.js
+  Cache-Control: no-cache
+/try/try.wasm
+  Cache-Control: no-cache
+/try/sqlite/*
+  Cache-Control: no-cache

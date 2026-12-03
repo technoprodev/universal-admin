@@ -1,5 +1,7 @@
 # Publishes site/ (the landing page) to Cloudflare Pages, served at
 # universaladmin.dev, when it changes on main. Same setup as alloyhtml.com.
+# /try (the admin built for the browser) is assembled first by
+# scripts/try-build.sh, so it follows every change to the app.
 # Needs the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets; without
 # them the deploy step is skipped.
 name: Site
@@ -7,7 +9,7 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: ['site/**', '.github/workflows/site.yml']
+    paths: ['site/**', 'try/**', 'cmd/**', 'internal/**', 'web/**', 'scripts/try-build.sh', '.github/workflows/site.yml']
   workflow_dispatch:
 
 concurrency:
@@ -22,10 +24,19 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the tags, for the version /try shows
 
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Assemble /try
+        run: scripts/try-build.sh "$(git describe --tags --abbrev=0 2>/dev/null || echo dev)"
 
       - name: Deploy to Cloudflare Pages
         if: env.CLOUDFLARE_API_TOKEN != ''

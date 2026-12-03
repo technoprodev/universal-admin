@@ -2,23 +2,17 @@ package db
 
 import (
 	"context"
-	"errors"
 	"strings"
-
-	"github.com/go-sql-driver/mysql"
-	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // IsBadLogin tells a wrong username or password apart from a database that
 // can't be reached, so the login page can say which.
 func IsBadLogin(err error) bool {
-	var pg *pgconn.PgError
-	if errors.As(err, &pg) {
-		return pg.Code == "28P01" || pg.Code == "28000" // invalid password, invalid authorization
+	if code, _, ok := pgError(err); ok {
+		return code == "28P01" || code == "28000" // invalid password, invalid authorization
 	}
-	var my *mysql.MySQLError
-	if errors.As(err, &my) {
-		return my.Number == 1045 // access denied: the password is wrong (1044, no right on the database, is IsNoDatabase)
+	if num, ok := mysqlError(err); ok {
+		return num == 1045 // access denied: the password is wrong (1044, no right on the database, is IsNoDatabase)
 	}
 	return strings.Contains(err.Error(), "password authentication failed")
 }
@@ -26,13 +20,11 @@ func IsBadLogin(err error) bool {
 // IsDenied is the database refusing an account something it has no right to:
 // reading a table, or changing one.
 func IsDenied(err error) bool {
-	var pg *pgconn.PgError
-	if errors.As(err, &pg) {
-		return pg.Code == "42501" // insufficient privilege
+	if code, _, ok := pgError(err); ok {
+		return code == "42501" // insufficient privilege
 	}
-	var my *mysql.MySQLError
-	if errors.As(err, &my) {
-		switch my.Number {
+	if num, ok := mysqlError(err); ok {
+		switch num {
 		case 1142, 1143, 1227, 1044: // table, column, operation, database denied
 			return true
 		}
@@ -43,13 +35,11 @@ func IsDenied(err error) bool {
 // IsReadOnlyRefusal is the database refusing a change inside a read-only
 // transaction: the statement changes data, whatever it looks like.
 func IsReadOnlyRefusal(err error) bool {
-	var pg *pgconn.PgError
-	if errors.As(err, &pg) {
-		return pg.Code == "25006" // read_only_sql_transaction
+	if code, _, ok := pgError(err); ok {
+		return code == "25006" // read_only_sql_transaction
 	}
-	var my *mysql.MySQLError
-	if errors.As(err, &my) {
-		return my.Number == 1792 // cannot execute statement in a READ ONLY transaction
+	if num, ok := mysqlError(err); ok {
+		return num == 1792 // cannot execute statement in a READ ONLY transaction
 	}
 	return strings.Contains(strings.ToLower(err.Error()), "attempt to write a readonly database")
 }
@@ -128,13 +118,11 @@ func ServerDatabase(driver string) []string {
 // IsNoDatabase tells whether opening failed because the database doesn't
 // exist or the account may not connect to it.
 func IsNoDatabase(err error) bool {
-	var pg *pgconn.PgError
-	if errors.As(err, &pg) {
-		return pg.Code == "3D000" || (pg.Code == "42501" && strings.Contains(pg.Message, "CONNECT"))
+	if code, msg, ok := pgError(err); ok {
+		return code == "3D000" || (code == "42501" && strings.Contains(msg, "CONNECT"))
 	}
-	var my *mysql.MySQLError
-	if errors.As(err, &my) {
-		return my.Number == 1049 || my.Number == 1044
+	if num, ok := mysqlError(err); ok {
+		return num == 1049 || num == 1044
 	}
 	return false
 }
