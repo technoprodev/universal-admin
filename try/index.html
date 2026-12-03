@@ -36,16 +36,17 @@
 </head>
 <body class="bg-base">
 <header class="bg-raised border-bottom border-subtle">
-  <div class="flex flex-items-center flex-wrap flex-gap-12 padding-x-24 padding-x-16-sm padding-y-8">
-    <a href="/" class="a a-color-reset flex flex-items-center flex-gap-8 text-primary">
+  <!-- One slim row, also on a phone: the admin below has its own bar. -->
+  <div class="flex flex-items-center flex-gap-12 flex-gap-8-sm padding-x-24 padding-x-12-sm padding-y-8 padding-y-4-sm">
+    <a href="/" class="a a-color-reset flex flex-items-center flex-gap-8 text-primary shrink-0" aria-label="Universal Admin">
       <span class="inline-flex flex-items-center flex-justify-center size-28px rounded-4 bg-primary-1 text-white font-weight-700 text-body-2" aria-hidden="true">U</span>
-      <span class="font-weight-700">Universal Admin</span>
+      <span class="font-weight-700 hidden-sm">Universal Admin</span>
     </a>
-    <span class="text-body-3 text-muted" id="what">In your browser</span>
-    <div class="flex flex-items-center flex-gap-8 margin-left-auto" id="tools" hidden>
+    <span class="text-body-3 text-muted text-ellipsis min-width-0" id="what">In your browser</span>
+    <div class="flex flex-items-center flex-gap-8 margin-left-auto shrink-0" id="tools" hidden>
       <span class="text-body-3 text-muted hidden-sm" id="note">Changes stay in this tab until you save a copy.</span>
-      <button type="button" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 font-weight-600 padding-x-12" id="save">Save a copy</button>
-      <a href="./" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12" id="another">Open another file</a>
+      <button type="button" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 font-weight-600 padding-x-12" id="save"><span class="hidden-sm">Save a copy</span><span class="hidden-sm-greater">Save</span></button>
+      <a href="./" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12" id="another"><span class="hidden-sm">Open another file</span><span class="hidden-sm-greater">Open</span></a>
     </div>
   </div>
 </header>
