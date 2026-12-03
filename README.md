@@ -42,14 +42,38 @@ It is not a dashboard, a reporting tool, or a place for business logic.
 
 ## Quick start
 
-There is no release download yet. Build it from source (Go 1.22 or newer, Node 20 or newer):
+On Linux or macOS, this downloads the latest release for your machine into the current folder, checked against the release's checksums:
+
+```
+curl -fsSL https://universaladmin.dev/install.sh | sh
+./universal-admin --db sqlite:./app.db
+```
+
+Or download it yourself from the [latest release](https://github.com/technoprodev/universal-admin/releases/latest) and unpack it:
+
+| System | Download |
+|---|---|
+| Linux | [Intel/AMD](https://github.com/technoprodev/universal-admin/releases/latest/download/universal-admin_linux_amd64.tar.gz), [ARM](https://github.com/technoprodev/universal-admin/releases/latest/download/universal-admin_linux_arm64.tar.gz) |
+| macOS | [Apple silicon](https://github.com/technoprodev/universal-admin/releases/latest/download/universal-admin_darwin_arm64.tar.gz), [Intel](https://github.com/technoprodev/universal-admin/releases/latest/download/universal-admin_darwin_amd64.tar.gz) |
+| Windows | [Intel/AMD](https://github.com/technoprodev/universal-admin/releases/latest/download/universal-admin_windows_amd64.zip), [ARM](https://github.com/technoprodev/universal-admin/releases/latest/download/universal-admin_windows_arm64.zip) |
+
+The programs aren't signed by Apple or Microsoft yet. On macOS, a program downloaded in the browser is stopped the first time; `xattr -d com.apple.quarantine universal-admin` lets it run (the script above doesn't need this). On Windows, SmartScreen may ask once: choose More info, then Run anyway.
+
+With Docker, give it a database URL without the password, so people log in, and a key for their logins (32 characters or more):
+
+```
+docker run -p 8080:8080 -e UA_SESSION_SECRET=change-me-to-32-or-more-characters ghcr.io/technoprodev/universal-admin --db postgres://db.example.com/shop
+```
+
+Inside the container, `localhost` is the container itself: a database on your own machine is `host.docker.internal` (on Linux, also add `--add-host=host.docker.internal:host-gateway`). To use a config file, mount its folder at `/data`.
+
+To build it from source instead (Go 1.27 or newer, Node 20 or newer):
 
 ```
 git clone https://github.com/technoprodev/universal-admin
 cd universal-admin
 go generate ./web            # builds the web app, which goes inside the binary
 go build ./cmd/universal-admin
-./universal-admin --db sqlite:./app.db
 ```
 
 To shape it, write a config file from your database and edit it:
