@@ -6,7 +6,7 @@ An admin panel for your database in one file. Point it at SQLite, MySQL or Postg
 universal-admin --db postgres://ana:secret@localhost/shop
 ```
 
-`ana` is your database account, `secret` its password, `localhost` the server and `shop` the database: put in your own. Open the address it prints, and every table is there. Website: [UniversalAdmin.dev](https://universaladmin.dev)
+`ana` is your database account, `secret` its password, `localhost` the server and `shop` the database: put in your own. Open the address it prints, and every table is there. Website: [UniversalAdmin.dev](https://universaladmin.dev), where you can also [try it on a SQLite file](https://universaladmin.dev/try/) without installing anything.
 
 ## Why it exists
 
@@ -238,6 +238,7 @@ For HTTPS, put it behind any reverse proxy (Caddy, nginx, Cloudflare Tunnel). To
 | HTTP API, login | `internal/api` (routes listed at the top of `api.go`) |
 | The API contract | `internal/api/contract.json` |
 | The web app (Vue 3, Alloy CSS) | `web/` |
+| The program built for the browser, and the page around it (universaladmin.dev/try) | `cmd/try`, `try/`, `scripts/try-build.sh` |
 
 `npm run dev` in `web/` serves the app with hot reload and sends `/api` to a Go server you start beside it (`go run ./cmd/universal-admin --db sqlite:./app.db`).
 

@@ -1,0 +1,8 @@
+{
+  "name": "universal-admin-try",
+  "private": true,
+  "description": "universaladmin.dev/try: the page around Universal Admin built for the browser. scripts/try-build.sh assembles it into site/try.",
+  "dependencies": {
+    "@sqlite.org/sqlite-wasm": "3.54.1-build1"
+  }
+}

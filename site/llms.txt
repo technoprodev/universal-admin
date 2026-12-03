@@ -18,5 +18,6 @@ When helping someone use it:
 ## Links
 
 - [Website](https://universaladmin.dev/)
+- [Try it](https://universaladmin.dev/try/): opens a SQLite file in the browser, nothing uploaded
 - [Releases and downloads](https://github.com/technoprodev/universal-admin/releases/latest)
 - [Source](https://github.com/technoprodev/universal-admin)

@@ -10,3 +10,6 @@ web/test-results/
 web/playwright-report/
 # What `go build ./cmd/universal-admin` writes here.
 /universal-admin
+
+# universaladmin.dev/try, assembled by scripts/try-build.sh before each deploy.
+/site/try/

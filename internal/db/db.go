@@ -11,10 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/go-sql-driver/mysql"
-	_ "github.com/jackc/pgx/v5/stdlib"
-	_ "modernc.org/sqlite"
-
 	"github.com/technoprodev/universal-admin/internal/config"
 	"github.com/technoprodev/universal-admin/internal/dbschema"
 )
@@ -84,31 +80,6 @@ func (d *DB) Version(ctx context.Context) string {
 		v = v[:i]
 	}
 	return v
-}
-
-// mysqlDSN turns mysql://user:pass@host:port/db?param=x into the driver's
-// own format.
-func mysqlDSN(raw string) (string, error) {
-	u, err := url.Parse(raw)
-	if err != nil {
-		return "", fmt.Errorf("connect: %w", err)
-	}
-	c := mysql.NewConfig()
-	c.User = u.User.Username()
-	c.Passwd, _ = u.User.Password()
-	c.Net = "tcp"
-	c.Addr = u.Host
-	if u.Port() == "" {
-		c.Addr = u.Hostname() + ":3306"
-	}
-	// No database name connects to the server only, to list its databases.
-	c.DBName = strings.TrimPrefix(u.Path, "/")
-	c.ParseTime = true
-	c.Params = map[string]string{}
-	for k, v := range u.Query() {
-		c.Params[k] = v[0]
-	}
-	return c.FormatDSN(), nil
 }
 
 // Schema reads the database's tables, columns, keys and indexes.
