@@ -12,8 +12,8 @@
   <meta property="og:description" content="An admin panel for your database, in one file.">
   <meta property="og:image" content="https://universaladmin.dev/images/list.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23125182'/%3E%3Ctext x='16' y='22' font-family='sans-serif' font-size='18' font-weight='700' fill='white' text-anchor='middle'%3EU%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.0.14/dist/alloy.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.0.14/dist/themes/dark.min.css" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.4.0/dist/alloy.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.4.0/dist/themes/dark.min.css" media="(prefers-color-scheme: dark)">
   <style>
     /* The brand: the same navy as the app (Alloy's Admin template). */
     :root {
@@ -62,7 +62,7 @@
     <div class="text-center margin-bottom-40" style="max-width: 760px; margin-left: auto; margin-right: auto">
       <span class="inline-flex flex-items-center height-24px padding-x-8 rounded-4 text-body-3 font-weight-600 bg-primary-light-1 text-primary-1 margin-bottom-16">Open source · MIT</span>
       <h1 class="h2 h3-sm font-weight-700 text-primary margin-bottom-16">An admin panel for your database, in one file.</h1>
-      <p class="text-body-1 text-secondary margin-bottom-24">Point it at SQLite, MySQL or PostgreSQL. Get lists, filters, forms and links between tables in a calm web UI that works on a phone. No PHP, no web server, no Node, no database of its own.</p>
+      <p class="text-body-1 text-secondary margin-bottom-24">Point it at SQLite, MySQL or PostgreSQL. Get lists, filters, forms and links between tables in a calm web UI that works on a phone. Run it on your laptop, or on a server for your whole team. No PHP, no web server, no Node, no database of its own.</p>
       <div class="flex flex-justify-center flex-gap-8 flex-wrap margin-bottom-24">
         <a href="#start" class="button bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 padding-x-20">Get started</a>
         <a href="https://github.com/technoprodev/universal-admin" class="button bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-20">View on GitHub</a>
@@ -193,11 +193,29 @@ databases:
       <h2 class="h4 font-weight-700 text-primary text-center margin-bottom-32">Get started</h2>
 
       <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-8">1. Get it</h3>
-      <p class="text-body-2 text-secondary margin-bottom-12">Downloads for Linux, macOS and Windows are coming. Until then, build it from source, with Go and Node installed:</p>
-<pre class="bg-inverse text-inverse rounded-8 padding-20 margin-bottom-32"><code>git clone https://github.com/technoprodev/universal-admin
+      <!-- Alloy tabs: no JavaScript; the checked radio shows its panel. -->
+      <div class="tabs margin-bottom-32">
+        <div class="flex flex-gap-24 border-bottom border-subtle margin-bottom-16">
+          <label class="tab padding-y-8 text-body-2 font-weight-600"><input type="radio" name="get" checked>Download</label>
+          <label class="tab padding-y-8 text-body-2 font-weight-600"><input type="radio" name="get">Build from source</label>
+        </div>
+        <div class="panel">
+          <p class="text-body-2 text-secondary margin-bottom-12">On Linux or macOS, this puts the latest release for your machine in the current folder:</p>
+<pre class="bg-inverse text-inverse rounded-8 padding-20 margin-bottom-16"><code>curl -fsSL https://universaladmin.dev/install.sh | sh</code></pre>
+          <p class="text-body-2 text-secondary margin-bottom-8">Or download it:</p>
+          <div class="flex flex-wrap flex-items-baseline flex-gap-x-16 padding-y-4"><span class="text-body-2 font-weight-600 text-primary width-100-sm" style="min-width: 140px">Linux</span><span class="text-body-2"><a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin/releases/latest/download/universal-admin_linux_amd64.tar.gz">Intel/AMD</a> · <a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin/releases/latest/download/universal-admin_linux_arm64.tar.gz">ARM</a></span></div>
+          <div class="flex flex-wrap flex-items-baseline flex-gap-x-16 padding-y-4"><span class="text-body-2 font-weight-600 text-primary width-100-sm" style="min-width: 140px">macOS</span><span class="text-body-2"><a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin/releases/latest/download/universal-admin_darwin_arm64.tar.gz">Apple silicon</a> · <a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin/releases/latest/download/universal-admin_darwin_amd64.tar.gz">Intel</a></span></div>
+          <div class="flex flex-wrap flex-items-baseline flex-gap-x-16 padding-y-4"><span class="text-body-2 font-weight-600 text-primary width-100-sm" style="min-width: 140px">Windows</span><span class="text-body-2"><a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin/releases/latest/download/universal-admin_windows_amd64.zip">Intel/AMD</a> · <a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin/releases/latest/download/universal-admin_windows_arm64.zip">ARM</a></span></div>
+          <p class="text-body-2 text-secondary margin-top-12">Docker: <code>ghcr.io/technoprodev/universal-admin</code>. Every way to run it is in <a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin#quick-start">the README</a>.</p>
+        </div>
+        <div class="panel">
+          <p class="text-body-2 text-secondary margin-bottom-12">With Go and Node installed:</p>
+<pre class="bg-inverse text-inverse rounded-8 padding-20"><code>git clone https://github.com/technoprodev/universal-admin
 cd universal-admin
 go generate ./web            # builds the web app that goes inside the binary
 go build ./cmd/universal-admin</code></pre>
+        </div>
+      </div>
 
       <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-8">2. Run it with your database's address</h3>
 <pre class="bg-inverse text-inverse rounded-8 padding-20 margin-bottom-16"><code>./universal-admin --db postgres://ana:secret@localhost/shop</code></pre>
