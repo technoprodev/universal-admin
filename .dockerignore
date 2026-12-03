@@ -1,0 +1,3 @@
+# The image only needs the built programs.
+*
+!dist/bin/linux_*/universal-admin

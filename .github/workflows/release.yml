@@ -1,0 +1,100 @@
+# Publishes a release when a version tag is pushed (git tag v1.0.0 && git
+# push origin v1.0.0): the downloads for Linux, macOS and Windows on the
+# GitHub release, with that version's notes from CHANGELOG.md, and the
+# Docker image at ghcr.io/technoprodev/universal-admin.
+#
+# Run by hand from the Actions tab (or `gh workflow run release.yml`), it is
+# a trial: everything is built, the downloads are kept as the run's
+# artifacts, and nothing is published.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Which version
+        id: v
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=0.0.0-trial.${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build the downloads
+        run: scripts/release-build.sh "${{ steps.v.outputs.version }}"
+
+      - name: Check the Linux program runs and knows its version
+        run: test "$(dist/bin/linux_amd64/universal-admin version)" = "${{ steps.v.outputs.version }}"
+
+      - name: Keep the downloads (trial)
+        if: steps.v.outputs.publish != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: downloads
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/checksums.txt
+
+      - name: Publish the release
+        if: steps.v.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          # This version's section of CHANGELOG.md: from its heading to the next.
+          awk -v v="$VERSION" '$0 ~ "^## " { on = ($2 == v) ; next } on' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "CHANGELOG.md has no '## $VERSION' section" >&2; exit 1; }
+          gh release create "$GITHUB_REF_NAME" --title "Universal Admin $VERSION" --notes-file notes.md \
+            dist/*.tar.gz dist/*.zip dist/checksums.txt
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub's registry
+        if: steps.v.outputs.publish == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: The Docker image (pushed only for a tag)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: ${{ steps.v.outputs.publish == 'true' }}
+          tags: |
+            ghcr.io/technoprodev/universal-admin:${{ steps.v.outputs.version }}
+            ghcr.io/technoprodev/universal-admin:latest
+          labels: |
+            org.opencontainers.image.title=Universal Admin
+            org.opencontainers.image.description=An admin panel for your database, in one file
+            org.opencontainers.image.source=https://github.com/technoprodev/universal-admin
+            org.opencontainers.image.url=https://universaladmin.dev
+            org.opencontainers.image.licenses=MIT
+            org.opencontainers.image.version=${{ steps.v.outputs.version }}
