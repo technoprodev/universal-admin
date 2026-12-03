@@ -398,7 +398,7 @@ func databaseYAML(cfg *config.Database, s *dbschema.Schema, m *Model) *yaml.Node
 				continue // only_listed hides it already
 			case "guess":
 				v := encode(map[string]bool{"hidden": true}, true)
-				v.LineComment = frameworkTable(name) + " bookkeeping, hidden by guess"
+				v.LineComment = frameworkTable(s, name) + " bookkeeping, hidden by guess"
 				add(tables, name, v)
 			default:
 				add(tables, name, encode(map[string]bool{"hidden": true}, true))

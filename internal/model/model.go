@@ -229,7 +229,7 @@ func (r *resolver) tableOrder() []string {
 		switch {
 		case tc != nil && tc.Hidden != nil && *tc.Hidden:
 			r.hidden[name] = "config"
-		case (tc == nil || tc.Hidden == nil) && frameworkTable(name) != "":
+		case (tc == nil || tc.Hidden == nil) && frameworkTable(r.s, name) != "":
 			r.hidden[name] = "guess"
 		default:
 			out = append(out, name)
@@ -240,7 +240,7 @@ func (r *resolver) tableOrder() []string {
 		case listed[t.Name]:
 		case r.cfg.OnlyListed:
 			r.hidden[t.Name] = "only_listed"
-		case frameworkTable(t.Name) != "":
+		case frameworkTable(r.s, t.Name) != "":
 			r.hidden[t.Name] = "guess"
 		default:
 			out = append(out, t.Name)
