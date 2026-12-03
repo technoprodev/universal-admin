@@ -95,6 +95,18 @@ def page(slug, title, description, h1, lead, body, sample=None, shot=None, shot_
       <a href="/try/" class="a a-color-reset text-secondary hover-text-primary">Try it</a>
     </nav>
     <a href="{GH}" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 margin-left-auto-sm">GitHub</a>
+    <!-- On a phone the links above are hidden: this button opens them as a sheet (Alloy's popover menu, no JavaScript). -->
+    <button type="button" popovertarget="site-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 hidden-sm-greater" aria-label="Menu">Menu</button>
+    <nav id="site-menu" popover class="menu padding-8 bg-raised border border-subtle rounded-12 shadow-3" aria-label="Site">
+      <a href="/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Home</a>
+      <a href="/try/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Try it on your SQLite file</a>
+      <a href="/rails/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Rails</a>
+      <a href="/laravel/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Laravel</a>
+      <a href="/django/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Django</a>
+      <a href="/deploy/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Deploy</a>
+      <a href="/adminer/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Coming from Adminer</a>
+      <a href="/security/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">How logins stay safe</a>
+    </nav>
   </div>
 </header>
 <main class="container-960 padding-x-24 padding-x-16-sm padding-top-60 padding-top-40-sm padding-bottom-60">
