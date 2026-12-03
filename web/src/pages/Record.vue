@@ -137,7 +137,8 @@ function reset() {
   for (const k of changed.value) edits[k] = JSON.parse(JSON.stringify(form[k] ?? null))
   errors.value = {}
   for (const k of Object.keys(edits)) form[k] = JSON.parse(JSON.stringify(original.value[k] ?? null))
-  toast('Changes put back.', 'info', { label: 'Undo', run: () => Object.assign(form, edits) })
+  const n = Object.keys(edits).length
+  toast(`Reset ${n} ${n === 1 ? 'change' : 'changes'}.`, 'info', { label: 'Undo', run: () => Object.assign(form, edits) })
 }
 
 // Ctrl/Cmd+Enter saves from anywhere in the form.
