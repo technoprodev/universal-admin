@@ -1,0 +1,99 @@
+<!doctype html>
+<!-- Written by scripts/site-pages.py: change that file, not this one. -->
+<html lang="en" class="scrollbar-thin">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>An admin for your Rails app&#x27;s database · Universal Admin</title>
+  <meta name="description" content="Point Universal Admin at your Rails app&#x27;s database: links by name, has_secure_password hidden, timestamps filled in, schema_migrations out of the way. No gem, no routes, no code in your app.">
+  <link rel="canonical" href="https://universaladmin.dev/rails/">
+  <meta property="og:url" content="https://universaladmin.dev/rails/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Universal Admin">
+  <meta property="og:title" content="An admin for your Rails app&#x27;s database · Universal Admin">
+  <meta property="og:description" content="Point Universal Admin at your Rails app&#x27;s database: links by name, has_secure_password hidden, timestamps filled in, schema_migrations out of the way. No gem, no routes, no code in your app.">
+  <meta property="og:image" content="https://universaladmin.dev/images/card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23125182'/%3E%3Ctext x='16' y='22' font-family='sans-serif' font-size='18' font-weight='700' fill='white' text-anchor='middle'%3EU%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.4.0/dist/alloy.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.4.0/dist/themes/dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-display: swap; font-weight: 200 800; src: url(/fonts/plus-jakarta-sans-latin-wght-normal.woff2) format("woff2-variations"); }
+    :root {
+      --brand-primary-1: hsl(205, 75%, 28%);
+      --brand-primary-2: hsl(205, 78%, 24%);
+      --brand-primary-light-1: hsl(205, 70%, 96%);
+      --brand-dark-primary-1: hsl(205, 50%, 62%);
+      --brand-dark-primary-2: hsl(205, 55%, 70%);
+      --brand-dark-on-primary: hsl(205, 30%, 8%);
+      --control-radius: 6px;
+    }
+    pre, code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+    pre { margin: 0; overflow-x: auto; white-space: pre; line-height: 1.6; }
+    pre code { white-space: inherit; } /* Alloy wraps code; a code block scrolls instead, so YAML keeps its lines */
+    img { display: block; width: 100%; height: auto; }
+  </style>
+</head>
+<body class="bg-base">
+<header class="sticky top-0 z-3 bg-raised border-bottom border-subtle">
+  <div class="container-1320 flex flex-items-center flex-gap-16 padding-x-24 padding-x-16-sm padding-y-12">
+    <a href="/" class="a a-color-reset flex flex-items-center flex-gap-8 text-primary">
+      <span class="inline-flex flex-items-center flex-justify-center size-28px rounded-4 bg-primary-1 text-white font-weight-700 text-body-2" aria-hidden="true">U</span>
+      <span class="font-weight-700">Universal Admin</span>
+    </a>
+    <nav class="flex flex-gap-20 margin-left-auto text-body-2 hidden-sm" aria-label="Guides">
+      <a href="/rails/" class="a a-color-reset text-secondary hover-text-primary">Rails</a>
+      <a href="/laravel/" class="a a-color-reset text-secondary hover-text-primary">Laravel</a>
+      <a href="/django/" class="a a-color-reset text-secondary hover-text-primary">Django</a>
+      <a href="/deploy/" class="a a-color-reset text-secondary hover-text-primary">Deploy</a>
+      <a href="/try/" class="a a-color-reset text-secondary hover-text-primary">Try it</a>
+    </nav>
+    <a href="https://github.com/technoprodev/universal-admin" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 margin-left-auto-sm">GitHub</a>
+  </div>
+</header>
+<main class="container-960 padding-x-24 padding-x-16-sm padding-top-60 padding-top-40-sm padding-bottom-60">
+  <h1 class="h3 h4-sm font-weight-700 text-primary margin-bottom-12">An admin for your Rails app's database</h1>
+  <p class="text-body-1 text-secondary margin-bottom-24">Point Universal Admin at the database your Rails app already uses. It reads Rails' conventions on its own, so your team sees names instead of ids from the first run. No gem, no routes, no code added to your app.</p>
+  <div class="flex flex-wrap flex-gap-8 margin-bottom-32"><a href="/try/?sample=rails" class="button bg-primary-1 border-primary-1 text-white hover-bg-primary-2 font-weight-600 padding-x-20">Open the Rails sample in your browser</a><a href="/#start" class="button bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-20">Get Universal Admin</a></div>
+  <img src="/images/guides/rails.png" width="1280" height="796" alt="A Rails store&#x27;s page: its owner shown by name, and a tab of its products" class="rounded-8 border border-subtle shadow-2 margin-bottom-12" loading="lazy">
+  <h2 class="h5 font-weight-700 text-primary margin-top-40 margin-bottom-12">Run it</h2>
+  <p class="text-body-1 text-secondary margin-bottom-16">New Rails apps keep their development database in <code>storage/</code>. Point the admin at it, or at your Postgres or MySQL database:</p>
+  <pre class="bg-inverse text-inverse rounded-8 padding-20 margin-bottom-16"><code>./universal-admin --db sqlite:./storage/development.sqlite3
+./universal-admin --db postgres://localhost/myapp_development</code></pre>
+  <h2 class="h5 font-weight-700 text-primary margin-top-40 margin-bottom-12">What it reads from a Rails app</h2>
+  <div class="overflow-x-auto border border-subtle rounded-8 margin-bottom-24" tabindex="0" role="region" aria-label="It sees">
+        <table class="table table-compact text-body-2" style="min-width: 520px">
+          <thead><tr><th class="text-left text-body-3 font-weight-500 text-muted">It sees</th><th class="text-left text-body-3 font-weight-500 text-muted">It does</th></tr></thead>
+          <tbody class="text-secondary"><tr><td class="text-primary"><code>user_id</code> with no foreign key, and a <code>users</code> table</td><td>A link that shows the user's name, picked by typing it. The user's page gets a tab of the rows that point to it. (Rails apps often skip foreign keys; the name is enough.)</td></tr><tr><td class="text-primary"><code>password_digest</code> from has_secure_password</td><td>Hidden: never read, never written</td></tr><tr><td class="text-primary"><code>created_at</code>, <code>updated_at</code></td><td>Filled in on save, shown read-only</td></tr><tr><td class="text-primary"><code>products_count</code> from counter_cache</td><td>Read-only: your app keeps that count</td></tr><tr><td class="text-primary"><code>schema_migrations</code>, <code>ar_internal_metadata</code></td><td>Hidden</td></tr><tr><td class="text-primary"><code>commentable_type</code> and <code>commentable_id</code> (polymorphic)</td><td>Shown as plain values for now, not as a link</td></tr></tbody>
+        </table>
+      </div>
+  <p class="text-body-1 text-secondary margin-bottom-16">Rails enums stored as integers show as numbers until you name them, in one line of the config:</p>
+  <pre class="bg-inverse text-inverse rounded-8 padding-20 margin-bottom-16"><code>databases:
+  development:
+    tables:
+      products:
+        columns:
+          status: {type: enum, options: [{value: 0, label: Draft}, {value: 1, label: Published}, {value: 2, label: Archived}]}</code></pre>
+  <p class="text-body-2 text-secondary margin-bottom-16">Every guess is only a default. When one is wrong, <code>universal-admin init</code> writes a config file from your database, one line per column, and a line in it changes the guess. <a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin#the-app">Every setting</a> is in the README.</p>
+  <h2 class="h5 font-weight-700 text-primary margin-top-40 margin-bottom-12">Next to your app in production</h2>
+  <p class="text-body-1 text-secondary margin-bottom-16">With Kamal, add it as an accessory. Leave the password out of the database URL, so people log in with their own database accounts, and give it a key for their logins in <code>.kamal/secrets</code>:</p>
+  <pre class="bg-inverse text-inverse rounded-8 padding-20 margin-bottom-16"><code>accessories:
+  admin:
+    image: ghcr.io/technoprodev/universal-admin:latest
+    host: 192.168.0.1
+    port: &quot;127.0.0.1:8080:8080&quot;
+    cmd: --db postgres://myapp-db/myapp_production
+    env:
+      secret:
+        - UA_SESSION_SECRET</code></pre>
+  <p class="text-body-2 text-secondary">More ways to run it on a server, and how to put it behind HTTPS: <a class="a text-primary-1" href="/deploy/">Deploy</a>.</p>
+</main>
+<footer class="border-top border-subtle">
+  <div class="container-1320 flex flex-wrap flex-items-center flex-justify-between flex-gap-x-16 flex-gap-y-4 padding-x-24 padding-x-16-sm padding-y-20 text-body-3 text-muted">
+    <span>Universal Admin · MIT license</span>
+    <span>Built with Go, Vue and <a class="a text-secondary" href="https://alloyhtml.com">Alloy CSS</a> · <a class="a text-secondary" href="https://github.com/technoprodev/universal-admin/releases">Changelog</a> · <a class="a text-secondary" href="https://github.com/technoprodev/universal-admin">GitHub</a></span>
+  </div>
+</footer>
+</body>
+</html>
