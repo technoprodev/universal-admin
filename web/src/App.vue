@@ -95,7 +95,7 @@ async function logout() {
 <template>
   <router-view v-if="route.meta.bare" />
   <DatabasePicker v-else-if="picking()" />
-  <div v-else class="flex bg-base" style="min-height: 100dvh">
+  <div v-else class="flex bg-base min-height-100v">
     <aside id="nav" ref="nav" popover class="drawer bg-raised border-right border-subtle">
       <div class="flex flex-column height-100">
         <div class="flex flex-items-center flex-gap-8 padding-x-16 padding-y-12 border-bottom border-subtle">

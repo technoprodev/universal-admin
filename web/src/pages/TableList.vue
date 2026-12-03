@@ -293,7 +293,7 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
 
     <div class="flex flex-items-center flex-gap-8 flex-wrap margin-bottom-12">
       <div class="relative grow-1 width-100-xs" data-searchbox>
-        <span class="absolute top-0 bottom-0 left-0 flex flex-items-center flex-justify-center text-muted" style="width: 32px; pointer-events: none"><Icon name="search" :size="16" /></span>
+        <span class="absolute top-0 bottom-0 left-0 flex flex-items-center flex-justify-center text-muted pointer-events-none" style="width: 32px"><Icon name="search" :size="16" /></span>
         <input v-model="searchText" class="field field-sm padding-left-32" type="search" :placeholder="'Search ' + t.label.toLowerCase()" :aria-label="'Search ' + t.label">
       </div>
       <!-- On a phone the buttons fill the row: Sort takes what's left, and a

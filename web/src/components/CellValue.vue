@@ -1,6 +1,6 @@
 <script setup>
 import { optionLabel, shortText } from '../format.js'
-import { imageURL } from '../meaning.js'
+import { imageURL, bgImage } from '../meaning.js'
 import Icon from './Icon.vue'
 import TimeValue from './TimeValue.vue'
 
@@ -23,7 +23,7 @@ defineProps({ col: Object, value: null, label: String, link: Boolean, full: Bool
   <span v-else-if="col.type === 'enum'" class="inline-flex flex-items-center text-nowrap height-24px padding-x-8 rounded-4 text-body-3 font-weight-500 bg-sunken text-secondary">{{ optionLabel(col, value) }}</span>
   <TimeValue v-else-if="['date', 'datetime', 'time'].includes(col.type)" :value="String(value)" :type="col.type" />
   <span v-else-if="!full && imageURL(col, value)" class="inline-flex flex-items-center flex-gap-8 min-width-0">
-    <img :src="value" alt="" class="size-24px rounded-4 shrink-0" style="object-fit: cover" loading="lazy"><span class="text-ellipsis">{{ shortText(value, 40) }}</span>
+    <span class="has-bg-img size-24px rounded-4 shrink-0"><span class="bg-img" :style="bgImage(value)"></span></span><span class="text-ellipsis">{{ shortText(value, 40) }}</span>
   </span>
   <span v-else-if="col.type === 'text' || col.type === 'json'">{{ full ? value : shortText(value) }}</span>
   <span v-else>{{ value }}</span>

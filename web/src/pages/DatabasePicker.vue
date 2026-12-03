@@ -23,7 +23,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="flex flex-items-center flex-justify-center bg-base padding-16" style="min-height: 100dvh">
+  <div class="flex flex-items-center flex-justify-center bg-base padding-16 min-height-100v">
     <div class="bg-raised border border-subtle rounded-12 padding-32 padding-24-xs width-100" style="max-width: 420px">
       <h1 class="h4 font-weight-700 text-primary margin-bottom-4">{{ state.session?.app_name }}</h1>
       <p class="text-body-2 text-secondary margin-bottom-20">Pick a database. You see the ones your account may open.</p>
