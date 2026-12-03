@@ -23,7 +23,7 @@ func TypeTable(driver string) (rows []TypeRow, fallback dbschema.Kind) {
 			{dbschema.KindText, []string{"CLOB"}, []string{"CLOB"}},
 			{dbschema.KindInt, []string{"INTEGER", "anything with INT"}, []string{"INTEGER", "BIGINT", "SMALLINT"}},
 			{dbschema.KindDecimal, []string{"REAL", "FLOAT", "DOUBLE", "NUMERIC", "DECIMAL"}, []string{"REAL", "FLOAT", "DOUBLE", "NUMERIC(10,2)", "DECIMAL"}},
-			{dbschema.KindBool, []string{"BOOLEAN"}, []string{"BOOLEAN", "BOOL"}},
+			{dbschema.KindBool, []string{"BOOLEAN", "TINYINT(1)"}, []string{"BOOLEAN", "BOOL", "TINYINT(1)", "tinyint(1)"}},
 			{dbschema.KindDate, []string{"DATE"}, []string{"DATE"}},
 			{dbschema.KindDateTime, []string{"DATETIME", "TIMESTAMP"}, []string{"DATETIME", "TIMESTAMP"}},
 			{dbschema.KindTime, []string{"TIME"}, []string{"TIME"}},
