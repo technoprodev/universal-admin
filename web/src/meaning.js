@@ -12,7 +12,12 @@ export function imageURL(col, value) {
   return IMAGE_NAME.test(col.name) || IMAGE_FILE.test(value)
 }
 
-export const isEmail = (col, value) => typeof value === 'string' && (col.name.includes('email') || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))
+// bgImage is the style for Alloy's picture pattern (a .bg-img inside a
+// .has-bg-img box), which fills the box the way object-fit: cover would.
+// The address is quoted, so a quote or bracket in it can't end the url().
+export const bgImage = (url) => ({ backgroundImage: `url(${JSON.stringify(url)})` })
+
+export const isEmail =(col, value) => typeof value === 'string' && (col.name.includes('email') || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))
 export const isPhone = (col, value) => typeof value === 'string' && /(^|_)(phone|mobile|whatsapp|tel|telephone)(_|$)/.test(col.name) && value !== ''
 
 // copyable: worth a copy button.

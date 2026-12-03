@@ -38,7 +38,7 @@ defineExpose({ ask })
 <template>
   <dialog ref="el" closedby="any" class="dialog bg-raised rounded-8 padding-24 width-90-sm" style="max-width: 440px" @close="done(false)">
     <div class="h5 font-weight-600 text-primary margin-bottom-8">{{ title }}</div>
-    <p class="text-body-2 text-secondary margin-bottom-20" style="white-space: pre-wrap; overflow-wrap: anywhere">{{ message }}</p>
+    <p class="text-body-2 text-secondary margin-bottom-20 text-pre-wrap" style="overflow-wrap: anywhere">{{ message }}</p>
     <div v-if="typed" class="margin-bottom-20">
       <label for="confirm-typed" class="block text-body-2 text-primary margin-bottom-4">Type <code>{{ typed }}</code> to confirm</label>
       <input id="confirm-typed" v-model="typing" class="field" autocomplete="off" spellcheck="false" @keydown.enter.prevent="typing === typed && done(true)">

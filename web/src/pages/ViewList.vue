@@ -74,7 +74,7 @@ function rowLink(row) {
       <template v-else>Each row is one of <router-link :to="`/t/${v.table}`" class="a">{{ base?.label || v.table }}</router-link></template>
     </PageHeader>
     <div class="relative margin-bottom-12" data-searchbox>
-      <span class="absolute top-0 bottom-0 left-0 flex flex-items-center flex-justify-center text-muted" style="width: 32px; pointer-events: none"><Icon name="search" :size="16" /></span>
+      <span class="absolute top-0 bottom-0 left-0 flex flex-items-center flex-justify-center text-muted pointer-events-none" style="width: 32px"><Icon name="search" :size="16" /></span>
       <input v-model="searchText" class="field field-sm padding-left-32" type="search" :placeholder="'Search ' + v.label.toLowerCase()" :aria-label="'Search ' + v.label">
     </div>
     <div v-if="error" class="bg-red-light-1 text-red-dark-1 border border-subtle rounded-8 padding-x-16 padding-y-12 margin-bottom-12 text-body-2">{{ error }}</div>

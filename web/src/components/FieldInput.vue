@@ -6,7 +6,7 @@ import CopyButton from './CopyButton.vue'
 import Icon from './Icon.vue'
 import { optionLabel } from '../format.js'
 import { knownLabel } from '../state.js'
-import { imageURL, copyable } from '../meaning.js'
+import { imageURL, copyable, bgImage } from '../meaning.js'
 
 // One form input, picked by the column's widget. A read-only column is
 // plain text under its label, not a greyed-out box; an empty date waits as
@@ -109,14 +109,14 @@ const selectValue = computed({
   <div ref="root">
     <!-- Read-only: the value as text, a link for a link, "Not set" for nothing. -->
     <div v-if="disabled" :id="id" class="flex flex-items-center flex-gap-8 text-body-2 text-primary" style="min-height: 40px" data-readonly>
-      <img v-if="imageURL(column, modelValue)" :src="modelValue" alt="" class="size-48px rounded-4 border border-subtle shrink-0" style="object-fit: cover" loading="lazy">
+      <span v-if="imageURL(column, modelValue)" class="has-bg-img size-48px rounded-4 border border-subtle shrink-0"><span class="bg-img" :style="bgImage(modelValue)"></span></span>
       <dl v-if="jsonFields" class="margin-0 text-body-3 width-100">
         <div v-for="[k, v] in jsonFields" :key="k" class="flex flex-gap-8 padding-y-4 border-bottom border-subtle">
           <dt class="text-muted shrink-0" style="min-width: 120px" data-mono>{{ k }}</dt>
           <dd class="margin-0 text-secondary min-width-0" style="overflow-wrap: anywhere">{{ v }}</dd>
         </div>
       </dl>
-      <span v-else class="min-width-0" style="overflow-wrap: anywhere; white-space: pre-wrap"><CellValue :col="column" :value="modelValue" :label="relationLabel" link full empty="Not set" /></span>
+      <span v-else class="min-width-0 text-pre-wrap" style="overflow-wrap: anywhere"><CellValue :col="column" :value="modelValue" :label="relationLabel" link full empty="Not set" /></span>
       <CopyButton v-if="copyable(column, modelValue)" :value="modelValue" :label="column.label" />
     </div>
 
@@ -188,7 +188,7 @@ const selectValue = computed({
         <input :id="id" v-model="text" class="field" :type="column.name.includes('email') ? 'email' : 'text'" :aria-invalid="error ? 'true' : null" :aria-describedby="describedBy">
         <CopyButton v-if="!compact && copyable(column, modelValue)" :value="modelValue" :label="column.label" />
       </div>
-      <img v-if="!compact && imageURL(column, modelValue)" :src="modelValue" alt="" class="size-64px rounded-4 border border-subtle margin-top-8" style="object-fit: cover" loading="lazy">
+      <span v-if="!compact && imageURL(column, modelValue)" class="block has-bg-img size-64px rounded-4 border border-subtle margin-top-8"><span class="bg-img" :style="bgImage(modelValue)"></span></span>
     </template>
 
     <span v-if="error" :id="id + '-error'" class="error-message">{{ error }}</span>
