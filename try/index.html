@@ -44,7 +44,7 @@
     </a>
     <span class="text-body-3 text-muted text-ellipsis min-width-0" id="what">In your browser</span>
     <div class="flex flex-items-center flex-gap-8 margin-left-auto shrink-0" id="tools" hidden>
-      <span class="text-body-3 text-muted hidden-sm" id="note">Changes stay in this tab until you save a copy.</span>
+      <span class="text-body-3 text-muted hidden-sm" id="note">Changes stay in this browser; Save downloads a copy.</span>
       <button type="button" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 font-weight-600 padding-x-12" id="save"><span class="hidden-sm">Save a copy</span><span class="hidden-sm-greater">Save</span></button>
       <a href="./" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12" id="another"><span class="hidden-sm">Open another file</span><span class="hidden-sm-greater">Open</span></a>
     </div>
@@ -74,7 +74,7 @@
   <p id="status" class="text-body-2 text-secondary text-center margin-top-24" role="status" aria-live="polite"></p>
 
   <div class="text-body-2 text-secondary margin-top-40" style="max-width: 640px; margin-left: auto; margin-right: auto">
-    <p class="margin-bottom-8"><span class="font-weight-600 text-primary">What happens:</span> the page loads SQLite and Universal Admin (about 4 MB, once), opens a copy of your file in this tab's memory, and shows the admin. Changes you make go to that copy; Save a copy downloads it.</p>
+    <p class="margin-bottom-8"><span class="font-weight-600 text-primary">What happens:</span> the page loads SQLite and Universal Admin (about 4 MB, once), keeps a copy of your file in this browser (never uploaded), and shows the admin. Changes go to that copy and survive a refresh; Save a copy downloads it, and Open another file forgets it.</p>
     <p>For MySQL, PostgreSQL, or a team on a server, <a class="a text-primary-1" href="/#start">download the program</a>: it's the same admin.</p>
   </div>
 </main>
@@ -89,6 +89,38 @@ const $ = (id) => document.getElementById(id)
 const say = (text) => { $('status').textContent = text }
 let sqlite3, db, fileName, startChanges = 0
 
+// The open copy is kept in this browser's private storage (OPFS), so a
+// refresh reopens it with every change; Open another file forgets it. Where
+// a browser has no such storage, a refresh starts over, as before.
+const KEEP = 'try-open.sqlite'
+const keepName = { get: () => { try { return localStorage.getItem('ua-try-name') } catch { return null } }, set: (v) => { try { v ? localStorage.setItem('ua-try-name', v) : localStorage.removeItem('ua-try-name') } catch {} } }
+async function keepDir() { return navigator.storage && navigator.storage.getDirectory ? navigator.storage.getDirectory() : null }
+let keptChanges = -1, keepTimer = null
+async function keep() {
+  if (!db) return
+  const n = sqlite3.capi.sqlite3_total_changes(db.pointer)
+  if (n === keptChanges) return
+  try {
+    const dir = await keepDir()
+    if (!dir) return
+    const w = await (await dir.getFileHandle(KEEP, { create: true })).createWritable()
+    await w.write(sqlite3.capi.sqlite3_js_db_export(db.pointer))
+    await w.close()
+    keepName.set(fileName)
+    keptChanges = n
+  } catch { /* no private storage here: a refresh starts over */ }
+}
+const keepSoon = () => { clearTimeout(keepTimer); keepTimer = setTimeout(keep, 400) }
+async function forget() {
+  keepName.set(null)
+  try { const dir = await keepDir(); if (dir) await dir.removeEntry(KEEP) } catch {}
+}
+async function kept() {
+  const name = keepName.get()
+  if (!name) return null
+  try { const dir = await keepDir(); const f = await (await dir.getFileHandle(KEEP)).getFile(); return { name, bytes: new Uint8Array(await f.arrayBuffer()) } } catch { return null }
+}
+
 // The admin's requests, relayed by the service worker (sw.js), go to the
 // program running in this page.
 navigator.serviceWorker.onmessage = async (event) => {
@@ -96,6 +128,7 @@ navigator.serviceWorker.onmessage = async (event) => {
   if (!m || m.type !== 'ua-request' || !globalThis.uaServe) return
   const res = await globalThis.uaServe(m.method, m.path, m.headers, m.body)
   event.ports[0].postMessage({ status: res.status, headers: res.headers, body: res.body }, [res.body.buffer])
+  if (m.method !== 'GET' && m.method !== 'HEAD') keepSoon()
 }
 
 // load fetches SQLite and the admin (once; the browser keeps them).
@@ -116,6 +149,7 @@ async function start(wasm, name, page) {
   globalThis.uaSQLite = sqlite3
   globalThis.uaDB = db
   fileName = name
+  keep()
   const go = new Go()
   go.argv = ['try', name]
   const ready = new Promise((resolve, reject) => { globalThis.uaReady = resolve; globalThis.uaFailed = (msg) => reject(new Error(msg)) })
@@ -218,7 +252,6 @@ async function pasteSchema(sql) {
 }
 $('guess').onclick = () => pasteSchema($('schema').value)
 
-const changed = () => db && sqlite3.capi.sqlite3_total_changes(db.pointer) !== startChanges
 
 $('save').onclick = () => {
   const bytes = sqlite3.capi.sqlite3_js_db_export(db.pointer)
@@ -228,10 +261,10 @@ $('save').onclick = () => {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 10000)
   startChanges = sqlite3.capi.sqlite3_total_changes(db.pointer)
-  $('note').textContent = 'Saved a copy. Later changes stay in this tab until you save again.'
+  $('note').textContent = 'Saved a copy. Later changes stay in this browser too.'
 }
 
-addEventListener('beforeunload', (e) => { if (changed()) e.preventDefault() })
+$('another').onclick = async (e) => { e.preventDefault(); await forget(); location.href = './' }
 
 const readFile = async (file) => open(new Uint8Array(await file.arrayBuffer()), file.name)
 $('file').onchange = (e) => e.target.files[0] && readFile(e.target.files[0])
@@ -247,6 +280,7 @@ async function openSample(name) {
 $('sample').onclick = (e) => { e.preventDefault(); openSample('kopi') }
 const asked = new URLSearchParams(location.search).get('sample')
 if (asked && samples[asked]) openSample(asked)
+else kept().then((k) => { if (k) { say(`Reopening ${k.name}...`); open(k.bytes, k.name) } })
 const drop = $('drop')
 drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over') }
 drop.ondragleave = () => drop.classList.remove('over')
