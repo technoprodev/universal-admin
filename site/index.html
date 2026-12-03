@@ -241,6 +241,7 @@ databases:
       <div class="tabs margin-bottom-32">
         <div class="flex flex-gap-24 border-bottom border-subtle margin-bottom-16">
           <label class="tab padding-y-8 text-body-2 font-weight-600"><input type="radio" name="get" checked>Download</label>
+          <label class="tab padding-y-8 text-body-2 font-weight-600"><input type="radio" name="get">Ask your AI</label>
           <label class="tab padding-y-8 text-body-2 font-weight-600"><input type="radio" name="get">Build from source</label>
         </div>
         <div class="panel">
@@ -251,6 +252,19 @@ databases:
           <div class="flex flex-wrap flex-items-baseline flex-gap-x-16 padding-y-4"><span class="text-body-2 font-weight-600 text-primary width-100-sm" style="min-width: 140px">macOS</span><span class="text-body-2"><a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin/releases/latest/download/universal-admin_darwin_arm64.tar.gz">Apple silicon</a> · <a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin/releases/latest/download/universal-admin_darwin_amd64.tar.gz">Intel</a></span></div>
           <div class="flex flex-wrap flex-items-baseline flex-gap-x-16 padding-y-4"><span class="text-body-2 font-weight-600 text-primary width-100-sm" style="min-width: 140px">Windows</span><span class="text-body-2"><a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin/releases/latest/download/universal-admin_windows_amd64.zip">Intel/AMD</a> · <a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin/releases/latest/download/universal-admin_windows_arm64.zip">ARM</a></span></div>
           <p class="text-body-2 text-secondary margin-top-12">Docker: <code>ghcr.io/technoprodev/universal-admin</code>. Every way to run it is in <a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin#quick-start">the README</a>.</p>
+        </div>
+        <div class="panel">
+          <p class="text-body-2 text-secondary margin-bottom-12">Paste this into Claude, ChatGPT, Cursor or any assistant that can run commands, and fill in your database:</p>
+          <div class="margin-bottom-12">
+<pre id="ai-prompt" class="bg-inverse text-inverse rounded-8 padding-20" style="white-space: pre-wrap"><code style="white-space: inherit">Set up Universal Admin for me, an admin panel for my database. How it works: https://universaladmin.dev/llms.txt
+
+Download it for this machine and open it on my database: [the address of my database, or the path to my SQLite file].
+Then, if a label, a link or a hidden column needs changing, write its config with `universal-admin init`, edit it, and check it with `universal-admin check`.</code></pre>
+          </div>
+          <div class="flex flex-items-start flex-gap-16">
+            <button type="button" id="ai-copy" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 font-weight-600 padding-x-16 shrink-0">Copy</button>
+            <p class="text-body-2 text-secondary">The assistant reads llms.txt, a short page written for AI tools that says how to install, connect and configure it.</p>
+          </div>
         </div>
         <div class="panel">
           <p class="text-body-2 text-secondary margin-bottom-12">With Go and Node installed:</p>
@@ -286,5 +300,13 @@ go build ./cmd/universal-admin</code></pre>
     <span>Built with Go, Vue and <a class="a text-secondary" href="https://alloyhtml.com">Alloy CSS</a> · <a class="a text-secondary" href="https://github.com/technoprodev/universal-admin/releases">Changelog</a> · <a class="a text-secondary" href="https://github.com/technoprodev/universal-admin">GitHub</a></span>
   </div>
 </footer>
+<script>
+  // The one script on this page: Copy for the AI prompt. Without it, the prompt can still be selected.
+  document.getElementById('ai-copy').addEventListener('click', async (e) => {
+    try { await navigator.clipboard.writeText(document.getElementById('ai-prompt').innerText.trim()); e.target.textContent = 'Copied' }
+    catch { e.target.textContent = 'Select and copy' }
+    setTimeout(() => { e.target.textContent = 'Copy' }, 2000)
+  })
+</script>
 </body>
 </html>
