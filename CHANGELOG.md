@@ -2,6 +2,10 @@
 
 Each release's notes. The release workflow publishes a version's section as its notes on GitHub, so each version gets a `## <version>` heading.
 
+## Unreleased
+
+- Record pages have a Reset button while there are unsaved changes: it puts them back, and the toast offers Undo.
+
 ## 1.0.1
 
 - The app now shows its own font, Plus Jakarta Sans, from the program itself; before, everyone saw their system's font.
