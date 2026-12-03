@@ -62,6 +62,14 @@
     <input id="file" type="file" accept=".db,.sqlite,.sqlite3,.db3,application/vnd.sqlite3,application/x-sqlite3" class="hidden">
   </label>
   <p class="text-body-2 text-secondary text-center margin-top-16">No file at hand? <a href="#" class="a text-primary-1 font-weight-600" id="sample">Open a sample coffee shop</a></p>
+  <details class="margin-top-24 bg-raised border border-subtle rounded-12">
+    <summary class="padding-x-20 padding-y-12 text-body-2 font-weight-600 text-primary" style="cursor: pointer">Or paste your CREATE TABLE statements, and see what it makes of them</summary>
+    <div class="padding-x-20 padding-bottom-20">
+      <p class="text-body-2 text-secondary margin-bottom-12">A schema dump or a migration's SQL, from SQLite, MySQL or PostgreSQL. It becomes an empty database in this tab, and the admin opens on its Setup page: every label, link and hidden column it worked out from the names.</p>
+      <textarea id="schema" class="field margin-bottom-12" rows="8" spellcheck="false" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px" placeholder="CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT NOT NULL, password_digest TEXT, created_at DATETIME);&#10;CREATE TABLE orders (id INTEGER PRIMARY KEY, user_id INTEGER, total DECIMAL(10,2), status TEXT);"></textarea>
+      <button type="button" id="guess" class="button bg-primary-1 border-primary-1 text-white hover-bg-primary-2 font-weight-600 padding-x-20">See its guesses</button>
+    </div>
+  </details>
 
   <p id="status" class="text-body-2 text-secondary text-center margin-top-24" role="status" aria-live="polite"></p>
 
@@ -90,19 +98,45 @@ navigator.serviceWorker.onmessage = async (event) => {
   event.ports[0].postMessage({ status: res.status, headers: res.headers, body: res.body }, [res.body.buffer])
 }
 
+// load fetches SQLite and the admin (once; the browser keeps them).
+async function load() {
+  say('Loading the admin, about 4 MB the first time...')
+  const [, sq, wasm] = await Promise.all([
+    navigator.serviceWorker.register('sw.js', { scope: './' }).then(() => navigator.serviceWorker.ready),
+    sqlite3 || sqlite3InitModule(),
+    fetch('try.wasm').then((r) => { if (!r.ok) throw new Error('the admin failed to download'); return r.arrayBuffer() }),
+  ])
+  sqlite3 = sq
+  return wasm
+}
+
+// start runs the admin on the open database and shows it at page.
+async function start(wasm, name, page) {
+  startChanges = sqlite3.capi.sqlite3_total_changes(db.pointer)
+  globalThis.uaSQLite = sqlite3
+  globalThis.uaDB = db
+  fileName = name
+  const go = new Go()
+  go.argv = ['try', name]
+  const ready = new Promise((resolve, reject) => { globalThis.uaReady = resolve; globalThis.uaFailed = (msg) => reject(new Error(msg)) })
+  const { instance } = await WebAssembly.instantiate(wasm, go.importObject)
+  go.run(instance)
+  await ready
+  $('start').hidden = true
+  $('what').textContent = name
+  $('tools').hidden = false
+  $('app').hidden = false
+  $('app').src = page
+  document.title = `${name} · Universal Admin`
+}
+
 async function open(bytes, name) {
   if (bytes.byteLength > 200 * 1024 * 1024) return say('That file is over 200 MB, too big to open in a browser tab. The downloaded program opens it.')
   const head = new TextDecoder().decode(bytes.subarray(0, 15))
   if (head !== 'SQLite format 3') return say(`${name} isn't a SQLite database file. Try a .db, .sqlite or .sqlite3 file.`)
   $('drop').setAttribute('aria-disabled', 'true')
   try {
-    say('Loading the admin, about 4 MB the first time...')
-    const [, sq, wasm] = await Promise.all([
-      navigator.serviceWorker.register('sw.js', { scope: './' }).then(() => navigator.serviceWorker.ready),
-      sqlite3 || sqlite3InitModule(),
-      fetch('try.wasm').then((r) => { if (!r.ok) throw new Error('the admin failed to download'); return r.arrayBuffer() }),
-    ])
-    sqlite3 = sq
+    const wasm = await load()
     say(`Opening ${name}...`)
     // A file in WAL mode opens in memory only once marked as a plain one.
     if (bytes[18] === 2) bytes[18] = 1
@@ -112,29 +146,77 @@ async function open(bytes, name) {
     const c = sqlite3.capi
     db.checkRc(c.sqlite3_deserialize(db.pointer, 'main', p, bytes.byteLength, bytes.byteLength, c.SQLITE_DESERIALIZE_FREEONCLOSE | c.SQLITE_DESERIALIZE_RESIZEABLE))
     db.selectValue('SELECT count(*) FROM sqlite_master') // a damaged file fails here, not later
-    startChanges = c.sqlite3_total_changes(db.pointer)
-    globalThis.uaSQLite = sqlite3
-    globalThis.uaDB = db
-    fileName = name
-
-    const go = new Go()
-    go.argv = ['try', name]
-    const ready = new Promise((resolve, reject) => { globalThis.uaReady = resolve; globalThis.uaFailed = (msg) => reject(new Error(msg)) })
-    const { instance } = await WebAssembly.instantiate(wasm, go.importObject)
-    go.run(instance)
-    await ready
-
-    $('start').hidden = true
-    $('what').textContent = name
-    $('tools').hidden = false
-    $('app').hidden = false
-    $('app').src = 'app/'
-    document.title = `${name} · Universal Admin`
+    await start(wasm, name, 'app/')
   } catch (err) {
     say(`Couldn't open ${name}: ${err.message}`)
     $('drop').removeAttribute('aria-disabled')
   }
 }
+
+// statements splits SQL at semicolons outside quotes and comments.
+function statements(sql) {
+  const out = []
+  let cur = '', q = null
+  for (let i = 0; i < sql.length; i++) {
+    const ch = sql[i]
+    if (q) {
+      cur += ch
+      if (q === '--' ? ch === '\n' : q === '/*' ? ch === '/' && sql[i - 1] === '*' : ch === q) q = null
+    } else if (ch === '-' && sql[i + 1] === '-') { q = '--'; cur += ch }
+    else if (ch === '/' && sql[i + 1] === '*') { q = '/*'; cur += ch }
+    else if (ch === "'" || ch === '"' || ch === '`') { q = ch; cur += ch }
+    else if (ch === ';') { if (cur.trim()) out.push(cur.trim()); cur = '' }
+    else cur += ch
+  }
+  if (cur.trim()) out.push(cur.trim())
+  return out
+}
+
+// sqliteDialect smooths what MySQL and Postgres dumps say that SQLite won't
+// take, keeping what the admin reads: names, types, keys, foreign keys.
+function sqliteDialect(s) {
+  return s
+    // MySQL's index lines inside CREATE TABLE: a unique one stays a UNIQUE
+    // constraint (prefix lengths dropped), a plain one goes.
+    .replace(/,\s*(UNIQUE\s+|FULLTEXT\s+|SPATIAL\s+)?(KEY|INDEX)\s+[`"\w]+\s*\(((?:[^()]|\([^()]*\))*)\)/gi,
+      (_, kind, _k, cols) => (kind && /UNIQUE/i.test(kind) ? `, UNIQUE (${cols.replace(/\(\d+\)/g, '')})` : ''))
+    .replace(/\)\s*(ENGINE|DEFAULT\s+CHARSET|CHARSET|COLLATE|AUTO_INCREMENT|ROW_FORMAT|COMMENT)\b[^;]*$/i, ')')
+    .replace(/\b(BIG|SMALL)?SERIAL\b/gi, 'INTEGER')
+    .replace(/\bAUTO_INCREMENT\b/gi, '')
+    .replace(/\bUNSIGNED\b/gi, '')
+    .replace(/\bCOMMENT\s+'(?:[^']|'')*'/gi, '')
+    .replace(/\b(CHARACTER SET|COLLATE)\s+\w+/gi, '')
+    .replace(/\bENUM\s*\((?:[^()']|'(?:[^']|'')*')*\)/gi, 'TEXT')
+    .replace(/\bON UPDATE CURRENT_TIMESTAMP(\(\d*\))?/gi, '')
+    .replace(/\bWITH(OUT)? TIME ZONE\b/gi, '')
+    .replace(/::[\w ]+(\[\])?/g, '')
+    .replace(/\bpublic\./gi, '')
+    // Postgres defaults SQLite can't run: now() becomes its own, the rest go.
+    .replace(/\bDEFAULT\s+(now|current_timestamp|transaction_timestamp)\(\)/gi, 'DEFAULT CURRENT_TIMESTAMP')
+    .replace(/\bDEFAULT\s+\w+\((?:[^()]|\([^()]*\))*\)/gi, '')
+}
+
+async function pasteSchema(sql) {
+  // Tables and indexes are what the admin reads; types, sequences and ALTERs are left alone.
+  const parts = statements(sql).filter((s) => /^CREATE\s+(TABLE|(UNIQUE\s+)?INDEX)\b/i.test(s.replace(/^(--[^\n]*\n|\/\*[\s\S]*?\*\/|\s)+/, '')))
+  if (!parts.length) return say('Paste CREATE TABLE statements: a schema dump, or a migration\'s SQL.')
+  try {
+    const wasm = await load()
+    db = new sqlite3.oo1.DB()
+    db.exec('PRAGMA foreign_keys = OFF')
+    let made = 0, skipped = 0
+    for (const s of parts) {
+      try { db.exec(sqliteDialect(s)); made++ } catch { skipped++ }
+    }
+    const tables = db.selectValue("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+    if (!tables) return say(`SQLite couldn't read any of those ${parts.length} statements as a table.`)
+    if (skipped) $('note').textContent = `${skipped} of ${parts.length} statements were left out: SQLite couldn't read them.`
+    await start(wasm, 'pasted-schema.db', 'app/setup')
+  } catch (err) {
+    say(`Couldn't read that schema: ${err.message}`)
+  }
+}
+$('guess').onclick = () => pasteSchema($('schema').value)
 
 const changed = () => db && sqlite3.capi.sqlite3_total_changes(db.pointer) !== startChanges
 
