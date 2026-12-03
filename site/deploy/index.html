@@ -1,0 +1,111 @@
+<!doctype html>
+<!-- Written by scripts/site-pages.py: change that file, not this one. -->
+<html lang="en" class="scrollbar-thin">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Run Universal Admin on a server · Universal Admin</title>
+  <meta name="description" content="Run Universal Admin on a server for your whole team: one program as a service, Docker, Docker Compose, Kamal, and HTTPS behind Caddy or nginx.">
+  <link rel="canonical" href="https://universaladmin.dev/deploy/">
+  <meta property="og:url" content="https://universaladmin.dev/deploy/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Universal Admin">
+  <meta property="og:title" content="Run Universal Admin on a server · Universal Admin">
+  <meta property="og:description" content="Run Universal Admin on a server for your whole team: one program as a service, Docker, Docker Compose, Kamal, and HTTPS behind Caddy or nginx.">
+  <meta property="og:image" content="https://universaladmin.dev/images/card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23125182'/%3E%3Ctext x='16' y='22' font-family='sans-serif' font-size='18' font-weight='700' fill='white' text-anchor='middle'%3EU%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.4.0/dist/alloy.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.4.0/dist/themes/dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-display: swap; font-weight: 200 800; src: url(/fonts/plus-jakarta-sans-latin-wght-normal.woff2) format("woff2-variations"); }
+    :root {
+      --brand-primary-1: hsl(205, 75%, 28%);
+      --brand-primary-2: hsl(205, 78%, 24%);
+      --brand-primary-light-1: hsl(205, 70%, 96%);
+      --brand-dark-primary-1: hsl(205, 50%, 62%);
+      --brand-dark-primary-2: hsl(205, 55%, 70%);
+      --brand-dark-on-primary: hsl(205, 30%, 8%);
+      --control-radius: 6px;
+    }
+    pre, code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+    pre { margin: 0; overflow-x: auto; white-space: pre; line-height: 1.6; }
+    pre code { white-space: inherit; } /* Alloy wraps code; a code block scrolls instead, so YAML keeps its lines */
+    img { display: block; width: 100%; height: auto; }
+  </style>
+</head>
+<body class="bg-base">
+<header class="sticky top-0 z-3 bg-raised border-bottom border-subtle">
+  <div class="container-1320 flex flex-items-center flex-gap-16 padding-x-24 padding-x-16-sm padding-y-12">
+    <a href="/" class="a a-color-reset flex flex-items-center flex-gap-8 text-primary">
+      <span class="inline-flex flex-items-center flex-justify-center size-28px rounded-4 bg-primary-1 text-white font-weight-700 text-body-2" aria-hidden="true">U</span>
+      <span class="font-weight-700">Universal Admin</span>
+    </a>
+    <nav class="flex flex-gap-20 margin-left-auto text-body-2 hidden-sm" aria-label="Guides">
+      <a href="/rails/" class="a a-color-reset text-secondary hover-text-primary">Rails</a>
+      <a href="/laravel/" class="a a-color-reset text-secondary hover-text-primary">Laravel</a>
+      <a href="/django/" class="a a-color-reset text-secondary hover-text-primary">Django</a>
+      <a href="/deploy/" class="a a-color-reset text-secondary hover-text-primary">Deploy</a>
+      <a href="/try/" class="a a-color-reset text-secondary hover-text-primary">Try it</a>
+    </nav>
+    <a href="https://github.com/technoprodev/universal-admin" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 margin-left-auto-sm">GitHub</a>
+  </div>
+</header>
+<main class="container-960 padding-x-24 padding-x-16-sm padding-top-60 padding-top-40-sm padding-bottom-60">
+  <h1 class="h3 h4-sm font-weight-700 text-primary margin-bottom-12">Run it on a server for your whole team</h1>
+  <p class="text-body-1 text-secondary margin-bottom-24">It's one program: put it on a server, and everyone opens it in a browser and logs in with their own database account. The database checks the password, and each account's rights decide what that person sees and may change.</p>
+  <div class="flex flex-wrap flex-gap-8 margin-bottom-32"><a href="/#start" class="button bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-20">Get Universal Admin</a></div>
+  
+  <h2 class="h5 font-weight-700 text-primary margin-top-40 margin-bottom-12">The one rule</h2>
+  <p class="text-body-1 text-secondary margin-bottom-16">Leave the password out of the database URL (<code>postgres://db.example.com/shop</code>), so people log in. With the password in the URL, nobody logs in, so the admin only answers on the machine it runs on, and refuses requests that come through a proxy.</p>
+  <h2 class="h5 font-weight-700 text-primary margin-top-40 margin-bottom-12">As a service (systemd)</h2>
+  <p class="text-body-1 text-secondary margin-bottom-16">Put the program and a two-line config in a folder:</p>
+  <pre class="bg-inverse text-inverse rounded-8 padding-20 margin-bottom-16"><code># /opt/universal-admin/config.yaml
+connect: postgres://localhost/shop</code></pre>
+  <pre class="bg-inverse text-inverse rounded-8 padding-20 margin-bottom-16"><code># /etc/systemd/system/universal-admin.service
+[Service]
+ExecStart=/opt/universal-admin/universal-admin --config /opt/universal-admin/config.yaml
+WorkingDirectory=/opt/universal-admin
+Restart=always
+
+[Install]
+WantedBy=multi-user.target</code></pre>
+  <p class="text-body-1 text-secondary margin-bottom-16">On its first start it writes the key for people's logins next to the config, as <code>.universal-admin-secret</code>, readable by its owner only, so logins survive restarts.</p>
+  <h2 class="h5 font-weight-700 text-primary margin-top-40 margin-bottom-12">Docker</h2>
+  <pre class="bg-inverse text-inverse rounded-8 padding-20 margin-bottom-16"><code>docker run -p 8080:8080 -e UA_SESSION_SECRET=change-me-to-32-or-more-characters \
+  ghcr.io/technoprodev/universal-admin --db postgres://db.example.com/shop</code></pre>
+  <p class="text-body-1 text-secondary margin-bottom-16">In a container, set <code>UA_SESSION_SECRET</code> (32 characters or more), since the container's disk is thrown away. To use a config file, mount its folder at <code>/data</code>.</p>
+  <h2 class="h5 font-weight-700 text-primary margin-top-40 margin-bottom-12">Docker Compose, beside your database</h2>
+  <pre class="bg-inverse text-inverse rounded-8 padding-20 margin-bottom-16"><code>services:
+  admin:
+    image: ghcr.io/technoprodev/universal-admin:latest
+    command: --db postgres://db/shop
+    environment:
+      UA_SESSION_SECRET: ${UA_SESSION_SECRET}
+    ports:
+      - &quot;127.0.0.1:8080:8080&quot;
+    depends_on: [db]
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: shop
+      POSTGRES_PASSWORD: ${DB_PASSWORD}</code></pre>
+  <h2 class="h5 font-weight-700 text-primary margin-top-40 margin-bottom-12">Kamal</h2>
+  <p class="text-body-1 text-secondary margin-bottom-16">As an accessory beside a Rails app: see <a class="a text-primary-1" href="/rails/">the Rails guide</a>.</p>
+  <h2 class="h5 font-weight-700 text-primary margin-top-40 margin-bottom-12">HTTPS</h2>
+  <p class="text-body-1 text-secondary margin-bottom-16">Put any reverse proxy in front. With Caddy, which gets the certificate by itself:</p>
+  <pre class="bg-inverse text-inverse rounded-8 padding-20 margin-bottom-16"><code>admin.example.com {
+  reverse_proxy 127.0.0.1:8080
+}</code></pre>
+  <p class="text-body-1 text-secondary margin-bottom-16">To serve it under a path such as <code>/admin/</code>, have the proxy strip that prefix and set <code>base_path: /admin/</code> in the config, so links and files point the right way.</p>
+  <p class="text-body-2 text-secondary">Everything else (every setting, the config file, checking it with <code>universal-admin check</code>) is in <a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin#running-it-on-a-server">the README</a>.</p>
+</main>
+<footer class="border-top border-subtle">
+  <div class="container-1320 flex flex-wrap flex-items-center flex-justify-between flex-gap-x-16 flex-gap-y-4 padding-x-24 padding-x-16-sm padding-y-20 text-body-3 text-muted">
+    <span>Universal Admin · MIT license</span>
+    <span>Built with Go, Vue and <a class="a text-secondary" href="https://alloyhtml.com">Alloy CSS</a> · <a class="a text-secondary" href="https://github.com/technoprodev/universal-admin/releases">Changelog</a> · <a class="a text-secondary" href="https://github.com/technoprodev/universal-admin">GitHub</a></span>
+  </div>
+</footer>
+</body>
+</html>

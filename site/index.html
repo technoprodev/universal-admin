@@ -61,6 +61,7 @@
     }
     pre, code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
     pre { margin: 0; overflow-x: auto; white-space: pre; line-height: 1.6; }
+    pre code { white-space: inherit; } /* Alloy wraps code; a code block scrolls instead, so commands keep their lines */
     img { display: block; width: 100%; height: auto; }
     html { scroll-behavior: smooth; }
     section[id] { scroll-margin-top: 72px; }
@@ -163,7 +164,7 @@
   <section id="guesses" class="bg-raised border-top border-bottom border-subtle padding-y-60">
     <div class="container-960 padding-x-24 padding-x-16-sm">
       <h2 class="h4 font-weight-700 text-primary text-center margin-bottom-8">It reads your database like a person would</h2>
-      <p class="text-body-1 text-secondary text-center margin-bottom-32">Measured on a real 176-table Rails app. Every guess is only a default; your config wins.</p>
+      <p class="text-body-1 text-secondary text-center margin-bottom-32">Measured on a real 176-table Rails app. Every guess is only a default; your config wins. What it reads from <a class="a text-primary-1" href="rails/">Rails</a>, <a class="a text-primary-1" href="laravel/">Laravel</a> and <a class="a text-primary-1" href="django/">Django</a> apps.</p>
       <div class="overflow-x-auto border border-subtle rounded-8" tabindex="0" role="region" aria-label="What it guesses">
         <table class="table table-compact text-body-2" style="min-width: 560px">
           <thead>
@@ -258,7 +259,7 @@ go build ./cmd/universal-admin</code></pre>
       <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-8">3. Open the address it prints</h3>
       <p class="text-body-2 text-secondary margin-bottom-32">Every table is there. When you want to change labels or hide columns, run <code>./universal-admin init</code> with the same <code>--db</code>: it writes a config file from your database for you to edit.</p>
 
-      <p class="text-body-2 text-secondary text-center">Every setting, the guesses and how to undo them, and running it on a server: <a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin#readme">the README</a>.</p>
+      <p class="text-body-2 text-secondary text-center">Running it on a server for your team: <a class="a text-primary-1" href="deploy/">Deploy</a>. Every setting, the guesses and how to undo them: <a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin#readme">the README</a>.</p>
     </div>
   </section>
 </main>

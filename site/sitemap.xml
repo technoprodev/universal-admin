@@ -2,4 +2,8 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://universaladmin.dev/</loc></url>
   <url><loc>https://universaladmin.dev/try/</loc></url>
+  <url><loc>https://universaladmin.dev/rails/</loc></url>
+  <url><loc>https://universaladmin.dev/laravel/</loc></url>
+  <url><loc>https://universaladmin.dev/django/</loc></url>
+  <url><loc>https://universaladmin.dev/deploy/</loc></url>
 </urlset>
