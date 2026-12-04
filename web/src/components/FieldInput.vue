@@ -152,7 +152,7 @@ const selectValue = computed({
       <div class="flex flex-items-center flex-gap-8 margin-top-4">
         <span v-if="jsonError" class="text-body-4 text-red-dark-1 grow-1">{{ jsonError }}</span>
         <span v-else class="grow-1"></span>
-        <button v-if="!empty && !jsonError" type="button" class="a bg-transparent border-none padding-0 cursor-pointer text-body-4" @click="formatJSON">Format</button>
+        <button v-if="!empty && !jsonError" type="button" class="a text-body-4" @click="formatJSON">Format</button>
       </div>
     </template>
 

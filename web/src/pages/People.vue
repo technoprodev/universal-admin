@@ -156,7 +156,7 @@ function makePassword() {
                   <li v-for="e in a.elsewhere" :key="e">{{ e }} <span class="text-body-4">(set elsewhere)</span></li>
                 </ul>
               </div>
-              <button v-if="editable(a, me)" type="button" class="a bg-transparent border-none padding-0 cursor-pointer text-body-2 shrink-0 align-start" :aria-label="'Change ' + a.name" @click="edit(a)">Change</button>
+              <button v-if="editable(a, me)" type="button" class="a text-body-2 shrink-0 align-start" :aria-label="'Change ' + a.name" @click="edit(a)">Change</button>
             </div>
           </div>
         </section>
@@ -219,7 +219,7 @@ function makePassword() {
           </div>
         </div>
       </div>
-      <button v-if="ed.account" type="button" class="a bg-transparent border-none padding-0 cursor-pointer text-body-3 text-red-dark-1 align-start" @click="remove">Remove this account</button>
+      <button v-if="ed.account" type="button" class="a text-body-3 text-red-dark-1 align-start" @click="remove">Remove this account</button>
       <template #actions>
         <button type="button" class="button grow-1 bg-raised border-subtle text-primary hover-bg-surface" @click="panel.close()">Cancel</button>
         <button type="submit" class="button grow-1 bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600">{{ ed.account ? 'Save' : 'Create' }}</button>

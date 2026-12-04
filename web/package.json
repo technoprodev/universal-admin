@@ -10,8 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@alloyhtml/css": "1.4.0",
-    "@fontsource-variable/plus-jakarta-sans": "5.3.0",
+    "@alloyhtml/css": "1.5.0",
     "vue": "3.5.46",
     "vue-router": "5.5.3"
   },

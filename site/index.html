@@ -36,12 +36,10 @@
   }
   </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23125182'/%3E%3Ctext x='16' y='22' font-family='sans-serif' font-size='18' font-weight='700' fill='white' text-anchor='middle'%3EU%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.4.0/dist/alloy.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.4.0/dist/themes/dark.min.css" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.5.0/dist/fonts/fonts.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.5.0/dist/alloy.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.5.0/dist/themes/dark.min.css" media="(prefers-color-scheme: dark)">
   <style>
-    /* Alloy's font, served from this site (fonts/, OFL licence). */
-    @font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-display: swap; font-weight: 200 800; src: url(fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2) format("woff2-variations"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
-    @font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-display: swap; font-weight: 200 800; src: url(fonts/plus-jakarta-sans-latin-wght-normal.woff2) format("woff2-variations"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
     /* The brand: the same navy as the app (Alloy's Admin template). */
     :root {
       --brand-primary-1: hsl(205, 75%, 28%);
@@ -61,7 +59,6 @@
     }
     pre, code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
     pre { margin: 0; overflow-x: auto; white-space: pre; line-height: 1.6; }
-    pre code { white-space: inherit; } /* Alloy wraps code; a code block scrolls instead, so commands keep their lines */
     img { display: block; width: 100%; height: auto; }
     html { scroll-behavior: smooth; }
     section[id] { scroll-margin-top: 72px; }
@@ -82,7 +79,7 @@
       <a href="#config" class="a a-color-reset text-secondary hover-text-primary">Config</a>
       <a href="#start" class="a a-color-reset text-secondary hover-text-primary">Get started</a>
       <a href="/try/" class="a a-color-reset text-secondary hover-text-primary">Try it</a>
-      <button type="button" popovertarget="guides-menu" class="button button-sm bg-transparent border-transparent text-secondary hover-text-primary font-weight-400 padding-x-4 text-body-2">Guides &#9662;</button>
+      <button type="button" popovertarget="guides-menu" class="a a-color-reset text-secondary hover-text-primary text-body-2">Guides &#9662;</button>
       <nav id="guides-menu" popover class="menu menu-end padding-8 bg-raised border border-subtle rounded-12 shadow-3" aria-label="Guides">
         <a href="/rails/" class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface">Rails</a>
         <a href="/laravel/" class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface">Laravel</a>
@@ -267,7 +264,7 @@ databases:
         <div class="panel">
           <p class="text-body-2 text-secondary margin-bottom-12">Paste this into Claude, ChatGPT, Cursor or any assistant that can run commands, and fill in your database:</p>
           <div class="margin-bottom-12">
-<pre id="ai-prompt" class="bg-inverse text-inverse rounded-8 padding-20" style="white-space: pre-wrap"><code style="white-space: inherit">Set up Universal Admin for me, an admin panel for my database. How it works: https://universaladmin.dev/llms.txt
+<pre id="ai-prompt" class="bg-inverse text-inverse rounded-8 padding-20" style="white-space: pre-wrap"><code>Set up Universal Admin for me, an admin panel for my database. How it works: https://universaladmin.dev/llms.txt
 
 Download it for this machine and open it on my database: [the address of my database, or the path to my SQLite file].
 Then, if a label, a link or a hidden column needs changing, write its config with `universal-admin init`, edit it, and check it with `universal-admin check`.</code></pre>

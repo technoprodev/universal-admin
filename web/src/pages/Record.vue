@@ -263,14 +263,14 @@ onBeforeRouteLeave(() => {
       <PageHeader :title="title">
         <span v-if="!creating && countsLoading" class="skeleton">3 rows · 2 more rows</span>
         <template v-else-if="!creating && linked.length">
-          <template v-for="(x, k) in linked" :key="x.i">{{ k ? ' · ' : '' }}<button type="button" class="a a-color-reset text-primary-1 bg-transparent border-none padding-0 cursor-pointer text-body-3" @click="jumpTo(x.i)">{{ linkedWords()[k] }}</button></template>
+          <template v-for="(x, k) in linked" :key="x.i">{{ k ? ' · ' : '' }}<button type="button" class="a a-color-reset text-primary-1 text-body-3" @click="jumpTo(x.i)">{{ linkedWords()[k] }}</button></template>
         </template>
         <!-- The line stays, so the page doesn't move when the counts arrive. -->
         <template v-else-if="!creating && t.related.length">Nothing points to it yet.</template>
         <template v-else-if="creating && copiedFrom !== null">A copy of {{ copiedFrom }}. Change what differs, then create it.</template>
         <template #actions>
           <router-link v-if="!creating && t.permissions.create" :to="{ path: `/t/${t.name}/new`, query: { copy: String(props.id) } }" class="a text-body-2">Duplicate</router-link>
-          <button v-if="!creating && t.permissions.delete" type="button" class="a a-color-reset bg-transparent border-none padding-0 cursor-pointer text-body-2 text-red-dark-1" @click="remove">Delete</button>
+          <button v-if="!creating && t.permissions.delete" type="button" class="a a-color-reset text-body-2 text-red-dark-1" @click="remove">Delete</button>
         </template>
       </PageHeader>
 

@@ -4,6 +4,7 @@ Each release's notes. The release workflow publishes a version's section as its 
 
 ## Unreleased
 
+- Built on Alloy CSS 1.5.0: its fonts come with the kit, and buttons that look like links use its own style.
 - Record pages have a Reset button while there are unsaved changes: it puts them back, and the toast offers Undo.
 
 ## 1.0.1

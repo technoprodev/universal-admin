@@ -165,7 +165,7 @@ async function logout() {
             <span class="grow-1 text-nowrap text-ellipsis">{{ t.label }}</span>
           </router-link>
           <p v-if="state.schema && !tables.length" class="text-body-3 text-muted padding-x-8 padding-y-8">No tables match.</p>
-          <button v-if="linkingCount && !navFilter.trim()" type="button" class="a a-color-reset text-primary-1 bg-transparent border-none padding-x-8 padding-y-8 cursor-pointer text-body-3 text-left" @click="showLinking = !showLinking">
+          <button v-if="linkingCount && !navFilter.trim()" type="button" class="a a-color-reset text-primary-1 padding-x-8 padding-y-8 text-body-3 text-left" @click="showLinking = !showLinking">
             {{ showLinking ? 'Hide linking tables' : `Show ${linkingCount} linking ${linkingCount === 1 ? 'table' : 'tables'}` }}
           </button>
         </nav>
@@ -247,7 +247,7 @@ async function logout() {
       <Icon :name="state.toast.kind === 'error' ? 'alert' : state.toast.kind === 'done' ? 'check' : 'info'" :size="18" />
     </span>
     <span class="text-body-2 grow-1">{{ state.toast.text }}</span>
-    <button v-if="state.toast.action" type="button" popovertarget="toast" popovertargetaction="hide" class="a bg-transparent border-none padding-x-4 cursor-pointer text-body-2 font-weight-600" @click="state.toast.action.run()">{{ state.toast.action.label }}</button>
+    <button v-if="state.toast.action" type="button" popovertarget="toast" popovertargetaction="hide" class="a padding-x-4 text-body-2 font-weight-600" @click="state.toast.action.run()">{{ state.toast.action.label }}</button>
     <button type="button" popovertarget="toast" popovertargetaction="hide" class="button button-sm bg-transparent border-transparent text-muted hover-text-primary padding-x-4" aria-label="Close">
       <Icon name="close" :size="16" />
     </button>

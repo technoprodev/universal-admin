@@ -1,8 +1,8 @@
 import { createApp } from 'vue'
+// Alloy's fonts first, then the kit; served from the binary itself (no outside
+// requests), and only the alphabets a page uses are fetched.
+import '@alloyhtml/css/dist/fonts/fonts.css'
 import '@alloyhtml/css/dist/alloy.min.css'
-// Alloy's font, served from the binary itself (no outside requests); only
-// the alphabets a page uses are fetched.
-import '@fontsource-variable/plus-jakarta-sans'
 import './app.css'
 import './theme.js'
 import App from './App.vue'
