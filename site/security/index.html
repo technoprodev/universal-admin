@@ -37,24 +37,30 @@
 </head>
 <body class="bg-base">
 <header class="sticky top-0 z-3 bg-raised border-bottom border-subtle">
+  <!-- Written by scripts/site-pages.py: the same header on every page. -->
   <div class="container-1320 flex flex-items-center flex-gap-16 padding-x-24 padding-x-16-sm padding-y-12">
     <a href="/" class="a a-color-reset flex flex-items-center flex-gap-8 text-primary">
       <span class="inline-flex flex-items-center flex-justify-center size-28px rounded-4 bg-primary-1 text-white font-weight-700 text-body-2" aria-hidden="true">U</span>
       <span class="font-weight-700">Universal Admin</span>
     </a>
-    <nav class="flex flex-gap-20 margin-left-auto text-body-2 hidden-sm" aria-label="Guides">
-      <a href="/rails/" class="a a-color-reset text-secondary hover-text-primary">Rails</a>
-      <a href="/laravel/" class="a a-color-reset text-secondary hover-text-primary">Laravel</a>
-      <a href="/django/" class="a a-color-reset text-secondary hover-text-primary">Django</a>
-      <a href="/deploy/" class="a a-color-reset text-secondary hover-text-primary">Deploy</a>
+    <nav class="flex flex-items-center flex-gap-20 margin-left-auto text-body-2 hidden-sm" aria-label="Site">
       <a href="/try/" class="a a-color-reset text-secondary hover-text-primary">Try it</a>
+      <button type="button" popovertarget="guides-menu" class="a a-color-reset text-secondary hover-text-primary bg-transparent border-0 padding-0 text-body-2 cursor-pointer">Guides &#9662;</button>
+      <nav id="guides-menu" popover class="menu menu-end padding-8 bg-raised border border-subtle rounded-12 shadow-3" aria-label="Guides">
+        <a href="/rails/" class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface">Rails</a>
+        <a href="/laravel/" class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface">Laravel</a>
+        <a href="/django/" class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface">Django</a>
+        <a href="/deploy/" class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface">Deploy</a>
+        <a href="/adminer/" class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface">Coming from Adminer</a>
+        <a href="/security/" class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface">How logins stay safe</a>
+      </nav>
     </nav>
     <a href="https://github.com/technoprodev/universal-admin" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 margin-left-auto-sm">GitHub</a>
-    <!-- On a phone the links above are hidden: this button opens them as a sheet (Alloy's popover menu, no JavaScript). -->
+    <!-- On a phone the links above are hidden: this button opens the same items as a sheet (Alloy's popover menu). -->
     <button type="button" popovertarget="site-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 hidden-sm-greater" aria-label="Menu">Menu</button>
     <nav id="site-menu" popover class="menu padding-8 bg-raised border border-subtle rounded-12 shadow-3" aria-label="Site">
-      <a href="/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Home</a>
-      <a href="/try/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Try it on your SQLite file</a>
+      <a href="/try/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Try it</a>
+      <div class="padding-x-16 padding-top-12 padding-bottom-4 text-body-3 font-weight-600 text-muted">Guides</div>
       <a href="/rails/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Rails</a>
       <a href="/laravel/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Laravel</a>
       <a href="/django/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Django</a>
@@ -94,8 +100,8 @@
   </div>
 </footer>
 <script>
-  // A link in the phone menu jumps on the page, which leaves the menu open on top of it; close it.
-  document.querySelectorAll('#site-menu a').forEach((a) => a.addEventListener('click', () => document.getElementById('site-menu').hidePopover()))
+  // A link in a menu jumps on the page or to another one; close the menu so it doesn't stay on top.
+  document.querySelectorAll('#site-menu a, #guides-menu a').forEach((a) => a.addEventListener('click', () => a.closest('[popover]').hidePopover()))
 </script>
 </body>
 </html>

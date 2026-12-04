@@ -10,6 +10,7 @@ come from web/scripts/guide-shots.mjs.
 """
 import html
 import os
+import re
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "site")
 GH = "https://" + "git" + "hub.com/technoprodev/universal-admin"
@@ -81,34 +82,7 @@ def page(slug, title, description, h1, lead, body, sample=None, shot=None, shot_
   </style>
 </head>
 <body class="bg-base">
-<header class="sticky top-0 z-3 bg-raised border-bottom border-subtle">
-  <div class="container-1320 flex flex-items-center flex-gap-16 padding-x-24 padding-x-16-sm padding-y-12">
-    <a href="/" class="a a-color-reset flex flex-items-center flex-gap-8 text-primary">
-      <span class="inline-flex flex-items-center flex-justify-center size-28px rounded-4 bg-primary-1 text-white font-weight-700 text-body-2" aria-hidden="true">U</span>
-      <span class="font-weight-700">Universal Admin</span>
-    </a>
-    <nav class="flex flex-gap-20 margin-left-auto text-body-2 hidden-sm" aria-label="Guides">
-      <a href="/rails/" class="a a-color-reset text-secondary hover-text-primary">Rails</a>
-      <a href="/laravel/" class="a a-color-reset text-secondary hover-text-primary">Laravel</a>
-      <a href="/django/" class="a a-color-reset text-secondary hover-text-primary">Django</a>
-      <a href="/deploy/" class="a a-color-reset text-secondary hover-text-primary">Deploy</a>
-      <a href="/try/" class="a a-color-reset text-secondary hover-text-primary">Try it</a>
-    </nav>
-    <a href="{GH}" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 margin-left-auto-sm">GitHub</a>
-    <!-- On a phone the links above are hidden: this button opens them as a sheet (Alloy's popover menu, no JavaScript). -->
-    <button type="button" popovertarget="site-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 hidden-sm-greater" aria-label="Menu">Menu</button>
-    <nav id="site-menu" popover class="menu padding-8 bg-raised border border-subtle rounded-12 shadow-3" aria-label="Site">
-      <a href="/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Home</a>
-      <a href="/try/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Try it on your SQLite file</a>
-      <a href="/rails/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Rails</a>
-      <a href="/laravel/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Laravel</a>
-      <a href="/django/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Django</a>
-      <a href="/deploy/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Deploy</a>
-      <a href="/adminer/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Coming from Adminer</a>
-      <a href="/security/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">How logins stay safe</a>
-    </nav>
-  </div>
-</header>
+{header()}
 <main class="container-960 padding-x-24 padding-x-16-sm padding-top-60 padding-top-40-sm padding-bottom-60">
   <h1 class="h3 h4-sm font-weight-700 text-primary margin-bottom-12">{h1}</h1>
   <p class="text-body-1 text-secondary margin-bottom-24">{lead}</p>
@@ -122,11 +96,7 @@ def page(slug, title, description, h1, lead, body, sample=None, shot=None, shot_
     <span>Built with Go, Vue and <a class="a text-secondary" href="https://alloyhtml.com">Alloy CSS</a> · <a class="a text-secondary" href="{GH}/releases">Changelog</a> · <a class="a text-secondary" href="{GH}">GitHub</a></span>
   </div>
 </footer>
-<script>
-  // A link in the phone menu jumps on the page, which leaves the menu open on top of it; close it.
-  document.querySelectorAll('#site-menu a').forEach((a) => a.addEventListener('click', () => document.getElementById('site-menu').hidePopover()))
-</script>
-</body>
+{MENU_SCRIPT}</body>
 </html>
 '''
 
@@ -134,6 +104,49 @@ def page(slug, title, description, h1, lead, body, sample=None, shot=None, shot_
 def guess_note():
     return p('Every guess is only a default. When one is wrong, <code>universal-admin init</code> writes a config file from your database, one line per column, and a line in it changes the guess. <a class="a text-primary-1" href="' + GH + '#the-app">Every setting</a> is in the README.', "text-body-2 text-secondary margin-bottom-16")
 
+
+GUIDES = [('/rails/', 'Rails'), ('/laravel/', 'Laravel'), ('/django/', 'Django'), ('/deploy/', 'Deploy'), ('/adminer/', 'Coming from Adminer'), ('/security/', 'How logins stay safe')]
+LINK = 'class="a a-color-reset text-secondary hover-text-primary"'
+ITEM = 'class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface"'
+SHEET_ITEM = 'class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface"'
+
+
+def header(sections=()):
+    """The one header of every page: on a wide screen the page's own sections,
+    Try it and a Guides menu; on a phone the same items in one Menu sheet.
+    sections are the landing page's in-page links; other pages have none."""
+    desk = ''.join(f'\n      <a href="{h}" {LINK}>{t}</a>' for h, t in sections)
+    guides = ''.join(f'\n        <a href="{h}" {ITEM}>{t}</a>' for h, t in GUIDES)
+    sheet = ''.join(f'\n      <a href="{h}" {SHEET_ITEM}>{t}</a>' for h, t in list(sections) + [('/try/', 'Try it')])
+    sheet_guides = ''.join(f'\n      <a href="{h}" {SHEET_ITEM}>{t}</a>' for h, t in GUIDES)
+    return f'''<header class="sticky top-0 z-3 bg-raised border-bottom border-subtle">
+  <!-- Written by scripts/site-pages.py: the same header on every page. -->
+  <div class="container-1320 flex flex-items-center flex-gap-16 padding-x-24 padding-x-16-sm padding-y-12">
+    <a href="/" class="a a-color-reset flex flex-items-center flex-gap-8 text-primary">
+      <span class="inline-flex flex-items-center flex-justify-center size-28px rounded-4 bg-primary-1 text-white font-weight-700 text-body-2" aria-hidden="true">U</span>
+      <span class="font-weight-700">Universal Admin</span>
+    </a>
+    <nav class="flex flex-items-center flex-gap-20 margin-left-auto text-body-2 hidden-sm" aria-label="Site">{desk}
+      <a href="/try/" {LINK}>Try it</a>
+      <button type="button" popovertarget="guides-menu" class="a a-color-reset text-secondary hover-text-primary bg-transparent border-0 padding-0 text-body-2 cursor-pointer">Guides &#9662;</button>
+      <nav id="guides-menu" popover class="menu menu-end padding-8 bg-raised border border-subtle rounded-12 shadow-3" aria-label="Guides">{guides}
+      </nav>
+    </nav>
+    <a href="{GH}" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 margin-left-auto-sm">GitHub</a>
+    <!-- On a phone the links above are hidden: this button opens the same items as a sheet (Alloy's popover menu). -->
+    <button type="button" popovertarget="site-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 hidden-sm-greater" aria-label="Menu">Menu</button>
+    <nav id="site-menu" popover class="menu padding-8 bg-raised border border-subtle rounded-12 shadow-3" aria-label="Site">{sheet}
+      <div class="padding-x-16 padding-top-12 padding-bottom-4 text-body-3 font-weight-600 text-muted">Guides</div>{sheet_guides}
+    </nav>
+  </div>
+</header>'''
+
+
+MENU_SCRIPT = '''<script>
+  // A link in a menu jumps on the page or to another one; close the menu so it doesn't stay on top.
+  document.querySelectorAll('#site-menu a, #guides-menu a').forEach((a) => a.addEventListener('click', () => a.closest('[popover]').hidePopover()))
+</script>
+'''
 
 PAGES = {}
 
@@ -366,6 +379,16 @@ PAGES["security"] = page(
         p(f'More on accounts and running it on a server: <a class="a text-primary-1" href="{GH}#connecting">Connecting</a> in the README, and <a class="a text-primary-1" href="/deploy/">Deploy</a>. Found a problem? Please report it privately through GitHub\'s security advisories on the repository.', "text-body-2 text-secondary"),
     ]),
 )
+
+# The landing page keeps its own body; only its header and menu script come from here.
+LANDING = os.path.join(ROOT, 'index.html')
+land = open(LANDING).read()
+a = land.index('<header class="sticky top-0 z-3')
+b = land.index('</header>', a) + len('</header>')
+land = land[:a] + header([('#features', 'Features'), ('#guesses', 'What it guesses'), ('#config', 'Config'), ('#start', 'Get started')]) + land[b:]
+land = re.sub(r"<script>\n  // A link in (the phone menu|a menu) jumps on the page.*?</script>\n", lambda m: MENU_SCRIPT, land, count=1, flags=re.S)
+open(LANDING, 'w').write(land)
+print('wrote site/index.html (header)')
 
 for slug, text in PAGES.items():
     os.makedirs(os.path.join(ROOT, slug), exist_ok=True)
