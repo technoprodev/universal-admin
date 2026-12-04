@@ -146,6 +146,36 @@ def footer():
 </footer>'''
 
 
+# Umami: visits without cookies, and the clicks worth counting, named by
+# where they go so the pages need no attributes. Only universaladmin.dev counts.
+ANALYTICS = """<!-- analytics:start -->
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="a86d3783-f312-4c9a-9d7a-ff48b7105907" data-domains="universaladmin.dev"></script>
+  <script>
+    // Written by scripts/site-pages.py. Clicks: trying it (and from which
+    // button), a download, GitHub. Video: a play, and watching to the end.
+    const track = (name, data) => window.umami && umami.track(name, data)
+    addEventListener('click', (e) => {
+      const a = e.target.closest('a[href]')
+      if (!a) return
+      const url = new URL(a.href, location.href), from = a.innerText.trim().replace(/\\s+/g, ' ').slice(0, 40)
+      if (url.host === location.host && url.pathname === '/try/' && location.pathname !== '/try/') track('Try it', { from, sample: url.searchParams.get('sample') || 'none' })
+      else if (url.host.endsWith('github.com') && url.pathname.includes('/releases/download/')) track('Download', { file: url.pathname.split('/').pop() })
+      else if (url.host.endsWith('github.com')) track('GitHub', { from })
+    })
+    addEventListener('play', (e) => { const v = e.target.dataset && e.target.dataset.umamiVideo; if (v && e.target.currentTime < 1) track('Play video', { video: v }) }, true)
+    addEventListener('ended', (e) => { const v = e.target.dataset && e.target.dataset.umamiVideo; if (v) track('Video watched', { video: v }) }, true)
+  </script>
+  <!-- analytics:end -->"""
+
+
+def put_analytics(html):
+    """Writes ANALYTICS into a page's head: between its markers, or before </head>."""
+    a, b = html.find('<!-- analytics:start -->'), html.find('<!-- analytics:end -->')
+    if a != -1:
+        return html[:a] + ANALYTICS + html[b + len('<!-- analytics:end -->'):]
+    return html.replace('</head>', '  ' + ANALYTICS + '\n</head>', 1)
+
+
 MENU_SCRIPT = '''<script>
   // A link in a menu jumps on the page or to another one; close the menu so it doesn't stay on top.
   document.querySelectorAll('#site-menu a').forEach((a) => a.addEventListener('click', () => a.closest('[popover]').hidePopover()))
@@ -435,7 +465,7 @@ land = re.sub(r"<script>\n  // A link in (the phone menu|a menu) jumps on the pa
 a2, b2 = land.find('<!-- frameworks:start -->'), land.find('<!-- frameworks:end -->')
 if a2 != -1:
     land = land[:a2] + '<!-- frameworks:start -->\n    ' + framework_cards() + '\n    ' + land[b2:]
-open(LANDING, 'w').write(land)
+open(LANDING, 'w').write(put_analytics(land))
 print('wrote site/index.html (header)')
 
 PAGES["guides"] = page(
@@ -455,5 +485,11 @@ PAGES["guides"] = page(
 for slug, text in PAGES.items():
     os.makedirs(os.path.join(ROOT, slug), exist_ok=True)
     with open(os.path.join(ROOT, slug, "index.html"), "w") as f:
-        f.write(text)
+        f.write(put_analytics(text))
     print("wrote site/%s/index.html" % slug)
+
+# The try page's source (try-build.sh copies it into site/try): the same counting.
+TRY = os.path.join(ROOT, "..", "try", "index.html")
+try_page = open(TRY).read()
+open(TRY, "w").write(put_analytics(try_page))
+print("wrote try/index.html (analytics)")

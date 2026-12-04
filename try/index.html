@@ -44,6 +44,24 @@
     #reopening { display: none; }
     html[data-reopening] #reopening { display: block; }
   </style>
+  <!-- analytics:start -->
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="a86d3783-f312-4c9a-9d7a-ff48b7105907" data-domains="universaladmin.dev"></script>
+  <script>
+    // Written by scripts/site-pages.py. Clicks: trying it (and from which
+    // button), a download, GitHub. Video: a play, and watching to the end.
+    const track = (name, data) => window.umami && umami.track(name, data)
+    addEventListener('click', (e) => {
+      const a = e.target.closest('a[href]')
+      if (!a) return
+      const url = new URL(a.href, location.href), from = a.innerText.trim().replace(/\s+/g, ' ').slice(0, 40)
+      if (url.host === location.host && url.pathname === '/try/' && location.pathname !== '/try/') track('Try it', { from, sample: url.searchParams.get('sample') || 'none' })
+      else if (url.host.endsWith('github.com') && url.pathname.includes('/releases/download/')) track('Download', { file: url.pathname.split('/').pop() })
+      else if (url.host.endsWith('github.com')) track('GitHub', { from })
+    })
+    addEventListener('play', (e) => { const v = e.target.dataset && e.target.dataset.umamiVideo; if (v && e.target.currentTime < 1) track('Play video', { video: v }) }, true)
+    addEventListener('ended', (e) => { const v = e.target.dataset && e.target.dataset.umamiVideo; if (v) track('Video watched', { video: v }) }, true)
+  </script>
+  <!-- analytics:end -->
 </head>
 <body class="bg-base">
 <header class="bg-raised border-bottom border-subtle">
@@ -248,6 +266,7 @@ async function pasteSchema(sql) {
   // Tables and indexes are what the admin reads; types, sequences and ALTERs are left alone.
   const parts = statements(sql).filter((s) => /^CREATE\s+(TABLE|(UNIQUE\s+)?INDEX)\b/i.test(s.replace(/^(--[^\n]*\n|\/\*[\s\S]*?\*\/|\s)+/, '')))
   if (!parts.length) return say('Paste CREATE TABLE statements: a schema dump, or a migration\'s SQL.')
+  track('Paste schema')
   try {
     const wasm = await load()
     db = new sqlite3.oo1.DB()
@@ -280,12 +299,13 @@ $('save').onclick = () => {
 
 $('another').onclick = async (e) => { e.preventDefault(); await forget(); location.href = './' }
 
-const readFile = async (file) => open(new Uint8Array(await file.arrayBuffer()), file.name)
+const readFile = async (file) => { track('Open file'); open(new Uint8Array(await file.arrayBuffer()), file.name) }
 $('file').onchange = (e) => e.target.files[0] && readFile(e.target.files[0])
 // Samples: Kopi Shop here, and one per framework guide, opened straight from
 // a link (/try/?sample=rails). Each is made by try-build.sh.
 const samples = { kopi: 'kopi-shop.db', rails: 'rails-marketplace.db', laravel: 'laravel-blog.db', django: 'django-polls.db' }
 async function openSample(name) {
+  track('Open sample', { sample: name })
   say('Fetching the sample...')
   const r = await fetch(`samples/${samples[name]}`)
   if (!r.ok) return say('That sample is missing. Choose a file of your own, or open the coffee shop.')

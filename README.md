@@ -8,6 +8,8 @@ universal-admin --db postgres://ana:secret@localhost/shop
 
 `ana` is your database account, `secret` its password, `localhost` the server and `shop` the database: put in your own. Open the address it prints, and every table is there. Website: [UniversalAdmin.dev](https://universaladmin.dev), where you can also [try it on a SQLite file](https://universaladmin.dev/try/) without installing anything.
 
+[![Universal Admin in two and a half minutes: watch the walkthrough](https://universaladmin.dev/video/walkthrough.jpg)](https://universaladmin.dev/#walkthrough)
+
 ## Why it exists
 
 Inspired by Adminer, made for people. Adminer is brilliant: one file, any database, nothing to set up. Universal Admin keeps that spirit and adds what the database alone can't tell you:
