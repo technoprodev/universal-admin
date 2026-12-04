@@ -3,7 +3,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, save } from '../api.js'
 import { state, table, column, toast, knownLabel, fetchLabels } from '../state.js'
-import { inlineEditable, saveCell } from '../inline.js'
+import { inlineEditable, saveCell, whyNotInline } from '../inline.js'
 import { readSort, writeSort, readFilters, activeFilters, optionLabel, isEmpty } from '../format.js'
 import DataTable from '../components/DataTable.vue'
 import ListSkeleton from '../components/ListSkeleton.vue'
@@ -382,6 +382,7 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
         :label="t.label"
         :table="t.name"
         :editable="canEditCell"
+        :why-not="(c) => whyNotInline(t, c)"
         :save-cell="saveOne"
         :style="loading ? 'opacity: 0.6' : ''"
         @sort="onSort"
