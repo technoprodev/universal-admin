@@ -748,15 +748,38 @@ func displayColumn(t *dbschema.Table) string {
 		}
 	}
 	pk := t.SinglePrimaryKey()
+	// Otherwise a text column that tells rows apart: never a state (every
+	// order would read "paid"), never one that can be empty (a note), and a
+	// unique one first. A type column names no row either: a polymorphic
+	// *_type or Rails' STI "type" holds class names (Outlet::Membership).
+	// With none, the row's key: "900" says more than "paid".
+	var first string
 	for _, c := range t.Columns {
-		// Not a type column: a polymorphic *_type or Rails' STI "type" holds
-		// class names (Outlet::Membership), which name no row.
-		if c.Kind == dbschema.KindString && c.Name != pk && t.ForeignKey(c.Name) == nil &&
-			c.Name != "type" && !polymorphic(t, c.Name) && !secretColumn(c.Name, c.Kind) {
+		if c.Kind != dbschema.KindString || c.Nullable || c.Name == pk || t.ForeignKey(c.Name) != nil ||
+			c.Name == "type" || polymorphic(t, c.Name) || secretColumn(c.Name, c.Kind) || statusLike(c.Name) {
+			continue
+		}
+		if uniqueColumn(t, c.Name) {
 			return c.Name
 		}
+		if first == "" {
+			first = c.Name
+		}
+	}
+	if first != "" {
+		return first
 	}
 	return pk
+}
+
+// uniqueColumn says whether a single-column unique index covers the column.
+func uniqueColumn(t *dbschema.Table, name string) bool {
+	for _, ix := range t.Indexes {
+		if ix.Unique && !ix.Partial && len(ix.Columns) == 1 && ix.Columns[0] == name {
+			return true
+		}
+	}
+	return false
 }
 
 // Humanize turns a database name into a label: "created_at" -> "Created at",
