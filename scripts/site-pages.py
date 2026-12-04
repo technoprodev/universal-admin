@@ -128,7 +128,7 @@ def header(sections=()):
     </a>
     <nav class="flex flex-items-center flex-gap-20 margin-left-auto text-body-2 hidden-sm" aria-label="Site">{desk}
       <a href="/try/" {LINK}>Try it</a>
-      <button type="button" popovertarget="guides-menu" class="a a-color-reset text-secondary hover-text-primary bg-transparent border-0 padding-0 text-body-2 cursor-pointer">Guides &#9662;</button>
+      <button type="button" popovertarget="guides-menu" class="button button-sm bg-transparent border-transparent text-secondary hover-text-primary font-weight-400 padding-x-4 text-body-2">Guides &#9662;</button>
       <nav id="guides-menu" popover class="menu menu-end padding-8 bg-raised border border-subtle rounded-12 shadow-3" aria-label="Guides">{guides}
       </nav>
     </nav>
