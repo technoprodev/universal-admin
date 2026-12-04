@@ -148,7 +148,7 @@ INSERT INTO teams (name, city) VALUES ('Design', 'Jakarta'), ('Engineering', 'Ba
 INSERT INTO members (email, full_name, phone_number, avatar_url, bio, status, team_id, referred_by_id, sign_in_count, avatar_processing, password_digest, api_token, settings, born_on, created_at, updated_at)
 SELECT
   lower(n) || '@tour.example',
-  n || ' ' || (ARRAY['Wijaya', 'Santoso', 'Pratama', 'Lestari', 'Hidayat'])[1 + i % 5],
+  n || ' ' || (ARRAY['Pereira', 'García', 'Tanaka', 'Sharma', 'Eriksson', 'Benali', 'Pradana', 'Chen', 'Ivanova', 'Mensah', 'Rossi', 'Hernández', 'Kim', 'Rahimi', 'Silva', 'Hansen', 'Haddad', 'Lin', 'Moyo', 'Okafor', 'Cohen', 'Rahman', 'Becker', 'Ahmed'])[i],  -- people from around the world; the maker, Fandy Pradana, is number 7
   CASE WHEN i % 3 = 0 THEN NULL ELSE '+62 812 ' || lpad((1000 + i * 37)::text, 4, '0') || ' ' || lpad((i * 911 % 10000)::text, 4, '0') END,
   CASE WHEN i % 4 = 0 THEN NULL ELSE 'https://i.pravatar.cc/120?u=' || lower(n) END,
   CASE WHEN i % 5 = 0 THEN NULL ELSE n || ' works on ' || (ARRAY['brand', 'mobile apps', 'campaigns', 'research'])[1 + i % 4] || '.' END,
@@ -163,7 +163,7 @@ SELECT
   DATE '1985-01-01' + (i * 397 % 9000),
   TIMESTAMP '2026-01-05 08:00' + (i * interval '9 days 3 hours'),
   TIMESTAMP '2026-11-20 09:00' + (i * interval '3 hours')
-FROM unnest(ARRAY['Ana', 'Budi', 'Citra', 'Dewi', 'Eko', 'Fajar', 'Gita', 'Hadi', 'Indah', 'Joko', 'Kiki', 'Lina', 'Mira', 'Nina', 'Oki', 'Putri', 'Rina', 'Sari', 'Tono', 'Umar', 'Vina', 'Wawan', 'Yuni', 'Zaki']) WITH ORDINALITY AS t(n, ord) CROSS JOIN LATERAL (SELECT ord::int AS i) AS x;
+FROM unnest(ARRAY['Ana', 'Mateo', 'Yuki', 'Priya', 'Lars', 'Fatima', 'Fandy', 'Wei', 'Olga', 'Kofi', 'Sofia', 'Diego', 'Hana', 'Leila', 'Lucas', 'Ingrid', 'Omar', 'Mei', 'Tendai', 'Amara', 'Noah', 'Aisha', 'Kai', 'Zara']) WITH ORDINALITY AS t(n, ord) CROSS JOIN LATERAL (SELECT ord::int AS i) AS x;
 
 -- Edge cases among the people: a very long name and bio, letters from
 -- other scripts, and someone with almost nothing filled in.
@@ -171,6 +171,7 @@ INSERT INTO members (email, full_name, bio, status, settings) VALUES
   ('long.name@tour.example', 'Maria Fernanda de los Santos Rodríguez-Hernández van der Berg', repeat('A very long biography that keeps going. ', 60), 'active', '{"nested": {"deeper": {"deepest": [1, 2, {"x": null}]}}, "quote": "she said \"hi\""}'),
   ('rūta@tour.example', 'Rūta Žemaitė 🍵 陈美玲', 'Emoji, accents and CJK in one row: ✓ — “quotes” and ‘apostrophes’.', 'invited', '{}'),
   ('bare@tour.example', 'Bare Minimum', NULL, 'left', NULL);
+
 
 INSERT INTO projects (title, team_id, owner_id, reviewer_id, budget, starts_on, ends_on, created_at)
 SELECT

@@ -16,7 +16,7 @@ out = sys.argv[1]
 os.makedirs(out, exist_ok=True)
 now = datetime(2026, 12, 1, 9, 0, 0)
 stamp = lambda d: d.strftime("%Y-%m-%d %H:%M:%S")
-people = ["Ana Wijaya", "Budi Santoso", "Citra Lestari", "Dewi Halim", "Eko Pratama", "Fajar Nugroho", "Gita Kusuma", "Hadi Saputra", "Indah Siregar", "Joko Hidayat", "Kiki Wijaya", "Lina Santoso"]
+people = ['Ana Pereira', 'Mateo García', 'Yuki Tanaka', 'Priya Sharma', 'Lars Eriksson', 'Fatima Benali', 'Fandy Pradana', 'Wei Chen', 'Olga Ivanova', 'Kofi Mensah', 'Sofia Rossi', 'Diego Hernández']  # from around the world
 
 
 def fresh(name):

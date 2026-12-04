@@ -89,12 +89,7 @@ def page(slug, title, description, h1, lead, body, sample=None, shot=None, shot_
   {picture}
   {body}
 </main>
-<footer class="border-top border-subtle">
-  <div class="container-1320 flex flex-wrap flex-items-center flex-justify-between flex-gap-x-16 flex-gap-y-4 padding-x-24 padding-x-16-sm padding-y-20 text-body-3 text-muted">
-    <span>Universal Admin · MIT license · <a class="a text-secondary" href="/adminer/">Coming from Adminer</a> · <a class="a text-secondary" href="/security/">How logins stay safe</a></span>
-    <span>Built with Go, Vue and <a class="a text-secondary" href="https://alloyhtml.com">Alloy CSS</a> · <a class="a text-secondary" href="{GH}/releases">Changelog</a> · <a class="a text-secondary" href="{GH}">GitHub</a></span>
-  </div>
-</footer>
+{footer()}
 {MENU_SCRIPT}</body>
 </html>
 '''
@@ -136,6 +131,19 @@ def header(sections=()):
     </nav>
   </div>
 </header>'''
+
+
+def footer():
+    """The one footer of every page: the name and licence with the credits on
+    one side, the two pages the header doesn't list on the other. GitHub is in
+    the header; nobody reads a changelog from a footer."""
+    return '''<footer class="border-top border-subtle">
+  <!-- Written by scripts/site-pages.py: the same footer on every page. -->
+  <div class="container-1320 flex flex-wrap flex-items-center flex-justify-between flex-gap-x-16 flex-gap-y-4 padding-x-24 padding-x-16-sm padding-y-20 text-body-3 text-muted">
+    <span>Universal Admin · MIT license · Built with Go, Vue and <a class="a text-secondary" href="https://alloyhtml.com">Alloy CSS</a></span>
+    <span><a class="a text-secondary" href="/adminer/">Coming from Adminer</a> · <a class="a text-secondary" href="/security/">How logins stay safe</a></span>
+  </div>
+</footer>'''
 
 
 MENU_SCRIPT = '''<script>
@@ -420,6 +428,9 @@ land = open(LANDING).read()
 a = land.index('<header class="sticky top-0 z-3')
 b = land.index('</header>', a) + len('</header>')
 land = land[:a] + header() + land[b:]
+fa = land.index('<footer class="border-top border-subtle">')
+fb = land.index('</footer>', fa) + len('</footer>')
+land = land[:fa] + footer() + land[fb:]
 land = re.sub(r"<script>\n  // A link in (the phone menu|a menu) jumps on the page.*?</script>\n", lambda m: MENU_SCRIPT, land, count=1, flags=re.S)
 a2, b2 = land.find('<!-- frameworks:start -->'), land.find('<!-- frameworks:end -->')
 if a2 != -1:
