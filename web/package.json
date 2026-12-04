@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "check": "alloy-check src/ --css src/app.css",
+    "check": "alloy-check src/ --css src/app.css && alloy-check ../site/ ../try/index.html",
     "e2e": "npm run build && playwright test",
     "test": "vitest run"
   },
