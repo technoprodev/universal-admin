@@ -17,11 +17,13 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.5.0/dist/alloy.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.5.0/dist/themes/dark.min.css" media="(prefers-color-scheme: dark)">
   <script>
-    // A kept file (see keep() below) reopens on load: decide before the page is
-    // drawn, so a refresh doesn't flash the drop page first.
+    // A sample asked for in the address, or a kept file (see keep() below),
+    // opens on load: decide before the page is drawn, so neither a refresh nor
+    // a switch of sample flashes the drop page first.
     try {
       const name = localStorage.getItem('ua-try-name')
-      if (name && !/[?&]sample=/.test(location.search)) document.documentElement.dataset.reopening = name
+      if (/[?&]sample=/.test(location.search)) document.documentElement.dataset.reopening = 'sample'
+      else if (name) document.documentElement.dataset.reopening = name
     } catch {}
   </script>
   <style>
@@ -319,15 +321,21 @@ async function openSample(name) {
   track('Open sample', { sample: name })
   openedSample = name
   say('Fetching the sample...')
-  const r = await fetch(`samples/${samples[name]}`)
-  if (!r.ok) return say('That sample is missing. Choose a file of your own, or open the coffee shop.')
+  const r = await fetch(`samples/${samples[name]}`).catch(() => null)
+  if (!r || !r.ok) {
+    delete document.documentElement.dataset.reopening
+    return say("That sample couldn't be fetched. Choose a file of your own, or try again.")
+  }
   open(new Uint8Array(await r.arrayBuffer()), samples[name])
 }
 $('sample').onclick = (e) => { e.preventDefault(); openSample('kopi') }
 // Another sample: its own address, so a refresh or a shared link opens it too.
 $('demo').onchange = (e) => { location.href = '?sample=' + e.target.value }
 const asked = new URLSearchParams(location.search).get('sample')
-if (asked && samples[asked]) openSample(asked)
+if (asked && samples[asked]) {
+  $('reopening').textContent = `Opening the ${$('demo').querySelector(`option[value="${asked}"]`).textContent} sample...`
+  openSample(asked)
+} else if (document.documentElement.dataset.reopening === 'sample') delete document.documentElement.dataset.reopening
 else if (document.documentElement.dataset.reopening) {
   $('reopening').textContent = `Reopening ${document.documentElement.dataset.reopening}...`
   kept().then((k) => { if (k) open(k.bytes, k.name); else delete document.documentElement.dataset.reopening })
