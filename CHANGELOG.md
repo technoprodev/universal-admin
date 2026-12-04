@@ -6,6 +6,7 @@ Each release's notes. The release workflow publishes a version's section as its 
 
 - A table without a name-like column no longer shows its links by a state everyone shares (every order read "paid"): it uses a text column that tells rows apart (a unique one first, never one that can be empty), or else the row's number.
 - Built on Alloy CSS 1.5.0: its fonts come with the kit, and buttons that look like links use its own style.
+- Changing a link cell far to the right of a wide list no longer throws the list back to its left edge: the suggestions float above the page instead.
 - In a list where cells can be changed in place, double-clicking one that can't (an id, a created date) no longer opens the whole row: the list stays where it is and says why that cell can't be changed.
 - Record pages have a Reset button while there are unsaved changes: it puts them back, and the toast offers Undo.
 

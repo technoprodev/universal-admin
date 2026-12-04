@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch, onMounted } from 'vue'
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { api } from '../api.js'
 import { rememberLabel, knownLabel, fetchLabels } from '../state.js'
 import Icon from './Icon.vue'
@@ -17,6 +17,10 @@ const props = defineProps({
   inputId: String,
   invalid: Boolean,
   disabled: Boolean,
+  // In a list's cell: the suggestions float above the page, so the list's
+  // sideways scrolling neither cuts them off nor has to stop (which would
+  // throw it back to its left edge).
+  floating: Boolean,
 })
 const emit = defineEmits(['update:modelValue'])
 
@@ -24,6 +28,31 @@ const query = ref('')
 const options = ref([])
 const complete = ref(false) // every option is loaded, so filter locally
 const open = ref(false)
+const box = ref(null) // the field the suggestions hang from
+const place = ref({}) // where floating suggestions sit on the screen
+
+// placeList puts floating suggestions under the field (above it when there's
+// more room there), at least 240px wide and inside the window.
+function placeList() {
+  const r = box.value?.getBoundingClientRect()
+  if (!r) return
+  const width = Math.max(r.width, 240)
+  const left = Math.max(8, Math.min(r.left, innerWidth - width - 8))
+  const below = innerHeight - r.bottom
+  const up = below < 280 && r.top > below
+  place.value = { left: left + 'px', width: width + 'px', ...(up ? { bottom: innerHeight - r.top + 4 + 'px' } : { top: r.bottom + 4 + 'px' }) }
+}
+function follow(on) {
+  const f = on ? addEventListener : removeEventListener
+  f('scroll', placeList, true)
+  f('resize', placeList)
+}
+watch(open, (o) => {
+  if (!props.floating) return
+  if (o) placeList()
+  follow(o)
+})
+onBeforeUnmount(() => follow(false))
 const active = ref(0)
 const loading = ref(false)
 let all = []
@@ -132,7 +161,7 @@ function blur(e) {
 
 <template>
   <div class="relative" @focusout="blur">
-    <div class="field flex flex-items-center flex-gap-4 padding-y-4 height-auto" :class="multiple ? 'flex-wrap' : ''" :aria-invalid="invalid ? 'true' : null" style="min-height: 40px">
+    <div ref="box" class="field flex flex-items-center flex-gap-4 padding-y-4 height-auto" :class="multiple ? 'flex-wrap' : ''" :aria-invalid="invalid ? 'true' : null" style="min-height: 40px">
       <span
         v-for="v in multiple ? values : []"
         :key="String(v)"
@@ -162,7 +191,15 @@ function blur(e) {
         <Icon name="close" :size="16" />
       </button>
     </div>
-    <div v-if="open" data-suggest class="absolute left-0 right-0 z-4 padding-4 bg-raised border border-subtle rounded-8 shadow-3" style="top: calc(100% + 4px)" role="listbox" :aria-multiselectable="multiple">
+    <div
+      v-if="open"
+      data-suggest
+      class="z-4 padding-4 bg-raised border border-subtle rounded-8 shadow-3"
+      :class="floating ? 'fixed' : 'absolute left-0 right-0'"
+      :style="floating ? place : { top: 'calc(100% + 4px)' }"
+      role="listbox"
+      :aria-multiselectable="multiple"
+    >
       <button
         v-for="(o, i) in shown"
         :key="String(o.value)"

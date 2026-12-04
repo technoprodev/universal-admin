@@ -136,6 +136,7 @@ const selectValue = computed({
       :model-value="modelValue"
       :input-id="id"
       :invalid="!!error"
+      :floating="compact"
       @update:model-value="emit('update:modelValue', $event)"
     />
 
