@@ -302,10 +302,12 @@
         <p class="text-body-2 text-secondary">Editors like VS Code check the file and complete settings as you type, and AI tools given the same schema write valid configs.</p>
       </div>
       <div class="width-60 width-100-md margin-bottom-24">
-<pre class="bg-inverse text-inverse rounded-8 padding-20"><code>$ universal-admin init --db postgres://ana:secret@localhost/shop
-Wrote config.yaml: 12 tables, 15 links between them.
-
-connect: postgres://ana:secret@localhost/shop
+<div class="relative margin-bottom-16">
+<pre class="bg-inverse text-inverse rounded-8 padding-20" style="padding-right: 96px; white-space: pre-wrap; overflow-wrap: anywhere"><code>./universal-admin init --db postgres://ana:secret@localhost/shop</code></pre>
+<button type="button" data-copy="init command" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 absolute" style="top: 12px; right: 12px">Copy</button>
+</div>
+<p class="text-body-2 text-secondary margin-bottom-8">You get <code>config.yaml</code>:</p>
+<pre class="bg-inverse text-inverse rounded-8 padding-20"><code>connect: postgres://ana:secret@localhost/shop
 databases:
   shop:
     tables:
@@ -336,7 +338,10 @@ databases:
         </div>
         <div class="panel">
           <p class="text-body-2 text-secondary margin-bottom-12">On Linux or macOS, this puts the latest release for your machine in the current folder:</p>
-<pre class="bg-inverse text-inverse rounded-8 padding-20 margin-bottom-16"><code>curl -fsSL https://universaladmin.dev/install.sh | sh</code></pre>
+<div class="relative margin-bottom-16">
+<pre class="bg-inverse text-inverse rounded-8 padding-20" style="padding-right: 96px; white-space: pre-wrap; overflow-wrap: anywhere"><code>curl -fsSL https://universaladmin.dev/install.sh | sh</code></pre>
+<button type="button" data-copy="install command" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 absolute" style="top: 12px; right: 12px">Copy</button>
+</div>
           <p class="text-body-2 text-secondary margin-bottom-8">Or download it:</p>
           <div class="flex flex-wrap flex-items-baseline flex-gap-x-16 padding-y-4"><span class="text-body-2 font-weight-600 text-primary width-100-sm" style="min-width: 140px">Linux</span><span class="text-body-2"><a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin/releases/latest/download/universal-admin_linux_amd64.tar.gz">Intel/AMD</a> · <a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin/releases/latest/download/universal-admin_linux_arm64.tar.gz">ARM</a></span></div>
           <div class="flex flex-wrap flex-items-baseline flex-gap-x-16 padding-y-4"><span class="text-body-2 font-weight-600 text-primary width-100-sm" style="min-width: 140px">macOS</span><span class="text-body-2"><a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin/releases/latest/download/universal-admin_darwin_arm64.tar.gz">Apple silicon</a> · <a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin/releases/latest/download/universal-admin_darwin_amd64.tar.gz">Intel</a></span></div>
@@ -345,38 +350,39 @@ databases:
         </div>
         <div class="panel">
           <p class="text-body-2 text-secondary margin-bottom-12">Paste this into Claude, ChatGPT, Cursor or any assistant that can run commands, and fill in your database:</p>
-          <div class="margin-bottom-12">
-<pre id="ai-prompt" class="bg-inverse text-inverse rounded-8 padding-20" style="white-space: pre-wrap"><code>Set up Universal Admin for me, an admin panel for my database. How it works: https://universaladmin.dev/llms.txt
+          <div class="relative margin-bottom-12">
+<pre class="bg-inverse text-inverse rounded-8 padding-20" style="white-space: pre-wrap; padding-right: 96px"><code>Set up Universal Admin for me, an admin panel for my database. How it works: https://universaladmin.dev/llms.txt
 
 Download it for this machine and open it on my database: [the address of my database, or the path to my SQLite file].
 Then, if a label, a link or a hidden column needs changing, write its config with `universal-admin init`, edit it, and check it with `universal-admin check`.</code></pre>
+<button type="button" data-copy="AI prompt" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 absolute" style="top: 12px; right: 12px">Copy</button>
           </div>
-          <div class="flex flex-items-start flex-gap-16">
-            <button type="button" id="ai-copy" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 font-weight-600 padding-x-16 shrink-0">Copy</button>
-            <p class="text-body-2 text-secondary">The assistant reads llms.txt, a short page written for AI tools that says how to install, connect and configure it.</p>
-          </div>
+          <p class="text-body-2 text-secondary">The assistant reads llms.txt, a short page written for AI tools that says how to install, connect and configure it.</p>
         </div>
         <div class="panel">
           <p class="text-body-2 text-secondary margin-bottom-12">With Go and Node installed:</p>
-<pre class="bg-inverse text-inverse rounded-8 padding-20"><code>git clone https://github.com/technoprodev/universal-admin
+<div class="relative">
+<pre class="bg-inverse text-inverse rounded-8 padding-20" style="padding-right: 96px; white-space: pre-wrap; overflow-wrap: anywhere"><code>git clone https://github.com/technoprodev/universal-admin
 cd universal-admin
 go generate ./web            # builds the web app that goes inside the binary
 go build ./cmd/universal-admin</code></pre>
+<button type="button" data-copy="build commands" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 absolute" style="top: 12px; right: 12px">Copy</button>
+</div>
         </div>
       </div>
 
       <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-8">2. Run it with your database's address</h3>
-<pre class="bg-inverse text-inverse rounded-8 padding-20 margin-bottom-16"><code>./universal-admin --db postgres://ana:secret@localhost/shop</code></pre>
+<div class="relative margin-bottom-16">
+<pre class="bg-inverse text-inverse rounded-8 padding-20" style="padding-right: 96px; white-space: pre-wrap; overflow-wrap: anywhere"><code>./universal-admin --db postgres://ana:secret@localhost/shop</code></pre>
+<button type="button" data-copy="run command" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 absolute" style="top: 12px; right: 12px">Copy</button>
+</div>
       <!-- One address per line, so none breaks in the middle. -->
       <div class="margin-bottom-12">
         <div class="flex flex-wrap flex-items-baseline flex-gap-x-16 padding-y-4"><span class="text-body-2 font-weight-600 text-primary width-100-sm" style="min-width: 140px">PostgreSQL</span><code class="text-secondary text-nowrap">postgres://ana:secret@localhost/shop</code></div>
         <div class="flex flex-wrap flex-items-baseline flex-gap-x-16 padding-y-4"><span class="text-body-2 font-weight-600 text-primary width-100-sm" style="min-width: 140px">MySQL, MariaDB</span><code class="text-secondary text-nowrap">mysql://ana:secret@localhost:3306/shop</code></div>
         <div class="flex flex-wrap flex-items-baseline flex-gap-x-16 padding-y-4"><span class="text-body-2 font-weight-600 text-primary width-100-sm" style="min-width: 140px">SQLite</span><code class="text-secondary text-nowrap">sqlite:./app.db</code></div>
       </div>
-      <p class="text-body-2 text-secondary margin-bottom-32">In place of ana, secret, localhost and shop: your database account, its password, the server and the database. Leave the account out and the page asks for it at login.</p>
-
-      <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-8">3. Open the address it prints</h3>
-      <p class="text-body-2 text-secondary margin-bottom-32">Every table is there. When you want to change labels or hide columns, run <code>./universal-admin init</code> with the same <code>--db</code>: it writes a config file from your database for you to edit.</p>
+      <p class="text-body-2 text-secondary margin-bottom-32">In place of ana, secret, localhost and shop: your database account, its password, the server and the database. Leave the account out and the page asks for it at login. Then open the address it prints: every table is there.</p>
 
       <p class="text-body-2 text-secondary text-center">Running it on a server for your team: <a class="a text-primary-1" href="deploy/">Deploy</a>. Every setting, the guesses and how to undo them: <a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin#readme">the README</a>.</p>
     </div>
@@ -391,12 +397,13 @@ go build ./cmd/universal-admin</code></pre>
   </div>
 </footer>
 <script>
-  // The one script on this page: Copy for the AI prompt. Without it, the prompt can still be selected.
-  document.getElementById('ai-copy').addEventListener('click', async (e) => {
-    try { await navigator.clipboard.writeText(document.getElementById('ai-prompt').innerText.trim()); e.target.textContent = 'Copied'; track('Copy AI prompt') }
-    catch { e.target.textContent = 'Select and copy' }
-    setTimeout(() => { e.target.textContent = 'Copy' }, 2000)
-  })
+  // Copy on every command block and the AI prompt: the block's text. Without
+  // this script the text can still be selected.
+  document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.previousElementSibling.innerText.trim()); b.textContent = 'Copied'; track('Copy ' + b.dataset.copy) }
+    catch { b.textContent = 'Select and copy' }
+    setTimeout(() => { b.textContent = 'Copy' }, 2000)
+  }))
 </script>
 <script>
   // A link in a menu jumps on the page or to another one; close the menu so it doesn't stay on top.
