@@ -4,6 +4,7 @@ Each release's notes. The release workflow publishes a version's section as its 
 
 ## Unreleased
 
+- A table without a name-like column no longer shows its links by a state everyone shares (every order read "paid"): it uses a text column that tells rows apart (a unique one first, never one that can be empty), or else the row's number.
 - Built on Alloy CSS 1.5.0: its fonts come with the kit, and buttons that look like links use its own style.
 - Record pages have a Reset button while there are unsaved changes: it puts them back, and the toast offers Undo.
 
