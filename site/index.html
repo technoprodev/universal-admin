@@ -372,17 +372,29 @@ go build ./cmd/universal-admin</code></pre>
       </div>
 
       <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-8">2. Run it with your database's address</h3>
+      <p class="text-body-2 text-secondary margin-bottom-8">The address names these, with your own in place of the examples:</p>
+      <div class="margin-bottom-16">
+        <div class="flex flex-wrap flex-items-baseline flex-gap-x-16 padding-y-4"><span class="text-body-2 font-weight-600 text-primary width-100-sm" style="min-width: 140px">Account</span><span class="text-body-2 text-secondary"><code class="text-primary">ana</code><span class="text-muted"> · optional: left out, the page asks at login</span></span></div>
+        <div class="flex flex-wrap flex-items-baseline flex-gap-x-16 padding-y-4"><span class="text-body-2 font-weight-600 text-primary width-100-sm" style="min-width: 140px">Password</span><span class="text-body-2 text-secondary"><code class="text-primary">secret</code><span class="text-muted"> · optional: left out, the page asks at login</span></span></div>
+        <div class="flex flex-wrap flex-items-baseline flex-gap-x-16 padding-y-4"><span class="text-body-2 font-weight-600 text-primary width-100-sm" style="min-width: 140px">Server</span><span class="text-body-2 text-secondary"><code class="text-primary">localhost</code></span></div>
+        <div class="flex flex-wrap flex-items-baseline flex-gap-x-16 padding-y-4"><span class="text-body-2 font-weight-600 text-primary width-100-sm" style="min-width: 140px">Database</span><span class="text-body-2 text-secondary"><code class="text-primary">shop</code><span class="text-muted"> · optional: left out, people pick one after logging in</span></span></div>
+      </div>
+      <p class="text-body-2 text-secondary margin-bottom-8">Everything in it: straight in, no login.</p>
 <div class="relative margin-bottom-16">
 <pre class="bg-inverse text-inverse rounded-8 padding-20" style="padding-right: 96px; white-space: pre-wrap; overflow-wrap: anywhere"><code>./universal-admin --db postgres://ana:secret@localhost/shop</code></pre>
 <button type="button" data-copy="run command" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 absolute" style="top: 12px; right: 12px">Copy</button>
 </div>
+      <p class="text-body-2 text-secondary margin-bottom-8">The shortest: each person logs in with their own database account, then picks a database.</p>
+<div class="relative margin-bottom-16">
+<pre class="bg-inverse text-inverse rounded-8 padding-20" style="padding-right: 96px; white-space: pre-wrap; overflow-wrap: anywhere"><code>./universal-admin --db postgres://localhost</code></pre>
+<button type="button" data-copy="short run command" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 absolute" style="top: 12px; right: 12px">Copy</button>
+</div>
       <!-- One address per line, so none breaks in the middle. -->
-      <div class="margin-bottom-12">
-        <div class="flex flex-wrap flex-items-baseline flex-gap-x-16 padding-y-4"><span class="text-body-2 font-weight-600 text-primary width-100-sm" style="min-width: 140px">PostgreSQL</span><code class="text-secondary text-nowrap">postgres://ana:secret@localhost/shop</code></div>
+      <p class="text-body-2 text-secondary margin-bottom-8">MySQL and SQLite addresses look like this:</p>
+      <div class="margin-bottom-32">
         <div class="flex flex-wrap flex-items-baseline flex-gap-x-16 padding-y-4"><span class="text-body-2 font-weight-600 text-primary width-100-sm" style="min-width: 140px">MySQL, MariaDB</span><code class="text-secondary text-nowrap">mysql://ana:secret@localhost:3306/shop</code></div>
-        <div class="flex flex-wrap flex-items-baseline flex-gap-x-16 padding-y-4"><span class="text-body-2 font-weight-600 text-primary width-100-sm" style="min-width: 140px">SQLite</span><code class="text-secondary text-nowrap">sqlite:./app.db</code></div>
+        <div class="flex flex-wrap flex-items-baseline flex-gap-x-16 padding-y-4"><span class="text-body-2 font-weight-600 text-primary width-100-sm" style="min-width: 140px">SQLite</span><code class="text-secondary text-nowrap">sqlite:./app.db</code><span class="text-body-2 text-muted">a file: no account, no login</span></div>
       </div>
-      <p class="text-body-2 text-secondary margin-bottom-32">In place of ana, secret, localhost and shop: your database account, its password, the server and the database. Leave the account out and the page asks for it at login. Then open the address it prints: every table is there.</p>
 
       <p class="text-body-2 text-secondary text-center">Running it on a server for your team: <a class="a text-primary-1" href="deploy/">Deploy</a>. Every setting, the guesses and how to undo them: <a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin#readme">the README</a>.</p>
     </div>
