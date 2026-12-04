@@ -7,6 +7,7 @@ filters and paging mean something. The same file every time (fixed seed).
     python3 try/sample.py site/try/sample.db
 """
 import random
+import unicodedata
 import sqlite3
 import sys
 from datetime import date, datetime, timedelta
@@ -101,19 +102,20 @@ for i, (name, cat, price) in enumerate(products, 1):
 for i, name in enumerate(["Regular", "Office order", "Wholesale", "Student", "Birthday this month"], 1):
     db.execute("INSERT INTO tags VALUES (?, ?)", (i, name))
 
-first = ["Ana", "Budi", "Citra", "Dewi", "Eko", "Fajar", "Gita", "Hadi", "Indah", "Joko", "Kiki", "Lina", "Made", "Nina", "Oka", "Putri", "Rina", "Sari", "Tono", "Umar", "Vina", "Wawan", "Yuni", "Zaki", "Agus", "Bayu", "Dian", "Fitri", "Hendra", "Laras"]
-last = ["Wijaya", "Santoso", "Pratama", "Lestari", "Hidayat", "Saputra", "Kusuma", "Halim", "Nugroho", "Siregar"]
+ascii_ = lambda w: unicodedata.normalize("NFKD", w).encode("ascii", "ignore").decode().lower().replace(" ", "")
+# People from around the world, each name whole (first and last from the same place).
+people = ['Ana Pereira', 'Mateo García', 'Yuki Tanaka', 'Priya Sharma', 'Lars Eriksson', 'Fatima Benali', 'Fandy Pradana', 'Wei Chen', 'Olga Ivanova', 'Kofi Mensah', 'Sofia Rossi', 'Diego Hernández', 'Hana Kim', 'Leila Rahimi', 'Lucas Silva', 'Ingrid Hansen', 'Omar Haddad', 'Mei Lin', 'Tendai Moyo', 'Amara Okafor', 'Noah Cohen', 'Aisha Rahman', 'Kai Becker', 'Zara Ahmed', 'Elena Popescu', 'Aroha Ngata', 'Carlos Mendoza', 'Nadia Petrova', 'Samuel Mwangi', 'Linh Nguyen']
 now = datetime(2026, 12, 1, 9, 0, 0)
 stamp = lambda d: d.strftime("%Y-%m-%d %H:%M:%S")
 customers = []
 for i in range(1, 161):
-    fn, ln = first[(i * 7) % len(first)], last[(i * 3) % len(last)]
+    fn, ln = people[(i * 7) % len(people)].split(' ', 1)
     created = now - timedelta(days=random.randint(1, 900), minutes=random.randint(0, 1440))
     customers.append(i)
     db.execute(
         "INSERT INTO customers VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
         (
-            i, f"{fn.lower()}.{ln.lower()}{i}@example.com", f"{fn} {ln}",
+            i, f"{ascii_(fn)}.{ascii_(ln)}{i}@example.com", f"{fn} {ln}",
             None if i % 4 == 0 else f"+62 812 {1000 + i * 37 % 9000:04d} {i * 911 % 10000:04d}",
             None if i % 9 == 0 else 1 + i % len(outlets),
             None if i % 3 == 0 else 1 + (i * 5) % 3,

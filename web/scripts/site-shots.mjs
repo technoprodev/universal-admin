@@ -199,7 +199,7 @@ const shots = {
     await page.goto(root)
     const box_ = page.getByLabel('Search every table')
     await page.setViewportSize({ width: 1440, height: 1100 })
-    await box_.fill('kiki')
+    await box_.fill('mobile')
     await page.waitForSelector('main section[aria-live] a')
     await page.mouse.move(0, 1099)
     await settle(page)
