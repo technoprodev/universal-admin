@@ -111,13 +111,12 @@ SHEET_ITEM = 'class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 t
 
 
 def header(sections=()):
-    """The one header of every page: on a wide screen the page's own sections,
-    Try it and a Guides menu; on a phone the same items in one Menu sheet.
-    sections are the landing page's in-page links; other pages have none."""
-    desk = ''.join(f'\n      <a href="{h}" {LINK}>{t}</a>' for h, t in sections)
-    guides = ''.join(f'\n        <a href="{h}" {ITEM}>{t}</a>' for h, t in GUIDES)
-    sheet = ''.join(f'\n      <a href="{h}" {SHEET_ITEM}>{t}</a>' for h, t in list(sections) + [('/try/', 'Try it')])
-    sheet_guides = ''.join(f'\n      <a href="{h}" {SHEET_ITEM}>{t}</a>' for h, t in GUIDES)
+    """The one header of every page. Only links that go somewhere (no jumps
+    within a page, which made the rest read as jumps too): Guides and Deploy,
+    GitHub, and Try it live as the one button that stands out. On a phone:
+    Try it live and a Menu sheet with the guides one by one."""
+    TRY = 'class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 padding-x-12 margin-left-auto-sm"'
+    sheet = ''.join(f'\n      <a href="{h}" {SHEET_ITEM}>{t}</a>' for h, t in [('/guides/', 'All guides')] + GUIDES + [(GH, 'GitHub')])
     return f'''<header class="sticky top-0 z-3 bg-raised border-bottom border-subtle">
   <!-- Written by scripts/site-pages.py: the same header on every page. -->
   <div class="container-1320 flex flex-items-center flex-gap-16 padding-x-24 padding-x-16-sm padding-y-12">
@@ -125,17 +124,15 @@ def header(sections=()):
       <span class="inline-flex flex-items-center flex-justify-center size-28px rounded-4 bg-primary-1 text-white font-weight-700 text-body-2" aria-hidden="true">U</span>
       <span class="font-weight-700">Universal Admin</span>
     </a>
-    <nav class="flex flex-items-center flex-gap-20 margin-left-auto text-body-2 hidden-sm" aria-label="Site">{desk}
-      <a href="/try/" {LINK}>Try it</a>
-      <button type="button" popovertarget="guides-menu" class="a a-color-reset text-secondary hover-text-primary text-body-2">Guides &#9662;</button>
-      <nav id="guides-menu" popover class="menu menu-end padding-8 bg-raised border border-subtle rounded-12 shadow-3" aria-label="Guides">{guides}
-      </nav>
+    <nav class="flex flex-items-center flex-gap-20 margin-left-auto text-body-2 hidden-sm" aria-label="Site">
+      <a href="/guides/" {LINK}>Guides</a>
+      <a href="/deploy/" {LINK}>Deploy</a>
+      <a href="{GH}" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12">GitHub</a>
     </nav>
-    <a href="{GH}" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 margin-left-auto-sm">GitHub</a>
-    <!-- On a phone the links above are hidden: this button opens the same items as a sheet (Alloy's popover menu). -->
+    <a href="/try/" {TRY} style="white-space: nowrap" data-try><span class="hidden-sm">Try it live</span><span class="hidden-sm-greater">Try it</span></a>
+    <!-- On a phone the links above are hidden: this button opens them as a sheet (Alloy's popover menu). -->
     <button type="button" popovertarget="site-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 hidden-sm-greater" aria-label="Menu">Menu</button>
     <nav id="site-menu" popover class="menu padding-8 bg-raised border border-subtle rounded-12 shadow-3" aria-label="Site">{sheet}
-      <div class="padding-x-16 padding-top-12 padding-bottom-4 text-body-3 font-weight-600 text-muted">Guides</div>{sheet_guides}
     </nav>
   </div>
 </header>'''
@@ -143,9 +140,47 @@ def header(sections=()):
 
 MENU_SCRIPT = '''<script>
   // A link in a menu jumps on the page or to another one; close the menu so it doesn't stay on top.
-  document.querySelectorAll('#site-menu a, #guides-menu a').forEach((a) => a.addEventListener('click', () => a.closest('[popover]').hidePopover()))
+  document.querySelectorAll('#site-menu a').forEach((a) => a.addEventListener('click', () => a.closest('[popover]').hidePopover()))
 </script>
 '''
+
+
+FRAMEWORKS = [
+    ('rails', 'Rails', 'Links from user_id even without foreign keys, has_secure_password hidden, counter caches read-only, schema_migrations out of the way.', 'A Rails store page: its owner by name, its products in a tab'),
+    ('laravel', 'Laravel', 'Links from constrained() keys, passwords and remember tokens hidden, boolean() as yes or no, cache, jobs and sessions out of the way.', 'A Laravel user with their comments and posts in tabs'),
+    ('django', 'Django', 'ForeignKeys shown by name, auth_user passwords hidden, django_migrations and sessions out of the way. No ModelAdmin to write.', "A Django poll's choices, each showing its question"),
+]
+
+
+def framework_cards(heading_level='h3'):
+    """The Rails, Laravel and Django cards: on the landing page and on /guides/.
+    Each card reads its guide; the button opens that guide's sample in the
+    browser (/try/?sample=...)."""
+    out = []
+    for slug, name, line, alt in FRAMEWORKS:
+        out.append(f'''      <div class="width-1-3 width-100-md margin-bottom-24">
+        <div class="bg-raised border border-subtle rounded-12 overflow-hidden height-100 flex flex-column">
+          <a href="/{slug}/" class="a a-color-reset block"><img src="/images/guides/{slug}.png" width="1280" height="796" alt="{html.escape(alt)}" loading="lazy" class="border-bottom border-subtle"></a>
+          <div class="padding-20 flex flex-column grow-1">
+            <{heading_level} class="text-body-1 font-weight-700 text-primary margin-bottom-8"><a href="/{slug}/" class="a a-color-reset">{name}</a></{heading_level}>
+            <p class="text-body-2 text-secondary margin-bottom-16 grow-1">{line}</p>
+            <div class="flex flex-wrap flex-gap-8">
+              <a href="/try/?sample={slug}" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 font-weight-600 padding-x-12">Open the sample</a>
+              <a href="/{slug}/" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12">Read the guide</a>
+            </div>
+          </div>
+        </div>
+      </div>''')
+    return '<div class="flex flex-wrap flex-gutter-16">\n' + '\n'.join(out) + '\n    </div>'
+
+
+def more_cards():
+    rows = [('/deploy/', 'Run it on a server', 'systemd, Docker, Compose, Kamal, and HTTPS in front.'),
+            ('/adminer/', 'Coming from Adminer', 'Where each familiar thing lives, and when Adminer is still the better tool.'),
+            ('/security/', 'How logins stay safe', 'Database accounts, the database checks the password, and what it refuses.')]
+    out = ''.join(f'''
+      <a href="{h}" class="a a-color-reset width-1-3 width-100-md margin-bottom-16 block"><span class="block bg-raised border border-subtle rounded-12 padding-20 height-100 hover-bg-surface"><span class="block text-body-1 font-weight-700 text-primary margin-bottom-4">{t}</span><span class="block text-body-2 text-secondary">{d}</span></span></a>''' for h, t, d in rows)
+    return '<div class="flex flex-wrap flex-gutter-16">' + out + '\n    </div>'
 
 PAGES = {}
 
@@ -384,10 +419,27 @@ LANDING = os.path.join(ROOT, 'index.html')
 land = open(LANDING).read()
 a = land.index('<header class="sticky top-0 z-3')
 b = land.index('</header>', a) + len('</header>')
-land = land[:a] + header([('#features', 'Features'), ('#guesses', 'What it guesses'), ('#config', 'Config'), ('#start', 'Get started')]) + land[b:]
+land = land[:a] + header() + land[b:]
 land = re.sub(r"<script>\n  // A link in (the phone menu|a menu) jumps on the page.*?</script>\n", lambda m: MENU_SCRIPT, land, count=1, flags=re.S)
+a2, b2 = land.find('<!-- frameworks:start -->'), land.find('<!-- frameworks:end -->')
+if a2 != -1:
+    land = land[:a2] + '<!-- frameworks:start -->\n    ' + framework_cards() + '\n    ' + land[b2:]
 open(LANDING, 'w').write(land)
 print('wrote site/index.html (header)')
+
+PAGES["guides"] = page(
+    "guides",
+    "Guides · Universal Admin",
+    "What Universal Admin makes of a Rails, Laravel or Django database, each with a sample to open in your browser; running it on a server; coming from Adminer; how logins stay safe.",
+    "Guides",
+    "What Universal Admin makes of your framework's database, each with a sample shaped like a real app that opens right in your browser. Then running it for your team.",
+    "\n  ".join([
+        h2("Your framework"),
+        framework_cards(),
+        h2("Running it"),
+        more_cards(),
+    ]),
+)
 
 for slug, text in PAGES.items():
     os.makedirs(os.path.join(ROOT, slug), exist_ok=True)

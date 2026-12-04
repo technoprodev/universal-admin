@@ -43,29 +43,22 @@
       <span class="font-weight-700">Universal Admin</span>
     </a>
     <nav class="flex flex-items-center flex-gap-20 margin-left-auto text-body-2 hidden-sm" aria-label="Site">
-      <a href="/try/" class="a a-color-reset text-secondary hover-text-primary">Try it</a>
-      <button type="button" popovertarget="guides-menu" class="a a-color-reset text-secondary hover-text-primary text-body-2">Guides &#9662;</button>
-      <nav id="guides-menu" popover class="menu menu-end padding-8 bg-raised border border-subtle rounded-12 shadow-3" aria-label="Guides">
-        <a href="/rails/" class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface">Rails</a>
-        <a href="/laravel/" class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface">Laravel</a>
-        <a href="/django/" class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface">Django</a>
-        <a href="/deploy/" class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface">Deploy</a>
-        <a href="/adminer/" class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface">Coming from Adminer</a>
-        <a href="/security/" class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface">How logins stay safe</a>
-      </nav>
+      <a href="/guides/" class="a a-color-reset text-secondary hover-text-primary">Guides</a>
+      <a href="/deploy/" class="a a-color-reset text-secondary hover-text-primary">Deploy</a>
+      <a href="https://github.com/technoprodev/universal-admin" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12">GitHub</a>
     </nav>
-    <a href="https://github.com/technoprodev/universal-admin" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 margin-left-auto-sm">GitHub</a>
-    <!-- On a phone the links above are hidden: this button opens the same items as a sheet (Alloy's popover menu). -->
+    <a href="/try/" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 padding-x-12 margin-left-auto-sm" style="white-space: nowrap" data-try><span class="hidden-sm">Try it live</span><span class="hidden-sm-greater">Try it</span></a>
+    <!-- On a phone the links above are hidden: this button opens them as a sheet (Alloy's popover menu). -->
     <button type="button" popovertarget="site-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 hidden-sm-greater" aria-label="Menu">Menu</button>
     <nav id="site-menu" popover class="menu padding-8 bg-raised border border-subtle rounded-12 shadow-3" aria-label="Site">
-      <a href="/try/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Try it</a>
-      <div class="padding-x-16 padding-top-12 padding-bottom-4 text-body-3 font-weight-600 text-muted">Guides</div>
+      <a href="/guides/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">All guides</a>
       <a href="/rails/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Rails</a>
       <a href="/laravel/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Laravel</a>
       <a href="/django/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Django</a>
       <a href="/deploy/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Deploy</a>
       <a href="/adminer/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Coming from Adminer</a>
       <a href="/security/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">How logins stay safe</a>
+      <a href="https://github.com/technoprodev/universal-admin" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">GitHub</a>
     </nav>
   </div>
 </header>
@@ -114,7 +107,7 @@
 </footer>
 <script>
   // A link in a menu jumps on the page or to another one; close the menu so it doesn't stay on top.
-  document.querySelectorAll('#site-menu a, #guides-menu a').forEach((a) => a.addEventListener('click', () => a.closest('[popover]').hidePopover()))
+  document.querySelectorAll('#site-menu a').forEach((a) => a.addEventListener('click', () => a.closest('[popover]').hidePopover()))
 </script>
 </body>
 </html>

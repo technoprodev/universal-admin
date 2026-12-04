@@ -74,37 +74,22 @@
       <span class="font-weight-700">Universal Admin</span>
     </a>
     <nav class="flex flex-items-center flex-gap-20 margin-left-auto text-body-2 hidden-sm" aria-label="Site">
-      <a href="#features" class="a a-color-reset text-secondary hover-text-primary">Features</a>
-      <a href="#guesses" class="a a-color-reset text-secondary hover-text-primary">What it guesses</a>
-      <a href="#config" class="a a-color-reset text-secondary hover-text-primary">Config</a>
-      <a href="#start" class="a a-color-reset text-secondary hover-text-primary">Get started</a>
-      <a href="/try/" class="a a-color-reset text-secondary hover-text-primary">Try it</a>
-      <button type="button" popovertarget="guides-menu" class="a a-color-reset text-secondary hover-text-primary text-body-2">Guides &#9662;</button>
-      <nav id="guides-menu" popover class="menu menu-end padding-8 bg-raised border border-subtle rounded-12 shadow-3" aria-label="Guides">
-        <a href="/rails/" class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface">Rails</a>
-        <a href="/laravel/" class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface">Laravel</a>
-        <a href="/django/" class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface">Django</a>
-        <a href="/deploy/" class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface">Deploy</a>
-        <a href="/adminer/" class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface">Coming from Adminer</a>
-        <a href="/security/" class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface">How logins stay safe</a>
-      </nav>
+      <a href="/guides/" class="a a-color-reset text-secondary hover-text-primary">Guides</a>
+      <a href="/deploy/" class="a a-color-reset text-secondary hover-text-primary">Deploy</a>
+      <a href="https://github.com/technoprodev/universal-admin" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12">GitHub</a>
     </nav>
-    <a href="https://github.com/technoprodev/universal-admin" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 margin-left-auto-sm">GitHub</a>
-    <!-- On a phone the links above are hidden: this button opens the same items as a sheet (Alloy's popover menu). -->
+    <a href="/try/" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 padding-x-12 margin-left-auto-sm" style="white-space: nowrap" data-try><span class="hidden-sm">Try it live</span><span class="hidden-sm-greater">Try it</span></a>
+    <!-- On a phone the links above are hidden: this button opens them as a sheet (Alloy's popover menu). -->
     <button type="button" popovertarget="site-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 hidden-sm-greater" aria-label="Menu">Menu</button>
     <nav id="site-menu" popover class="menu padding-8 bg-raised border border-subtle rounded-12 shadow-3" aria-label="Site">
-      <a href="#features" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Features</a>
-      <a href="#guesses" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">What it guesses</a>
-      <a href="#config" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Config</a>
-      <a href="#start" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Get started</a>
-      <a href="/try/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Try it</a>
-      <div class="padding-x-16 padding-top-12 padding-bottom-4 text-body-3 font-weight-600 text-muted">Guides</div>
+      <a href="/guides/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">All guides</a>
       <a href="/rails/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Rails</a>
       <a href="/laravel/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Laravel</a>
       <a href="/django/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Django</a>
       <a href="/deploy/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Deploy</a>
       <a href="/adminer/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Coming from Adminer</a>
       <a href="/security/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">How logins stay safe</a>
+      <a href="https://github.com/technoprodev/universal-admin" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">GitHub</a>
     </nav>
   </div>
 </header>
@@ -123,6 +108,16 @@
     <img src="images/list.png" width="1280" height="760" alt="Universal Admin showing a list of tasks: project and assignee by name, state, hours and dates, with search, a sort menu, filters and a Columns menu" class="rounded-8 border border-subtle shadow-3">
   </section>
 
+  <!-- Drop a file here and it opens on /try: it goes into the same browser storage
+       the try page keeps its file in (see try/index.html), then the try page reopens it. -->
+  <section id="drop" class="container-960 padding-x-24 padding-x-16-sm padding-bottom-60">
+    <label id="drop-zone" for="drop-file" class="block bg-raised border border-subtle rounded-12 padding-32 padding-24-sm text-center" style="border-style: dashed; border-width: 2px; cursor: pointer">
+      <span class="block text-body-1 font-weight-700 text-primary margin-bottom-4">Have a SQLite file? Drop it here.</span>
+      <span class="block text-body-2 text-secondary">It opens right away in your browser, in the real admin. Nothing is uploaded.</span>
+      <input id="drop-file" type="file" accept=".db,.sqlite,.sqlite3,.db3,application/vnd.sqlite3,application/x-sqlite3" class="hidden">
+    </label>
+    <p id="drop-status" class="text-body-2 text-secondary text-center margin-top-12" role="status" aria-live="polite">No file at hand? <a class="a text-primary-1" href="try/?sample=kopi">Open a sample coffee shop</a>.</p>
+  </section>
   <section id="why" class="bg-raised border-top border-bottom border-subtle padding-y-60">
     <div class="container-960 padding-x-24 padding-x-16-sm" style="max-width: 720px">
       <h2 class="h4 font-weight-700 text-primary text-center margin-bottom-8">Inspired by Adminer, made for people.</h2>
@@ -212,6 +207,54 @@
     </div>
   </section>
 
+  <section id="frameworks" class="container-1320 padding-x-24 padding-x-16-sm padding-y-60">
+    <h2 class="h4 font-weight-700 text-primary text-center margin-bottom-8">Made for your framework</h2>
+    <p class="text-body-1 text-secondary text-center margin-bottom-32">What it makes of a Rails, Laravel or Django database. Each sample opens right in your browser.</p>
+    <!-- frameworks:start -->
+    <div class="flex flex-wrap flex-gutter-16">
+      <div class="width-1-3 width-100-md margin-bottom-24">
+        <div class="bg-raised border border-subtle rounded-12 overflow-hidden height-100 flex flex-column">
+          <a href="/rails/" class="a a-color-reset block"><img src="/images/guides/rails.png" width="1280" height="796" alt="A Rails store page: its owner by name, its products in a tab" loading="lazy" class="border-bottom border-subtle"></a>
+          <div class="padding-20 flex flex-column grow-1">
+            <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-8"><a href="/rails/" class="a a-color-reset">Rails</a></h3>
+            <p class="text-body-2 text-secondary margin-bottom-16 grow-1">Links from user_id even without foreign keys, has_secure_password hidden, counter caches read-only, schema_migrations out of the way.</p>
+            <div class="flex flex-wrap flex-gap-8">
+              <a href="/try/?sample=rails" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 font-weight-600 padding-x-12">Open the sample</a>
+              <a href="/rails/" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12">Read the guide</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="width-1-3 width-100-md margin-bottom-24">
+        <div class="bg-raised border border-subtle rounded-12 overflow-hidden height-100 flex flex-column">
+          <a href="/laravel/" class="a a-color-reset block"><img src="/images/guides/laravel.png" width="1280" height="796" alt="A Laravel user with their comments and posts in tabs" loading="lazy" class="border-bottom border-subtle"></a>
+          <div class="padding-20 flex flex-column grow-1">
+            <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-8"><a href="/laravel/" class="a a-color-reset">Laravel</a></h3>
+            <p class="text-body-2 text-secondary margin-bottom-16 grow-1">Links from constrained() keys, passwords and remember tokens hidden, boolean() as yes or no, cache, jobs and sessions out of the way.</p>
+            <div class="flex flex-wrap flex-gap-8">
+              <a href="/try/?sample=laravel" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 font-weight-600 padding-x-12">Open the sample</a>
+              <a href="/laravel/" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12">Read the guide</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="width-1-3 width-100-md margin-bottom-24">
+        <div class="bg-raised border border-subtle rounded-12 overflow-hidden height-100 flex flex-column">
+          <a href="/django/" class="a a-color-reset block"><img src="/images/guides/django.png" width="1280" height="796" alt="A Django poll&#x27;s choices, each showing its question" loading="lazy" class="border-bottom border-subtle"></a>
+          <div class="padding-20 flex flex-column grow-1">
+            <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-8"><a href="/django/" class="a a-color-reset">Django</a></h3>
+            <p class="text-body-2 text-secondary margin-bottom-16 grow-1">ForeignKeys shown by name, auth_user passwords hidden, django_migrations and sessions out of the way. No ModelAdmin to write.</p>
+            <div class="flex flex-wrap flex-gap-8">
+              <a href="/try/?sample=django" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 font-weight-600 padding-x-12">Open the sample</a>
+              <a href="/django/" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12">Read the guide</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- frameworks:end -->
+    <p class="text-body-2 text-secondary text-center"><a class="a text-primary-1" href="guides/">All guides</a>, with running it on a server and coming from Adminer.</p>
+  </section>
   <section id="config" class="container-1320 padding-x-24 padding-x-16-sm padding-y-60">
     <div class="flex flex-wrap flex-items-center flex-gutter-32">
       <div class="width-40 width-100-md margin-bottom-24">
@@ -318,7 +361,31 @@ go build ./cmd/universal-admin</code></pre>
 </script>
 <script>
   // A link in a menu jumps on the page or to another one; close the menu so it doesn't stay on top.
-  document.querySelectorAll('#site-menu a, #guides-menu a').forEach((a) => a.addEventListener('click', () => a.closest('[popover]').hidePopover()))
+  document.querySelectorAll('#site-menu a').forEach((a) => a.addEventListener('click', () => a.closest('[popover]').hidePopover()))
+</script>
+<script>
+  // The drop zone: the file goes to the browser storage the try page reopens from.
+  (() => {
+    const zone = document.getElementById('drop-zone'), status = document.getElementById('drop-status')
+    async function take(file) {
+      if (!file) return
+      const bytes = new Uint8Array(await file.arrayBuffer())
+      if (new TextDecoder().decode(bytes.subarray(0, 15)) !== 'SQLite format 3') { status.textContent = `${file.name} isn't a SQLite database file.`; return }
+      if (bytes.byteLength > 200 * 1024 * 1024) { status.textContent = 'That file is over 200 MB, too big for a browser tab. The downloaded program opens it.'; return }
+      status.textContent = `Opening ${file.name}...`
+      try {
+        const dir = await navigator.storage.getDirectory()
+        const w = await (await dir.getFileHandle('try-open.sqlite', { create: true })).createWritable()
+        await w.write(bytes); await w.close()
+        localStorage.setItem('ua-try-name', file.name)
+      } catch { /* no browser storage here: the try page asks for the file again */ }
+      location.href = 'try/'
+    }
+    document.getElementById('drop-file').addEventListener('change', (e) => take(e.target.files[0]))
+    zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.style.borderColor = 'var(--brand-primary-1)' })
+    zone.addEventListener('dragleave', () => { zone.style.borderColor = '' })
+    zone.addEventListener('drop', (e) => { e.preventDefault(); zone.style.borderColor = ''; take(e.dataTransfer.files[0]) })
+  })()
 </script>
 </body>
 </html>
