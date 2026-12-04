@@ -259,7 +259,8 @@ async function copyYAML() {
             </div>
           </div>
 
-          <div class="border-top border-subtle padding-y-12">
+          <!-- Up 1px: its top line sits on the cards' bottom line instead of doubling it. -->
+          <div class="border-top border-subtle padding-y-12" style="margin-top: -1px">
             <div class="text-body-2 font-weight-700 text-primary margin-bottom-8">From the database's rules</div>
             <ul class="ul-unstyled margin-0 text-body-2 text-secondary">
               <li class="padding-y-2">A foreign key makes a column a link: pick by name, filter by several.</li>

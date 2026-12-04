@@ -341,7 +341,7 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
         </label>
       </div>
       <button type="button" class="inline-flex bg-transparent border-none padding-4 rounded-4 cursor-pointer text-muted hover-text-primary hover-bg-surface shrink-0" aria-label="New tab" title="New tab" @click="newTab"><Icon name="plus" :size="16" /></button>
-      <button type="button" popovertarget="query-menu" class="inline-flex bg-transparent border-none padding-4 margin-left-auto rounded-4 cursor-pointer text-muted hover-text-primary hover-bg-surface shrink-0" aria-label="More tab actions"><Icon name="more" :size="16" /></button>
+      <button v-if="tabs.length > 1" type="button" popovertarget="query-menu" class="inline-flex bg-transparent border-none padding-4 margin-left-auto rounded-4 cursor-pointer text-muted hover-text-primary hover-bg-surface shrink-0" aria-label="More tab actions"><Icon name="more" :size="16" /></button>
       <div id="query-menu" ref="tabMenu" popover class="menu menu-end padding-4 bg-raised border border-subtle rounded-8 shadow-3">
         <button type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="closeAll">
           <Icon name="close" :size="16" /> Close all tabs
