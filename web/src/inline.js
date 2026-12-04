@@ -20,6 +20,19 @@ export function inlineEditable(t, c) {
   )
 }
 
+// whyNotInline says in words why column c of table t can't be changed in a
+// cell, for a double-click on it; '' when it can, or when nothing in the list
+// can be (then a click just opens the row).
+export function whyNotInline(t, c) {
+  if (!t.permissions.update || !t.primary_key) return ''
+  if (c.key === t.primary_key) return `${c.label} is the row's key, so it can't be changed here.`
+  if (systemColumn(t, c)) return `${c.label} is filled in automatically, so it can't be changed.`
+  if (c.readonly) return `${c.label} can't be changed.`
+  if (['textarea', 'json'].includes(c.widget)) return `${c.label} is changed in the row's form: click the row to open it.`
+  if (inlineEditable(t, c)) return ''
+  return `${c.label} can't be changed here: click the row to open it.`
+}
+
 // saveCell saves one cell of row and puts the row as saved back into rows.
 // It throws the server's refusal, which DataTable shows in the cell.
 export async function saveCell(t, rows, row, key, value) {

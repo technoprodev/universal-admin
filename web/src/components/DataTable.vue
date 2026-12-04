@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import CellValue from './CellValue.vue'
 import CellEditor from './CellEditor.vue'
 import Icon from './Icon.vue'
-import { rememberLabel } from '../state.js'
+import { rememberLabel, toast } from '../state.js'
 
 // A list of rows. columns: [{ key, label, type, options, relation }].
 // rowLink(row) gives the page a row opens, or null. primaryKey's column
@@ -20,10 +20,12 @@ const props = defineProps({
   primaryKey: String,
   display: String,
   label: String,
-  // Changing a cell in place: editable(column) says which can be, and
-  // saveCell(row, key, value) saves one (it throws the server's refusal).
+  // Changing a cell in place: editable(column) says which can be, whyNot(column)
+  // why one can't (said on a double-click), and saveCell(row, key, value)
+  // saves one (it throws the server's refusal).
   table: String,
   editable: Function,
+  whyNot: Function,
   saveCell: Function,
 })
 const emit = defineEmits(['sort', 'toggle', 'toggle-all'])
@@ -46,6 +48,10 @@ function ariaSort(key) {
 // touch screen a row is a card, and tapping it opens the form.
 const mouse = typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches
 const canEdit = (c) => mouse && !!props.saveCell && !!props.editable?.(c)
+// When any cell can be changed, every click waits a moment before opening the
+// row: a double-click on a cell that can't be changed then stays on the list
+// and says why, instead of the first click opening the row.
+const anyEditable = computed(() => props.columns.some(canEdit))
 const editing = ref(null) // { id, key, error, saving }
 const saved = ref('') // the cell just saved, lit for a moment
 const cellKey = (row, c) => row.id + '\u0000' + c.key
@@ -60,8 +66,8 @@ function open(row, e) {
   // A click that ends a change (leaving the cell) doesn't also open the row.
   if (editing.value || Date.now() - closedAt < 400) return
   if (e.metaKey || e.ctrlKey) return window.open(router.resolve(to).href, '_blank')
-  // On a cell that can be changed, wait a moment: a second click changes it.
-  if (!e.target.closest('td[data-editable]')) return router.push(to)
+  // In a list whose cells can be changed, wait a moment: a second click changes it.
+  if (!anyEditable.value) return router.push(to)
   clearTimeout(clickTimer)
   if (e.detail % 2 === 1) clickTimer = setTimeout(() => router.push(to), 250)
 }
@@ -81,9 +87,14 @@ function linkClick(e, c) {
 // The cell keeps the width it has, so the other columns don't move; its
 // input fills it (app.css gives dates and relations the room they need).
 function startEdit(row, c, e) {
-  if (!canEdit(c)) return
+  if (!anyEditable.value) return
   clearTimeout(clickTimer)
   window.getSelection?.()?.removeAllRanges() // the double-click selected a word
+  if (!canEdit(c)) {
+    const why = props.whyNot?.(c)
+    if (why) toast(why)
+    return
+  }
   if (c.relation && row.labels?.[c.key] !== undefined) rememberLabel(props.table, c.key, row.values[c.key], row.labels[c.key])
   const width = e?.currentTarget?.getBoundingClientRect().width
   editing.value = { id: row.id, key: c.key, error: '', saving: false, width }
