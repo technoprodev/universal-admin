@@ -332,8 +332,8 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
             {{ c.label }}
           </label>
           <div v-if="shown.length < t.columns.length || picked" class="flex flex-items-center flex-gap-12 border-top border-subtle margin-top-4 padding-x-12 padding-top-8 padding-bottom-4">
-            <button v-if="shown.length < t.columns.length" type="button" class="a bg-transparent border-none padding-0 cursor-pointer text-body-3 font-weight-600" @click="showAll">Show all</button>
-            <button v-if="picked" type="button" class="a bg-transparent border-none padding-0 cursor-pointer text-body-3 font-weight-600" @click="resetColumns">Reset</button>
+            <button v-if="shown.length < t.columns.length" type="button" class="a text-body-3 font-weight-600" @click="showAll">Show all</button>
+            <button v-if="picked" type="button" class="a text-body-3 font-weight-600" @click="resetColumns">Reset</button>
           </div>
         </div>
         <!-- Less frequent actions on the whole table. -->
@@ -390,7 +390,7 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
       >
         <template #empty>
           <div class="padding-32 text-center text-body-2 text-secondary">
-            <template v-if="chips.length || search">Nothing matches. <button type="button" class="a bg-transparent border-none padding-0 cursor-pointer text-primary-1" @click="clearAll">Clear the search and filters</button></template>
+            <template v-if="chips.length || search">Nothing matches. <button type="button" class="a text-primary-1" @click="clearAll">Clear the search and filters</button></template>
             <template v-else>{{ t.label }} is empty.</template>
           </div>
         </template>

@@ -16,10 +16,10 @@
   <meta property="og:image" content="https://universaladmin.dev/images/card.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23125182'/%3E%3Ctext x='16' y='22' font-family='sans-serif' font-size='18' font-weight='700' fill='white' text-anchor='middle'%3EU%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.4.0/dist/alloy.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.4.0/dist/themes/dark.min.css" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.5.0/dist/fonts/fonts.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.5.0/dist/alloy.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.5.0/dist/themes/dark.min.css" media="(prefers-color-scheme: dark)">
   <style>
-    @font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-display: swap; font-weight: 200 800; src: url(/fonts/plus-jakarta-sans-latin-wght-normal.woff2) format("woff2-variations"); }
     :root {
       --brand-primary-1: hsl(205, 75%, 28%);
       --brand-primary-2: hsl(205, 78%, 24%);
@@ -31,7 +31,6 @@
     }
     pre, code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
     pre { margin: 0; overflow-x: auto; white-space: pre; line-height: 1.6; }
-    pre code { white-space: inherit; } /* Alloy wraps code; a code block scrolls instead, so YAML keeps its lines */
     img { display: block; width: 100%; height: auto; }
   </style>
 </head>
@@ -45,7 +44,7 @@
     </a>
     <nav class="flex flex-items-center flex-gap-20 margin-left-auto text-body-2 hidden-sm" aria-label="Site">
       <a href="/try/" class="a a-color-reset text-secondary hover-text-primary">Try it</a>
-      <button type="button" popovertarget="guides-menu" class="button button-sm bg-transparent border-transparent text-secondary hover-text-primary font-weight-400 padding-x-4 text-body-2">Guides &#9662;</button>
+      <button type="button" popovertarget="guides-menu" class="a a-color-reset text-secondary hover-text-primary text-body-2">Guides &#9662;</button>
       <nav id="guides-menu" popover class="menu menu-end padding-8 bg-raised border border-subtle rounded-12 shadow-3" aria-label="Guides">
         <a href="/rails/" class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface">Rails</a>
         <a href="/laravel/" class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface">Laravel</a>

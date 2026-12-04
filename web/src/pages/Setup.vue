@@ -283,7 +283,7 @@ async function copyYAML() {
       <details class="bg-raised border border-subtle rounded-8 margin-bottom-24">
         <summary class="flex flex-items-center flex-gap-12 padding-x-16 padding-y-12 cursor-pointer">
           <span class="grow-1 min-width-0 text-body-2 font-weight-600 text-primary text-ellipsis">Show the YAML</span>
-          <button type="button" class="a bg-transparent border-none padding-0 cursor-pointer text-body-2 font-weight-600 shrink-0" @click.prevent="copyYAML">Copy</button>
+          <button type="button" class="a text-body-2 font-weight-600 shrink-0" @click.prevent="copyYAML">Copy</button>
           <Icon name="down" :size="16" class="rotate-when-open shrink-0 text-muted" />
         </summary>
         <div class="border-top border-subtle padding-16">
@@ -401,7 +401,7 @@ async function copyYAML() {
           <details v-if="setup.view_sql?.[v.name]" class="margin-top-12">
             <summary class="flex flex-items-center flex-gap-4 cursor-pointer text-body-3 font-weight-600 text-primary-1">
               Show the SQL <Icon name="down" :size="14" class="rotate-when-open" />
-              <button type="button" class="a bg-transparent border-none padding-0 cursor-pointer text-body-3 font-weight-600 margin-left-auto" @click.prevent="copySQL(v)">Copy</button>
+              <button type="button" class="a text-body-3 font-weight-600 margin-left-auto" @click.prevent="copySQL(v)">Copy</button>
             </summary>
             <div class="padding-top-12"><pre data-mono class="bg-sunken rounded-4 padding-16 text-primary">{{ setup.view_sql[v.name] }}</pre></div>
           </details>

@@ -59,10 +59,10 @@ async function upload(e) {
       <span :class="modelValue ? 'text-primary' : 'text-muted'">{{ modelValue ? 'A file, ' + size() : 'No file' }}</span>
       <a v-if="modelValue" :href="href()" class="a inline-flex flex-items-center flex-gap-4"><Icon name="download" :size="14" /> Download</a>
       <template v-if="!column.readonly">
-        <button type="button" class="a bg-transparent border-none padding-0 cursor-pointer inline-flex flex-items-center flex-gap-4 text-body-2" :disabled="busy" @click="input.click()">
+        <button type="button" class="a inline-flex flex-items-center flex-gap-4 text-body-2" :disabled="busy" @click="input.click()">
           <Icon name="upload" :size="14" /> {{ modelValue ? 'Replace' : 'Upload' }}
         </button>
-        <button v-if="modelValue && column.nullable" type="button" class="a a-color-reset bg-transparent border-none padding-0 cursor-pointer text-body-2 text-red-dark-1" :disabled="busy" @click="put(null)">Remove</button>
+        <button v-if="modelValue && column.nullable" type="button" class="a a-color-reset text-body-2 text-red-dark-1" :disabled="busy" @click="put(null)">Remove</button>
         <input ref="input" type="file" hidden @change="upload">
       </template>
     </template>

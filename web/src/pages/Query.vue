@@ -401,7 +401,7 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
     <details v-if="history.length" class="bg-raised border border-subtle rounded-8">
       <summary class="flex flex-items-center flex-gap-8 padding-x-16 padding-y-12 cursor-pointer">
         <span class="grow-1 text-body-2 font-weight-600 text-primary">Recent queries</span>
-        <button type="button" class="a bg-transparent border-none padding-0 cursor-pointer text-body-3 font-weight-600" aria-label="Clear recent queries" @click.prevent="clearHistory">Clear</button>
+        <button type="button" class="a text-body-3 font-weight-600" aria-label="Clear recent queries" @click.prevent="clearHistory">Clear</button>
         <span class="text-body-3 text-muted">{{ history.length }}</span>
         <Icon name="down" :size="16" class="rotate-when-open text-muted" />
       </summary>
@@ -442,7 +442,7 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
                 <td class="text-nowrap text-secondary">{{ p.state || '—' }}</td>
                 <td class="text-right text-nowrap text-secondary">{{ p.seconds }}s</td>
                 <td data-clip data-mono :title="p.query">{{ p.query || '—' }}</td>
-                <td class="text-right"><button v-if="p.query" type="button" class="a a-color-reset bg-transparent border-none padding-0 cursor-pointer text-body-2 text-red-dark-1" @click="stopProcess(p)">Stop</button></td>
+                <td class="text-right"><button v-if="p.query" type="button" class="a a-color-reset text-body-2 text-red-dark-1" @click="stopProcess(p)">Stop</button></td>
               </tr>
             </tbody>
           </table>
