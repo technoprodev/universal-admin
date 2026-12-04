@@ -33,6 +33,24 @@
     pre { margin: 0; overflow-x: auto; white-space: pre; line-height: 1.6; }
     img { display: block; width: 100%; height: auto; }
   </style>
+  <!-- analytics:start -->
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="a86d3783-f312-4c9a-9d7a-ff48b7105907" data-domains="universaladmin.dev"></script>
+  <script>
+    // Written by scripts/site-pages.py. Clicks: trying it (and from which
+    // button), a download, GitHub. Video: a play, and watching to the end.
+    const track = (name, data) => window.umami && umami.track(name, data)
+    addEventListener('click', (e) => {
+      const a = e.target.closest('a[href]')
+      if (!a) return
+      const url = new URL(a.href, location.href), from = a.innerText.trim().replace(/\s+/g, ' ').slice(0, 40)
+      if (url.host === location.host && url.pathname === '/try/' && location.pathname !== '/try/') track('Try it', { from, sample: url.searchParams.get('sample') || 'none' })
+      else if (url.host.endsWith('github.com') && url.pathname.includes('/releases/download/')) track('Download', { file: url.pathname.split('/').pop() })
+      else if (url.host.endsWith('github.com')) track('GitHub', { from })
+    })
+    addEventListener('play', (e) => { const v = e.target.dataset && e.target.dataset.umamiVideo; if (v && e.target.currentTime < 1) track('Play video', { video: v }) }, true)
+    addEventListener('ended', (e) => { const v = e.target.dataset && e.target.dataset.umamiVideo; if (v) track('Video watched', { video: v }) }, true)
+  </script>
+  <!-- analytics:end -->
 </head>
 <body class="bg-base">
 <header class="sticky top-0 z-3 bg-raised border-bottom border-subtle">

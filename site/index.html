@@ -35,6 +35,18 @@
     "image": "https://universaladmin.dev/images/card.png"
   }
   </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "Universal Admin in two and a half minutes",
+    "description": "A walkthrough of Universal Admin on a real PostgreSQL database: lists with search and filters, links by name, changing one value or many rows, logins and people, the guesses and the config file.",
+    "thumbnailUrl": "https://universaladmin.dev/video/walkthrough.jpg",
+    "contentUrl": "https://universaladmin.dev/video/walkthrough.mp4",
+    "uploadDate": "2026-12-04",
+    "duration": "PT2M29S"
+  }
+  </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23125182'/%3E%3Ctext x='16' y='22' font-family='sans-serif' font-size='18' font-weight='700' fill='white' text-anchor='middle'%3EU%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.5.0/dist/fonts/fonts.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.5.0/dist/alloy.min.css">
@@ -63,6 +75,24 @@
     html { scroll-behavior: smooth; }
     section[id] { scroll-margin-top: 72px; }
   </style>
+  <!-- analytics:start -->
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="a86d3783-f312-4c9a-9d7a-ff48b7105907" data-domains="universaladmin.dev"></script>
+  <script>
+    // Written by scripts/site-pages.py. Clicks: trying it (and from which
+    // button), a download, GitHub. Video: a play, and watching to the end.
+    const track = (name, data) => window.umami && umami.track(name, data)
+    addEventListener('click', (e) => {
+      const a = e.target.closest('a[href]')
+      if (!a) return
+      const url = new URL(a.href, location.href), from = a.innerText.trim().replace(/\s+/g, ' ').slice(0, 40)
+      if (url.host === location.host && url.pathname === '/try/' && location.pathname !== '/try/') track('Try it', { from, sample: url.searchParams.get('sample') || 'none' })
+      else if (url.host.endsWith('github.com') && url.pathname.includes('/releases/download/')) track('Download', { file: url.pathname.split('/').pop() })
+      else if (url.host.endsWith('github.com')) track('GitHub', { from })
+    })
+    addEventListener('play', (e) => { const v = e.target.dataset && e.target.dataset.umamiVideo; if (v && e.target.currentTime < 1) track('Play video', { video: v }) }, true)
+    addEventListener('ended', (e) => { const v = e.target.dataset && e.target.dataset.umamiVideo; if (v) track('Video watched', { video: v }) }, true)
+  </script>
+  <!-- analytics:end -->
 </head>
 <body class="bg-base">
 
@@ -117,6 +147,15 @@
       <input id="drop-file" type="file" accept=".db,.sqlite,.sqlite3,.db3,application/vnd.sqlite3,application/x-sqlite3" class="hidden">
     </label>
     <p id="drop-status" class="text-body-2 text-secondary text-center margin-top-12" role="status" aria-live="polite">No file at hand? <a class="a text-primary-1" href="try/?sample=kopi">Open a sample coffee shop</a>.</p>
+  </section>
+
+  <section id="walkthrough" class="container-1320 padding-x-24 padding-x-16-sm padding-bottom-60">
+    <h2 class="h4 font-weight-700 text-primary text-center margin-bottom-8">See it in two and a half minutes</h2>
+    <p class="text-body-2 text-secondary text-center margin-bottom-24">Lists, links, changes, your team and the config, on a real database. With captions, so it works with the sound off.</p>
+    <video data-umami-video="walkthrough" controls preload="none" playsinline poster="video/walkthrough.jpg" width="1920" height="1080" aria-label="Universal Admin in two and a half minutes, with captions" class="block width-100 height-auto margin-x-auto bg-black rounded-12 shadow-4" style="max-width: 1120px">
+      <source src="video/walkthrough.mp4" type="video/mp4">
+    </video>
+    <p class="text-body-3 text-muted text-center margin-top-12">Music: "Wallpaper" by Kevin MacLeod (incompetech.com), licensed under <a class="a text-secondary" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
   </section>
   <section id="why" class="bg-raised border-top border-bottom border-subtle padding-y-60">
     <div class="container-960 padding-x-24 padding-x-16-sm" style="max-width: 720px">
@@ -354,7 +393,7 @@ go build ./cmd/universal-admin</code></pre>
 <script>
   // The one script on this page: Copy for the AI prompt. Without it, the prompt can still be selected.
   document.getElementById('ai-copy').addEventListener('click', async (e) => {
-    try { await navigator.clipboard.writeText(document.getElementById('ai-prompt').innerText.trim()); e.target.textContent = 'Copied' }
+    try { await navigator.clipboard.writeText(document.getElementById('ai-prompt').innerText.trim()); e.target.textContent = 'Copied'; track('Copy AI prompt') }
     catch { e.target.textContent = 'Select and copy' }
     setTimeout(() => { e.target.textContent = 'Copy' }, 2000)
   })
@@ -379,6 +418,7 @@ go build ./cmd/universal-admin</code></pre>
         await w.write(bytes); await w.close()
         localStorage.setItem('ua-try-name', file.name)
       } catch { /* no browser storage here: the try page asks for the file again */ }
+      track('Drop file')
       location.href = 'try/'
     }
     document.getElementById('drop-file').addEventListener('change', (e) => take(e.target.files[0]))
