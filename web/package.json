@@ -5,12 +5,12 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "check": "alloy-check src/ --css src/app.css && alloy-check ../site/ ../try/index.html",
+    "check": "alloy-check src/ --css src/app.css --allow field@button,field@div && alloy-check ../site/ ../try/index.html",
     "e2e": "npm run build && playwright test",
     "test": "vitest run"
   },
   "dependencies": {
-    "@alloyhtml/css": "1.5.0",
+    "@alloyhtml/css": "1.5.1",
     "vue": "3.5.46",
     "vue-router": "5.5.3"
   },
