@@ -1,7 +1,7 @@
 """The sample for universaladmin.dev/try ("Open a sample shop"): Kopi Shop,
 a small coffee chain, made to show what the admin does with an ordinary
 database. Links between tables, a linking table, choices, yes/no, dates,
-a secret column, a counter, framework tables; enough rows that search,
+columns unique together (an order lists each product once), a secret column, a counter, framework tables; enough rows that search,
 filters and paging mean something. The same file every time (fixed seed).
 
     python3 try/sample.py site/try/sample.db
@@ -68,7 +68,8 @@ CREATE TABLE order_items (
   order_id INTEGER NOT NULL REFERENCES orders(id),
   product_id INTEGER NOT NULL REFERENCES products(id),
   quantity INTEGER NOT NULL,
-  unit_price DECIMAL(10, 2) NOT NULL
+  unit_price DECIMAL(10, 2) NOT NULL,
+  UNIQUE (order_id, product_id) -- one line per product in an order: its quantity says how many
 );
 CREATE TABLE tags (
   id INTEGER PRIMARY KEY,
@@ -136,8 +137,7 @@ for _ in range(900):
     c = random.choice(customers)
     placed = now - timedelta(days=random.randint(0, 400), minutes=random.randint(0, 1440))
     lines = []
-    for _ in range(random.randint(1, 4)):
-        pid = random.randint(1, len(products))
+    for pid in random.sample(range(1, len(products) + 1), random.randint(1, 4)):
         lines.append((pid, random.choice([1, 1, 1, 2, 2, 3]), products[pid - 1][2]))
     total = sum(q * p for _, q, p in lines)
     status = "refunded" if order_id % 41 == 0 else "placed" if placed > now - timedelta(days=2) else "paid"

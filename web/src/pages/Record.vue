@@ -89,7 +89,10 @@ async function load() {
     if (route.query.copy) {
       try {
         const src = await api.get(t.value.name, route.query.copy)
-        copiedFrom.value = src.values[t.value.display] ?? route.query.copy
+        // Its name, or its number the way search results show one (#12) when
+        // the table has no name column.
+        const name = t.value.display !== t.value.primary_key ? src.values[t.value.display] : null
+        copiedFrom.value = name ?? '#' + route.query.copy
         const emptied = []
         let copied = 0
         for (const c of t.value.columns) {
