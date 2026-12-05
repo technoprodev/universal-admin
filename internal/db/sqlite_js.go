@@ -50,9 +50,12 @@ func try(fn func() js.Value) (v js.Value, err error) {
 		if r := recover(); r != nil {
 			if je, ok := r.(js.Error); ok {
 				msg := je.Value.Get("message").String()
-				// "SQLITE_CONSTRAINT_FOREIGNKEY: sqlite3 result code 787: FOREIGN KEY constraint failed"
-				if i := strings.LastIndex(msg, ": "); i >= 0 && strings.Contains(msg, "result code") {
-					msg = msg[i+2:]
+				// "SQLITE_CONSTRAINT_UNIQUE: sqlite3 result code 2067: UNIQUE constraint failed: products.name":
+				// SQLite's message is what follows the result code, colons and all.
+				if _, rest, ok := strings.Cut(msg, "result code "); ok {
+					if _, m, ok := strings.Cut(rest, ": "); ok {
+						msg = m
+					}
 				}
 				err = errors.New(msg)
 				return
