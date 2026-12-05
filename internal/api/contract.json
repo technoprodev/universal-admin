@@ -667,6 +667,17 @@
           "type": "string",
           "description": "The column that names a row."
         },
+        "unique_together": {
+          "type": "array",
+          "description": "Sets of columns no two rows may share all of (a unique index over several columns). Sent only when there are some.",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
         "name_from": {
           "type": "array",
           "items": {
