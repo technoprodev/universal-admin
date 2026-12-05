@@ -3,6 +3,7 @@ import { optionLabel, shortText } from '../format.js'
 import { imageURL, bgImage } from '../meaning.js'
 import Icon from './Icon.vue'
 import TimeValue from './TimeValue.vue'
+import { withFrom } from '../back.js'
 
 // One value in a list cell, or a read-only field. col is a model column (or
 // a view column with the same fields); label is the relation's display
@@ -14,7 +15,7 @@ defineProps({ col: Object, value: null, label: String, link: Boolean, full: Bool
 <template>
   <span v-if="value === null || value === undefined" class="text-muted">{{ empty }}</span>
   <template v-else-if="col.type === 'relation'">
-    <router-link v-if="link && col.relation" :to="`/t/${col.relation.table}/r/${encodeURIComponent(value)}`" class="a text-primary-1" @click.stop>{{ label ?? value }}</router-link>
+    <router-link v-if="link && col.relation" :to="withFrom(`/t/${col.relation.table}/r/${encodeURIComponent(value)}`, $route?.fullPath)" class="a text-primary-1" @click.stop>{{ label ?? value }}</router-link>
     <span v-else>{{ label ?? value }}</span>
   </template>
   <span v-else-if="col.type === 'bool'" class="inline-flex flex-items-center flex-gap-4" :class="value ? 'text-green-dark-1' : 'text-muted'">

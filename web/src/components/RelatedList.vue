@@ -7,6 +7,7 @@ import DataTable from './DataTable.vue'
 import Pager from './Pager.vue'
 import Icon from './Icon.vue'
 import { inlineEditable, saveCell, whyNotInline } from '../inline.js'
+import { withFrom } from '../back.js'
 
 // The rows of another table that point at this record: a customer's orders.
 // expected: how many rows the tab's count says there are, so the loading
@@ -38,7 +39,8 @@ const saveOne = (row, key, value) => saveCell(child.value, result.value.rows, ro
 // A row opened from here remembers this record and tab (from=), so its back
 // link and a delete there come back to this tab.
 const route = useRoute()
-const rowLink = (row) => (child.value.primary_key ? `/t/${child.value.name}/r/${encodeURIComponent(row.id)}?from=${encodeURIComponent(route.fullPath)}` : null)
+const rowLink = (row) => (child.value.primary_key ? withFrom(`/t/${child.value.name}/r/${encodeURIComponent(row.id)}`, route.fullPath) : null)
+const addLink = computed(() => withFrom(`/t/${child.value.name}/new?prefill=${prefill.value}`, route.fullPath))
 </script>
 
 <template>
@@ -66,13 +68,13 @@ const rowLink = (row) => (child.value.primary_key ? `/t/${child.value.name}/r/${
     <!-- Nothing yet: one quiet line, not an empty table. -->
     <p v-else-if="result && !result.total" class="text-body-2 text-secondary padding-y-8">
       No {{ related.label.toLowerCase() }} yet.
-      <router-link v-if="child.permissions.create" :to="`/t/${child.name}/new?prefill=${prefill}`" class="a text-primary-1 font-weight-600">Add one</router-link>
+      <router-link v-if="child.permissions.create" :to="addLink" class="a text-primary-1 font-weight-600">Add one</router-link>
     </p>
     <template v-else-if="result">
       <div class="flex flex-items-center flex-gap-12 margin-bottom-8">
         <span class="grow-1 text-body-3 text-muted">{{ result.total.toLocaleString() + (result.total === 1 ? ' row' : ' rows') }}</span>
         <router-link v-if="result.total > PER_PAGE && column(child, related.via)?.filter === 'in'" :to="allLink" class="a text-body-3">Open as a list</router-link>
-        <router-link v-if="child.permissions.create" :to="`/t/${child.name}/new?prefill=${prefill}`" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12">
+        <router-link v-if="child.permissions.create" :to="addLink" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12">
           <Icon name="plus" :size="16" /> Add
         </router-link>
       </div>

@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
 import { api } from '../api.js'
 import { table, toast, rememberLabel, recordTitles } from '../state.js'
+import { withFrom, safeFrom, backTo } from '../back.js'
 import FieldInput from '../components/FieldInput.vue'
 import FileField from '../components/FileField.vue'
 import RelatedList from '../components/RelatedList.vue'
@@ -50,15 +51,8 @@ watch(
   },
 )
 
-const from = computed(() => {
-  const f = typeof route.query.from === 'string' ? route.query.from : ''
-  return /^\/t\/[^/]+\/r\//.test(f) ? f : ''
-})
-const back = computed(() => {
-  if (!from.value) return { to: `/t/${props.table}`, label: `Back to ${t.value?.label}` }
-  const name = recordTitles[from.value.split('?')[0]]
-  return { to: from.value, label: name ? `Back to ${name}` : 'Back' }
-})
+const from = computed(() => safeFrom(route.query.from))
+const back = computed(() => backTo(from.value, props.table))
 
 const title = computed(() => {
   if (creating.value) return 'New ' + singular(t.value.label)
@@ -207,7 +201,7 @@ async function save() {
       const saved = await api.create(t.value.name, data)
       original.value = JSON.parse(JSON.stringify(form)) // nothing unsaved any more
       toast(`${singular(t.value.label)} created.`, 'done')
-      if (t.value.primary_key && saved.id !== undefined && saved.id !== null) router.replace(`/t/${t.value.name}/r/${encodeURIComponent(saved.id)}`)
+      if (t.value.primary_key && saved.id !== undefined && saved.id !== null) router.replace(withFrom(`/t/${t.value.name}/r/${encodeURIComponent(saved.id)}`, from.value))
       else router.push(`/t/${t.value.name}`)
     } else {
       if (!changed.value.length) return // the bar already says "No changes"
@@ -218,7 +212,7 @@ async function save() {
       const newId = row.value.id
       fill(row.value.values)
       toast('Saved.', 'done')
-      if (newId !== undefined && String(newId) !== props.id) router.replace(`/t/${t.value.name}/r/${encodeURIComponent(newId)}`)
+      if (newId !== undefined && String(newId) !== props.id) router.replace(withFrom(`/t/${t.value.name}/r/${encodeURIComponent(newId)}`, from.value))
     }
   } catch (e) {
     errors.value = e.fields || {}
@@ -306,7 +300,7 @@ onBeforeRouteLeave(() => {
     v-else-if="missing"
     :title="`${singular(t.label)} not found`"
     :detail="`There's no ${singular(t.label).toLowerCase()} ${props.id}. It may have been deleted.`"
-    :back="{ to: `/t/${t.name}`, label: `Back to ${t.label}` }"
+    :back="back"
   />
   <div v-else>
     <router-link :to="back.to" class="a a-color-reset inline-flex flex-items-center flex-gap-4 text-body-3 text-secondary hover-text-primary margin-bottom-8">
@@ -325,7 +319,7 @@ onBeforeRouteLeave(() => {
         <template v-else-if="!creating && t.related.length">Nothing points to it yet.</template>
         <template v-else-if="creating && copiedFrom !== null">A copy of {{ copiedFrom }}. {{ copyNote }}</template>
         <template #actions>
-          <router-link v-if="!creating && t.permissions.create" :to="{ path: `/t/${t.name}/new`, query: { copy: String(props.id) } }" class="a text-body-2">Duplicate</router-link>
+          <router-link v-if="!creating && t.permissions.create" :to="{ path: `/t/${t.name}/new`, query: { copy: String(props.id), from: route.fullPath } }" class="a text-body-2">Duplicate</router-link>
           <button v-if="!creating && t.permissions.delete" type="button" class="a a-color-reset text-body-2 text-red-dark-1" @click="remove">Delete</button>
         </template>
       </PageHeader>

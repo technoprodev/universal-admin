@@ -308,7 +308,7 @@ test('a cell changes in place: double-click, Enter saves, Esc puts back', async 
 
   // A single click still opens the row.
   await cell.click()
-  await expect(page).toHaveURL(/\/t\/customers\/r\/2$/)
+  await expect(page).toHaveURL(/\/t\/customers\/r\/2\?from=%2Ft%2Fcustomers$/)
   expect(errors).toEqual([]) // only the 400 of the emptied email
 })
 
@@ -382,6 +382,33 @@ test('a row opened from a tab goes back to that tab', async ({ page }) => {
   await back.click()
   await expect(page).toHaveURL(/\/t\/customers\/r\/2\?tab=orders\.customer_id/)
   await expect(page.locator('label.tab:has(input:checked)')).toContainText('Orders (Customer)')
+  expect(errors).toEqual([])
+})
+
+test('a row opened from a searched list goes back to the list as it was', async ({ page }) => {
+  const errors = watch(page)
+  await login(page)
+  await page.goto('t/customers?q=budi')
+  await expect(page.locator('tbody tr')).toHaveCount(1)
+  await page.locator('tbody tr').first().locator('td').nth(1).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('budi@x.com')
+  await page.getByRole('link', { name: 'Back to Customers' }).click()
+  await expect(page).toHaveURL(/\/t\/customers\?q=budi$/)
+  await expect(page.getByRole('searchbox', { name: 'Search Customers' })).toHaveValue('budi')
+  await expect(page.locator('tbody tr')).toHaveCount(1)
+  expect(errors).toEqual([])
+})
+
+test('a Home search result goes back to Home with the search kept', async ({ page }) => {
+  const errors = watch(page)
+  await login(page)
+  await page.goto('')
+  await page.getByLabel('Search every table').fill('budi')
+  await expect(page).toHaveURL(/\?q=budi$/)
+  await page.locator('section[aria-live] a[href*="/r/"]').first().click()
+  await page.getByRole('link', { name: 'Back to Home' }).click()
+  await expect(page.getByLabel('Search every table')).toHaveValue('budi')
+  await expect(page.locator('section[aria-live] a[href*="/r/"]').first()).toBeVisible()
   expect(errors).toEqual([])
 })
 

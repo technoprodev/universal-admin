@@ -16,6 +16,7 @@ import ImportPanel from '../components/ImportPanel.vue'
 import Icon from '../components/Icon.vue'
 import PageHeader from '../components/PageHeader.vue'
 import { isPinned, togglePin } from '../pins.js'
+import { withFrom } from '../back.js'
 import { chosen, setColumns } from '../columns.js'
 import NotFound from './NotFound.vue'
 
@@ -272,7 +273,7 @@ async function applyBulk() {
 const canEditCell = (c) => inlineEditable(t.value, c)
 const saveOne = (row, key, value) => saveCell(t.value, result.value.rows, row, key, value)
 
-const rowLink = (row) => (t.value.primary_key && row.id !== undefined && row.id !== null ? `/t/${t.value.name}/r/${encodeURIComponent(row.id)}` : null)
+const rowLink = (row) => (t.value.primary_key && row.id !== undefined && row.id !== null ? withFrom(`/t/${t.value.name}/r/${encodeURIComponent(row.id)}`, route.fullPath) : null)
 const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.update && t.value.bulk_edit.length) || t.value.permissions.delete))
 </script>
 

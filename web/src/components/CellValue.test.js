@@ -11,7 +11,8 @@ test('a relation links to the row it points at, by name', async () => {
   const w = cell({ col: outletColumn, value: 1, label: 'Downtown', link: true })
   const a = w.find('a')
   // The link the "undefined" bug broke: it must name the target table.
-  expect(a.attributes('href')).toBe('/t/outlets/r/1')
+  // ...and the page it's clicked on, so the record's back link returns there.
+  expect(a.attributes('href')).toBe('/t/outlets/r/1?from=%2F')
   expect(a.text()).toBe('Downtown')
 })
 

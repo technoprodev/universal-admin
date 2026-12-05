@@ -1,5 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { withFrom } from '../back.js'
 import { state } from '../state.js'
 import { api } from '../api.js'
 import { pins, isPinned } from '../pins.js'
@@ -36,7 +38,10 @@ const rowWords = (name) => (stats.value ? rowsWords(stats.value[name]) : '000 ro
 const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`
 
 // Search across every table: the first matches of each, as you type.
-const searchText = ref('')
+const route = useRoute()
+const router = useRouter()
+// The search is in the address (?q=), so a result's back link finds it again.
+const searchText = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const results = ref(null) // null: not searching; [] once answered
 const searching = ref(false)
 let searchTimer
@@ -44,6 +49,7 @@ let searchSeq = 0
 watch(searchText, (v) => {
   clearTimeout(searchTimer)
   const q = v.trim()
+  if ((route.query.q || '') !== q) router.replace({ query: q ? { q } : {} })
   if (!q) {
     results.value = null
     searching.value = false
@@ -61,7 +67,7 @@ watch(searchText, (v) => {
       if (mine === searchSeq) searching.value = false
     }
   }, 300)
-})
+}, { immediate: true }) // a search in the address runs on arrival too
 const tableLabel = (name) => byName(name)?.label || name
 </script>
 
@@ -106,7 +112,7 @@ const tableLabel = (name) => byName(name)?.label || name
             <router-link v-if="hit.more" :to="{ path: `/t/${hit.table}`, query: { q: searchText.trim() } }" class="a text-body-2">See all matches</router-link>
           </div>
           <div class="bg-raised border border-subtle rounded-8 overflow-hidden">
-            <router-link v-for="(r, i) in hit.rows" :key="String(r.value)" :to="`/t/${hit.table}/r/${encodeURIComponent(r.value)}`" class="a a-color-reset flex flex-items-center flex-gap-12 padding-x-16 padding-y-12 hover-bg-surface" :class="{ 'border-top border-subtle': i }">
+            <router-link v-for="(r, i) in hit.rows" :key="String(r.value)" :to="withFrom(`/t/${hit.table}/r/${encodeURIComponent(r.value)}`, route.fullPath)" class="a a-color-reset flex flex-items-center flex-gap-12 padding-x-16 padding-y-12 hover-bg-surface" :class="{ 'border-top border-subtle': i }">
               <span class="grow-1 min-width-0">
                 <span class="block text-primary text-ellipsis">{{ r.label }}</span>
                 <span v-if="r.match" class="block text-body-2 text-muted text-ellipsis">{{ r.match }}</span>

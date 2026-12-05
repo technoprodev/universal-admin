@@ -9,6 +9,7 @@ import ListSkeleton from '../components/ListSkeleton.vue'
 import Pager from '../components/Pager.vue'
 import Icon from '../components/Icon.vue'
 import PageHeader from '../components/PageHeader.vue'
+import { withFrom } from '../back.js'
 import NotFound from './NotFound.vue'
 
 // A list built from several tables, as the config's views describe.
@@ -61,7 +62,7 @@ function rowLink(row) {
     if (value === null && g.path.length) return null // "no city" isn't reachable through the links
     return { path: `/t/${v.value.table}`, query: { f: JSON.stringify({ [g.key]: [value] }) } }
   }
-  return base.value?.primary_key && row.id !== undefined && row.id !== null ? `/t/${base.value.name}/r/${encodeURIComponent(row.id)}` : null
+  return base.value?.primary_key && row.id !== undefined && row.id !== null ? withFrom(`/t/${base.value.name}/r/${encodeURIComponent(row.id)}`, route.fullPath) : null
 }
 </script>
 
