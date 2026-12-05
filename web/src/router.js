@@ -32,7 +32,26 @@ export const router = createRouter({
     { path: '/people', component: People },
     { path: '/:rest(.*)*', component: NotFound },
   ],
+  scrollBehavior,
 })
+
+// A new page opens at the top; the browser's back and forward return to
+// where the page was left, once its rows have loaded tall enough to scroll
+// there; a change within the page (a filter, a tab, a search) stays put.
+function scrollBehavior(to, from, saved) {
+  if (saved) {
+    return new Promise((resolve) => {
+      const start = Date.now()
+      const wait = () => {
+        if (document.documentElement.scrollHeight - window.innerHeight >= saved.top || Date.now() - start > 2000) resolve(saved)
+        else setTimeout(wait, 50)
+      }
+      wait()
+    })
+  }
+  if (to.path === from.path) return false
+  return { top: 0 }
+}
 
 // Opening a table counts as a visit, for the sidebar's recent tables.
 router.afterEach((to) => {
