@@ -640,7 +640,7 @@ func (s *Store) Create(ctx context.Context, name string, data map[string]any) (*
 
 	if t.PrimaryKey == "" {
 		if _, err := s.db.SQL.ExecContext(ctx, q.SQL(), q.Args...); err != nil {
-			return nil, s.writeError(t, cols, vals, err)
+			return nil, s.writeError(t, dt, cols, vals, err)
 		}
 		row := Row{Values: map[string]any{}}
 		for i, c := range cols {
@@ -671,7 +671,7 @@ func (s *Store) Create(ctx context.Context, name string, data map[string]any) (*
 		}
 	}
 	if err != nil {
-		return nil, s.writeError(t, cols, vals, err)
+		return nil, s.writeError(t, dt, cols, vals, err)
 	}
 	if id == nil {
 		return nil, invalid("%s was saved, but its key wasn't sent or generated, so it can't be shown", t.Label)
@@ -700,7 +700,7 @@ func (s *Store) insert(t *model.Table, cols []string, vals []any) *db.Query {
 
 // Update changes the given columns of one row and returns it as stored.
 func (s *Store) Update(ctx context.Context, name string, id any, data map[string]any) (*Row, error) {
-	t, _, err := s.table(name)
+	t, dt, err := s.table(name)
 	if err != nil {
 		return nil, err
 	}
@@ -733,7 +733,7 @@ func (s *Store) Update(ctx context.Context, name string, id any, data map[string
 	}
 	q.Write(" WHERE ", s.db.Quote(t.PrimaryKey), " = ").Arg(k)
 	if _, err := s.db.SQL.ExecContext(ctx, q.SQL(), q.Args...); err != nil {
-		return nil, s.writeError(t, cols, vals, err)
+		return nil, s.writeError(t, dt, cols, vals, err)
 	}
 	return s.Get(ctx, name, newKey)
 }
@@ -966,46 +966,104 @@ func uniqueKey(msg string) string {
 	return ""
 }
 
-// writeError explains a refused create or change. A value already taken in
-// a unique column goes on that column's field, with the value, when the
-// refusal names a column that was written: one column, or the longest
-// written column the key's name is made of ("products_name_unique").
-func (s *Store) writeError(t *model.Table, cols []string, vals []any, err error) error {
+// writeError explains a refused create or change. A unique key the write
+// broke is put on its fields: one column gets the value it already has
+// ("Another row already has "Banana bread"."), several get the set. The key's
+// columns come from the index of that name, else from the refusal (SQLite
+// lists them), else from the written column the key's name is made of
+// ("products_name_unique").
+func (s *Store) writeError(t *model.Table, dt *dbschema.Table, cols []string, vals []any, err error) error {
 	err = s.dbError(err)
 	var c *ConflictError
-	if !errors.As(err, &c) || c.link || c.key == "" || strings.Contains(c.key, ",") {
+	if !errors.As(err, &c) || c.link || c.key == "" {
 		return err
 	}
-	key := strings.ToLower(strings.TrimPrefix(c.key, t.Name+"."))
-	pick := -1
-	for i, col := range cols {
-		name := strings.ToLower(col)
-		if key == name || (strings.Contains("_"+key+"_", "_"+name+"_") && (pick < 0 || len(name) > len(cols[pick]))) {
-			pick = i
-			if key == name {
-				break
+	set := keyColumns(t, dt, cols, c.key)
+	if len(set) == 0 {
+		return err
+	}
+	label := func(col string) string {
+		if mc := t.Column(col); mc != nil && mc.Label != "" {
+			return mc.Label
+		}
+		return col
+	}
+	if len(set) == 1 {
+		col := set[0]
+		shown := "this value"
+		for i, w := range cols {
+			if w != col {
+				continue
+			}
+			switch v := vals[i].(type) {
+			case string:
+				if v != "" && len(v) <= 60 && !strings.ContainsAny(v, "\n\r") {
+					shown = `"` + v + `"`
+				}
+			case nil:
+			default:
+				shown = fmt.Sprint(v)
+			}
+		}
+		field := "Another row already has " + shown + "."
+		return &ValidationError{Message: label(col) + ": a" + field[1:], Fields: map[string]string{col: field}}
+	}
+	labels := make([]string, len(set))
+	for i, col := range set {
+		labels[i] = label(col)
+	}
+	field := "Another row has the same " + andList(labels) + "."
+	fields := map[string]string{}
+	for _, col := range set {
+		fields[col] = field
+	}
+	return &ValidationError{Message: strings.TrimSuffix(field, ".") + ": change at least one.", Fields: fields}
+}
+
+// keyColumns finds the columns of the unique key a refusal names; nil when
+// they can't be told.
+func keyColumns(t *model.Table, dt *dbschema.Table, cols []string, key string) []string {
+	// The index of that name first: MySQL names an unnamed key after its
+	// first column ("shelves.aisle" for UNIQUE (aisle, shelf)).
+	if dt != nil {
+		for _, ix := range dt.Indexes {
+			if strings.EqualFold(ix.Name, key) || strings.EqualFold(t.Name+"."+ix.Name, key) {
+				return ix.Columns
 			}
 		}
 	}
-	if pick < 0 {
-		return err
-	}
-	label := cols[pick]
-	if mc := t.Column(cols[pick]); mc != nil && mc.Label != "" {
-		label = mc.Label
-	}
-	shown := "this value"
-	switch v := vals[pick].(type) {
-	case string:
-		if v != "" && len(v) <= 60 && !strings.ContainsAny(v, "\n\r") {
-			shown = `"` + v + `"`
+	if strings.Contains(key, t.Name+".") { // SQLite: "products.a, products.b"
+		var out []string
+		for _, part := range strings.Split(key, ",") {
+			out = append(out, strings.TrimPrefix(strings.TrimSpace(part), t.Name+"."))
 		}
-	case nil:
-	default:
-		shown = fmt.Sprint(v)
+		if len(out) > 1 || t.Column(out[0]) != nil {
+			return out
+		}
 	}
-	field := "Another row already has " + shown + "."
-	return &ValidationError{Message: label + ": a" + field[1:], Fields: map[string]string{cols[pick]: field}}
+	low := strings.ToLower(strings.TrimPrefix(key, t.Name+"."))
+	pick := ""
+	for _, col := range cols {
+		name := strings.ToLower(col)
+		if low == name {
+			return []string{col}
+		}
+		if strings.Contains("_"+low+"_", "_"+name+"_") && len(col) > len(pick) {
+			pick = col
+		}
+	}
+	if pick == "" {
+		return nil
+	}
+	return []string{pick}
+}
+
+// andList joins words as a sentence does: "a", "a and b", "a, b and c".
+func andList(words []string) string {
+	if len(words) < 2 {
+		return strings.Join(words, "")
+	}
+	return strings.Join(words[:len(words)-1], ", ") + " and " + words[len(words)-1]
 }
 
 // deleteError explains a refused delete: rows elsewhere still point here.

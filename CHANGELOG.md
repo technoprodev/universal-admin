@@ -4,7 +4,8 @@ Each release's notes. The release workflow publishes a version's section as its 
 
 ## Unreleased
 
-- Duplicate leaves unique fields (a name, an email, a code) empty, since the copy can't share them, and says so above the form.
+- Duplicate leaves unique fields (a name, an email, a code) empty, since the copy can't share them, and says so above the form. Columns unique only together (an aisle and a shelf) are copied, with a note to change at least one; when every field is unique, the note says nothing could be copied.
+- A write that repeats a set of columns unique together says so on each of them (Another row has the same Aisle and Shelf.).
 - A value that must be unique and is already taken is said on its field, with the value (for example: Another row already has "Banana bread".), instead of a general message. In the browser version on universaladmin.dev/try it read "database error: products.name".
 
 ## 1.1.0

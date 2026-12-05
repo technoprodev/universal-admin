@@ -49,6 +49,9 @@ type Table struct {
 	// ("Kiki Santoso · Brand book 2026" for project_members): the links'
 	// names, in this order. Empty when the row has a name (Display).
 	NameFrom []string `json:"name_from"`
+	// UniqueTogether lists sets of columns no two rows may share all of (a
+	// unique index over several columns): a copy keeps them, and says so.
+	UniqueTogether [][]string `json:"unique_together,omitempty"`
 	// Guessed lists the settings guessed from names, and HiddenColumns why
 	// each hidden column is hidden ("config" or "guess"). Setup page only.
 	Guessed       []string          `json:"-"`
@@ -270,6 +273,7 @@ func (r *resolver) table(dt *dbschema.Table) *Table {
 		BulkEdit:      []string{},
 		HiddenColumns: map[string]string{},
 	}
+	t.UniqueTogether = uniqueSets(dt)
 	if t.Label == "" {
 		t.Label = Humanize(dt.Name)
 	}
@@ -772,6 +776,19 @@ func displayColumn(t *dbschema.Table) string {
 		return first
 	}
 	return pk
+}
+
+// uniqueSets are the plain-column sets of the table's unique indexes over
+// more than one column (not the primary key, not partial ones).
+func uniqueSets(t *dbschema.Table) [][]string {
+	var out [][]string
+	for _, ix := range t.Indexes {
+		if !ix.Unique || ix.Primary || ix.Partial || len(ix.Columns) < 2 || strings.Contains(strings.Join(ix.Columns, ""), "(") {
+			continue
+		}
+		out = append(out, append([]string(nil), ix.Columns...))
+	}
+	return out
 }
 
 // uniqueColumn says whether a single-column unique index covers the column.

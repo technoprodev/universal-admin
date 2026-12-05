@@ -30,7 +30,7 @@ const loadError = ref('')
 const missing = ref(false)
 const saving = ref(false)
 const copiedFrom = ref(null)
-const leftEmpty = ref([]) // the labels of unique fields a copy leaves empty
+const copyNote = ref('') // what a copy left empty or must change, said under the title
 
 // On a new record, readonly columns (auto ids, timestamps) have nothing to show.
 const fields = computed(() => t.value.columns.filter((c) => !(creating.value && c.readonly)))
@@ -58,6 +58,20 @@ function fill(values) {
   original.value = JSON.parse(JSON.stringify(form))
 }
 
+const andList = (w) => (w.length < 2 ? w.join('') : w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1])
+
+// copyNoteFor says what a copy did: the unique fields it left empty, the
+// sets of columns that must not all stay the same, or that nothing could be
+// copied at all (every field is unique), when the form would look new.
+function copyNoteFor(emptied, copied) {
+  if (!copied && emptied.length) return 'Nothing could be copied: every field must be unique.'
+  const label = (name) => t.value.columns.find((c) => c.name === name)?.label || name
+  const notes = []
+  if (emptied.length) notes.push(`${andList(emptied)} ${emptied.length > 1 ? 'start' : 'starts'} empty: no two rows can share ${emptied.length > 1 ? 'them' : 'it'}.`)
+  const sets = (t.value.unique_together || []).map((set) => `No two rows can have the same ${andList(set.map(label))}: change at least one, then create it.`)
+  return [...notes, ...(sets.length ? sets : ['Change what differs, then create it.'])].join(' ')
+}
+
 async function load() {
   errors.value = {}
   if (!t.value) return
@@ -68,18 +82,25 @@ async function load() {
     } catch {}
     // A copy of another row: its values, except the key, what the database
     // or the admin fills in (timestamps, counters), and unique values, which
-    // the copy can't share: those start empty, and the subtitle says so.
+    // start empty. Columns unique only together are kept: one of them
+    // usually differs. The note under the title says what happened.
     copiedFrom.value = null
-    leftEmpty.value = []
+    copyNote.value = ''
     if (route.query.copy) {
       try {
         const src = await api.get(t.value.name, route.query.copy)
         copiedFrom.value = src.values[t.value.display] ?? route.query.copy
+        const emptied = []
+        let copied = 0
         for (const c of t.value.columns) {
           if (c.name === t.value.primary_key || c.readonly || c.auto) continue
-          if (c.unique) leftEmpty.value.push(c.label)
-          else prefill[c.name] = src.values[c.name]
+          if (c.unique) emptied.push(c.label)
+          else {
+            prefill[c.name] = src.values[c.name]
+            copied++
+          }
         }
+        copyNote.value = copyNoteFor(emptied, copied)
         for (const [col, label] of Object.entries(src.labels || {})) rememberLabel(t.value.name, col, src.values[col], label)
       } catch (e) {
         toast(e.message, 'error')
@@ -272,7 +293,7 @@ onBeforeRouteLeave(() => {
         </template>
         <!-- The line stays, so the page doesn't move when the counts arrive. -->
         <template v-else-if="!creating && t.related.length">Nothing points to it yet.</template>
-        <template v-else-if="creating && copiedFrom !== null">A copy of {{ copiedFrom }}.{{ leftEmpty.length ? ` ${leftEmpty.join(' and ')} ${leftEmpty.length > 1 ? 'start' : 'starts'} empty: no two rows can share ${leftEmpty.length > 1 ? 'them' : 'it'}.` : '' }} Change what differs, then create it.</template>
+        <template v-else-if="creating && copiedFrom !== null">A copy of {{ copiedFrom }}. {{ copyNote }}</template>
         <template #actions>
           <router-link v-if="!creating && t.permissions.create" :to="{ path: `/t/${t.name}/new`, query: { copy: String(props.id) } }" class="a text-body-2">Duplicate</router-link>
           <button v-if="!creating && t.permissions.delete" type="button" class="a a-color-reset text-body-2 text-red-dark-1" @click="remove">Delete</button>
