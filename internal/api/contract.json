@@ -844,6 +844,10 @@
         "nullable": {
           "type": "boolean"
         },
+        "unique": {
+          "type": "boolean",
+          "description": "A single-column unique index covers it: no two rows share a value. Sent only when true."
+        },
         "options": {
           "type": "array",
           "items": {

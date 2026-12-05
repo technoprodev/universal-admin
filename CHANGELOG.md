@@ -4,6 +4,7 @@ Each release's notes. The release workflow publishes a version's section as its 
 
 ## Unreleased
 
+- Duplicate leaves unique fields (a name, an email, a code) empty, since the copy can't share them, and says so above the form.
 - A value that must be unique and is already taken is said on its field, with the value (for example: Another row already has "Banana bread".), instead of a general message. In the browser version on universaladmin.dev/try it read "database error: products.name".
 
 ## 1.1.0

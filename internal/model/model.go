@@ -64,6 +64,7 @@ type Column struct {
 	Required bool             `json:"required"`
 	Readonly bool             `json:"readonly"`
 	Nullable bool             `json:"nullable"`
+	Unique   bool             `json:"unique,omitempty"`  // a single-column unique index covers it: no two rows share a value
 	Comment  string           `json:"comment,omitempty"` // the database's own note, shown as help
 	Options  []config.Option  `json:"options,omitempty"`
 	Relation *config.Relation `json:"relation,omitempty"`
@@ -371,6 +372,7 @@ func (r *resolver) column(where string, dt *dbschema.Table, dc *dbschema.Column,
 		Label:    cc.Label,
 		Type:     cc.Type,
 		Nullable: dc.Nullable,
+		Unique:   uniqueColumn(dt, dc.Name),
 		Comment:  dc.Comment,
 		Readonly: dc.AutoIncrement || (dc.Name == pk && dc.HasDefault),
 		Required: !dc.Nullable && !dc.HasDefault && !dc.AutoIncrement,
