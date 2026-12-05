@@ -268,10 +268,9 @@ func TestCreate(t *testing.T) {
 			}
 		}
 
-		_, err = s.Create(ctx, "customers", map[string]any{"email": "ana@x.com"})
-		var ce *store.ConflictError
-		if !errors.As(err, &ce) || !strings.Contains(ce.Message, "unique") {
-			t.Errorf("duplicate email: %v", err)
+		// A taken unique value is said on its field, with the value.
+		if f := fieldErrors(t, mustFail(s.Create(ctx, "customers", map[string]any{"email": "ana@x.com"}))); f["email"] != `Another row already has "ana@x.com".` {
+			t.Errorf("duplicate email: %v", f)
 		}
 
 		log, err := s.Create(ctx, "audit_log", map[string]any{"message": "hi"})
@@ -302,6 +301,9 @@ func TestUpdate(t *testing.T) {
 		}
 		if f := fieldErrors(t, mustFail(s.Update(ctx, "customers", "3", map[string]any{"email": ""}))); f["email"] != "is required" {
 			t.Errorf("emptying a required field: %v", f)
+		}
+		if f := fieldErrors(t, mustFail(s.Update(ctx, "customers", "3", map[string]any{"email": "ana@x.com"}))); f["email"] != `Another row already has "ana@x.com".` {
+			t.Errorf("changing to a taken email: %v", f)
 		}
 		if _, err := s.Update(ctx, "customers", "999", map[string]any{"notes": "x"}); !errors.Is(err, store.ErrNotFound) {
 			t.Errorf("missing row: %v", err)

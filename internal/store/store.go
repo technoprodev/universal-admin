@@ -65,7 +65,8 @@ func invalid(format string, a ...any) error {
 // a duplicate unique value, or rows that still point to the one deleted.
 type ConflictError struct {
 	Message string
-	link    bool // a foreign key refused it, rather than a unique key
+	link    bool   // a foreign key refused it, rather than a unique key
+	key     string // for a unique key: what the database calls it ("products.name", "products_name_key")
 }
 
 func (e *ConflictError) Error() string { return e.Message }
@@ -639,7 +640,7 @@ func (s *Store) Create(ctx context.Context, name string, data map[string]any) (*
 
 	if t.PrimaryKey == "" {
 		if _, err := s.db.SQL.ExecContext(ctx, q.SQL(), q.Args...); err != nil {
-			return nil, s.dbError(err)
+			return nil, s.writeError(t, cols, vals, err)
 		}
 		row := Row{Values: map[string]any{}}
 		for i, c := range cols {
@@ -670,7 +671,7 @@ func (s *Store) Create(ctx context.Context, name string, data map[string]any) (*
 		}
 	}
 	if err != nil {
-		return nil, s.dbError(err)
+		return nil, s.writeError(t, cols, vals, err)
 	}
 	if id == nil {
 		return nil, invalid("%s was saved, but its key wasn't sent or generated, so it can't be shown", t.Label)
@@ -732,7 +733,7 @@ func (s *Store) Update(ctx context.Context, name string, id any, data map[string
 	}
 	q.Write(" WHERE ", s.db.Quote(t.PrimaryKey), " = ").Arg(k)
 	if _, err := s.db.SQL.ExecContext(ctx, q.SQL(), q.Args...); err != nil {
-		return nil, s.dbError(err)
+		return nil, s.writeError(t, cols, vals, err)
 	}
 	return s.Get(ctx, name, newKey)
 }
@@ -940,9 +941,71 @@ func (s *Store) dbError(err error) error {
 	case strings.Contains(low, "foreign key") || strings.Contains(msg, "SQLSTATE 23503") || strings.Contains(msg, "Error 1451") || strings.Contains(msg, "Error 1452"):
 		return &ConflictError{Message: "The database refused this because it would break a link between tables.", link: true}
 	case strings.Contains(low, "unique") || strings.Contains(msg, "SQLSTATE 23505") || strings.Contains(msg, "Error 1062"):
-		return &ConflictError{Message: "Another row already has this value, and it must be unique."}
+		return &ConflictError{Message: "Another row already has this value, and it must be unique.", key: uniqueKey(msg)}
 	}
 	return err
+}
+
+// uniqueKey is the name a unique-key refusal gives the key: SQLite's
+// "UNIQUE constraint failed: products.name", Postgres's constraint name
+// ("products_name_key"), MySQL's "for key 'products.name'". "" when none.
+func uniqueKey(msg string) string {
+	if _, rest, ok := strings.Cut(msg, "UNIQUE constraint failed: "); ok {
+		if i := strings.Index(rest, " ("); i >= 0 { // the desktop driver adds the result code: " (2067)"
+			rest = rest[:i]
+		}
+		return strings.TrimSpace(rest)
+	}
+	for _, mark := range []string{`unique constraint "`, `for key '`} {
+		if _, rest, ok := strings.Cut(msg, mark); ok {
+			if end := strings.IndexAny(rest, `"'`); end > 0 {
+				return rest[:end]
+			}
+		}
+	}
+	return ""
+}
+
+// writeError explains a refused create or change. A value already taken in
+// a unique column goes on that column's field, with the value, when the
+// refusal names a column that was written: one column, or the longest
+// written column the key's name is made of ("products_name_unique").
+func (s *Store) writeError(t *model.Table, cols []string, vals []any, err error) error {
+	err = s.dbError(err)
+	var c *ConflictError
+	if !errors.As(err, &c) || c.link || c.key == "" || strings.Contains(c.key, ",") {
+		return err
+	}
+	key := strings.ToLower(strings.TrimPrefix(c.key, t.Name+"."))
+	pick := -1
+	for i, col := range cols {
+		name := strings.ToLower(col)
+		if key == name || (strings.Contains("_"+key+"_", "_"+name+"_") && (pick < 0 || len(name) > len(cols[pick]))) {
+			pick = i
+			if key == name {
+				break
+			}
+		}
+	}
+	if pick < 0 {
+		return err
+	}
+	label := cols[pick]
+	if mc := t.Column(cols[pick]); mc != nil && mc.Label != "" {
+		label = mc.Label
+	}
+	shown := "this value"
+	switch v := vals[pick].(type) {
+	case string:
+		if v != "" && len(v) <= 60 && !strings.ContainsAny(v, "\n\r") {
+			shown = `"` + v + `"`
+		}
+	case nil:
+	default:
+		shown = fmt.Sprint(v)
+	}
+	field := "Another row already has " + shown + "."
+	return &ValidationError{Message: label + ": a" + field[1:], Fields: map[string]string{cols[pick]: field}}
 }
 
 // deleteError explains a refused delete: rows elsewhere still point here.

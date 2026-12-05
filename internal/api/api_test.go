@@ -331,7 +331,7 @@ func TestEndpoints(t *testing.T) {
 	if r := c.do("POST", "/api/tables/customers/rows", `{"status": "gone"}`); r.Status != 400 || r.Body["fields"].(map[string]any)["email"] != "is required" {
 		t.Errorf("create with errors: %+v", r)
 	}
-	if r := c.do("POST", "/api/tables/customers/rows", `{"email": "ana@x.com"}`); r.Status != 409 {
+	if r := c.do("POST", "/api/tables/customers/rows", `{"email": "ana@x.com"}`); r.Status != 400 || r.Body["fields"].(map[string]any)["email"] != `Another row already has "ana@x.com".` {
 		t.Errorf("duplicate: %+v", r)
 	}
 	if r := c.do("POST", "/api/tables/customers/rows", `{not json`); r.Status != 400 {
