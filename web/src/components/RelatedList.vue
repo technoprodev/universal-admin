@@ -32,7 +32,7 @@ async function load() {
 watch(page, load, { immediate: true })
 
 const prefill = computed(() => encodeURIComponent(JSON.stringify({ [props.related.via]: props.parentId })))
-const allLink = computed(() => `/t/${child.value.name}?f=${encodeURIComponent(JSON.stringify({ [props.related.via]: [props.parentId] }))}`)
+const allLink = computed(() => withFrom(`/t/${child.value.name}?f=${encodeURIComponent(JSON.stringify({ [props.related.via]: [props.parentId] }))}`, route.fullPath))
 // Cells change in place here too, as in the table's own list.
 const canEditCell = (c) => inlineEditable(child.value, c)
 const saveOne = (row, key, value) => saveCell(child.value, result.value.rows, row, key, value)

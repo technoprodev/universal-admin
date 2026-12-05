@@ -6,7 +6,7 @@ Each release's notes. The release workflow publishes a version's section as its 
 
 - A text column whose CHECK lists the values it allows (status IN ('placed', 'paid', 'refunded')) is a choice of those values, on SQLite, MySQL and Postgres alike, so a typo can't reach the database.
 - A write the database refuses for a CHECK is said on the field the rule is about (Total: not allowed by the database's rule: total > 0), instead of the raw "CHECK constraint failed" message.
-- Every way into a record comes back the same way: the back link returns to the filtered list, the view, the page a link was clicked on, the search on Home, or the parent's tab it was opened from, and says where (Back to Brand book 2026). The search on Home is kept in the address.
+- Every way into a record comes back the same way: the back link returns to the filtered list, the view, the page a link was clicked on, the search on Home, or the parent's tab it was opened from, and says where (Back to Brand book 2026), step by step back to where you started. A list opened from a record (Open as a list) leads back to it too. The search on Home is kept in the address.
 - Opening a page starts it at the top, instead of as far down as the list was scrolled; the browser's back button returns to where the list was left.
 - Built on Alloy CSS 1.5.1.
 - Duplicate leaves unique fields (a name, an email, a code) empty, since the copy can't share them, and says so above the form. Columns unique only together (an aisle and a shelf) are copied, with a note to change at least one; when every field is unique, the note says nothing could be copied.

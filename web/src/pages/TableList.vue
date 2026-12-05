@@ -16,7 +16,7 @@ import ImportPanel from '../components/ImportPanel.vue'
 import Icon from '../components/Icon.vue'
 import PageHeader from '../components/PageHeader.vue'
 import { isPinned, togglePin } from '../pins.js'
-import { withFrom } from '../back.js'
+import { withFrom, trail, backTo } from '../back.js'
 import { chosen, setColumns } from '../columns.js'
 import NotFound from './NotFound.vue'
 
@@ -273,6 +273,8 @@ async function applyBulk() {
 const canEditCell = (c) => inlineEditable(t.value, c)
 const saveOne = (row, key, value) => saveCell(t.value, result.value.rows, row, key, value)
 
+// A list opened from a record ("Open as a list") leads back to it.
+const back = computed(() => (trail(route.query).length ? backTo(trail(route.query), route.params.table) : null))
 const rowLink = (row) => (t.value.primary_key && row.id !== undefined && row.id !== null ? withFrom(`/t/${t.value.name}/r/${encodeURIComponent(row.id)}`, route.fullPath) : null)
 const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.update && t.value.bulk_edit.length) || t.value.permissions.delete))
 </script>
@@ -280,13 +282,16 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
 <template>
   <NotFound v-if="!t" title="Table not found" :detail="`There's no table called ${route.params.table} here, or the config hides it.`" />
   <template v-else>
+    <router-link v-if="back" :to="back.to" class="a a-color-reset inline-flex flex-items-center flex-gap-4 text-body-3 text-secondary hover-text-primary margin-bottom-8">
+      <Icon name="back" :size="14" /> {{ back.label }}
+    </router-link>
     <PageHeader :title="t.label">
       <template v-if="result">{{ result.total.toLocaleString() }} {{ result.total === 1 ? 'row' : 'rows' }}<template v-if="chips.length || search"> match</template> · </template><template v-else-if="loading"><span class="skeleton">00 rows</span> · </template><code>{{ t.name }}</code><template v-if="t.comment"> · {{ t.comment }}</template>
       <template #actions>
         <button type="button" class="button button-sm bg-raised hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12" :class="isPinned(t.name) ? 'border-primary-1 text-primary-1' : 'border-subtle text-secondary'" :aria-pressed="isPinned(t.name) ? 'true' : 'false'" @click="togglePin(t.name)">
           <Icon name="pin" :size="16" /> {{ isPinned(t.name) ? 'Pinned' : 'Pin' }}
         </button>
-        <router-link v-if="t.permissions.create" :to="`/t/${t.name}/new`" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 flex flex-items-center flex-gap-4 padding-x-12">
+        <router-link v-if="t.permissions.create" :to="withFrom(`/t/${t.name}/new`, route.fullPath)" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 flex flex-items-center flex-gap-4 padding-x-12">
           <Icon name="plus" :size="16" /> New
         </router-link>
       </template>
