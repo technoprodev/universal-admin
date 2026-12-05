@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { api } from '../api.js'
 import { table, column } from '../state.js'
 import DataTable from './DataTable.vue'
@@ -34,7 +35,10 @@ const allLink = computed(() => `/t/${child.value.name}?f=${encodeURIComponent(JS
 // Cells change in place here too, as in the table's own list.
 const canEditCell = (c) => inlineEditable(child.value, c)
 const saveOne = (row, key, value) => saveCell(child.value, result.value.rows, row, key, value)
-const rowLink = (row) => (child.value.primary_key ? `/t/${child.value.name}/r/${encodeURIComponent(row.id)}` : null)
+// A row opened from here remembers this record and tab (from=), so its back
+// link and a delete there come back to this tab.
+const route = useRoute()
+const rowLink = (row) => (child.value.primary_key ? `/t/${child.value.name}/r/${encodeURIComponent(row.id)}?from=${encodeURIComponent(route.fullPath)}` : null)
 </script>
 
 <template>

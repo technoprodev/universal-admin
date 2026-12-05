@@ -368,6 +368,23 @@ test('"Add" in a tab of linked rows starts a new row pointing back', async ({ pa
   expect(errors).toEqual([])
 })
 
+test('a row opened from a tab goes back to that tab', async ({ page }) => {
+  const errors = watch(page)
+  await login(page)
+  await page.goto('t/customers/r/2')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('budi@x.com')
+  await page.locator('label.tab', { hasText: 'Orders (Customer)' }).click()
+  await expect(page).toHaveURL(/tab=orders\.customer_id/)
+  await page.locator('.panel:visible tbody tr').first().locator('td').nth(1).click()
+  await expect(page).toHaveURL(/\/t\/orders\/r\/.*from=/)
+  const back = page.getByRole('link', { name: 'Back to budi@x.com' })
+  await expect(back).toBeVisible()
+  await back.click()
+  await expect(page).toHaveURL(/\/t\/customers\/r\/2\?tab=orders\.customer_id/)
+  await expect(page.locator('label.tab:has(input:checked)')).toContainText('Orders (Customer)')
+  expect(errors).toEqual([])
+})
+
 test('Reset puts unsaved changes back, and Undo brings them again', async ({ page }) => {
   const errors = watch(page)
   await login(page)

@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
 import { api } from '../api.js'
-import { table, toast, rememberLabel } from '../state.js'
+import { table, toast, rememberLabel, recordTitles } from '../state.js'
 import FieldInput from '../components/FieldInput.vue'
 import FileField from '../components/FileField.vue'
 import RelatedList from '../components/RelatedList.vue'
@@ -41,6 +41,25 @@ const systemFields = computed(() => (creating.value ? [] : fields.value.filter((
 const systemOpen = ref(false)
 const systemPeek = computed(() => systemFields.value.filter((c) => c.name === t.value.primary_key || c.auto).slice(0, 3))
 const editable = computed(() => (creating.value ? t.value.permissions.create : t.value.permissions.update))
+// Where to go back to: the record this one was opened from (a parent's tab),
+// or else its table's list. Only a path inside the admin is followed.
+watch(
+  () => [route.path, row.value && title.value],
+  ([path, name]) => {
+    if (name && !creating.value) recordTitles[path] = name
+  },
+)
+
+const from = computed(() => {
+  const f = typeof route.query.from === 'string' ? route.query.from : ''
+  return /^\/t\/[^/]+\/r\//.test(f) ? f : ''
+})
+const back = computed(() => {
+  if (!from.value) return { to: `/t/${props.table}`, label: `Back to ${t.value?.label}` }
+  const name = recordTitles[from.value.split('?')[0]]
+  return { to: from.value, label: name ? `Back to ${name}` : 'Back' }
+})
+
 const title = computed(() => {
   if (creating.value) return 'New ' + singular(t.value.label)
   // A row's name, when it has one; a linking row's, from what it links
@@ -212,12 +231,20 @@ async function save() {
 
 // A table many others point to can have dozens of tabs: each loads its rows
 // the first time it is opened, not all at once with the page.
-const openTab = ref(0)
-const seenTabs = ref(new Set([0]))
-watch(openTab, (i) => (seenTabs.value = new Set([...seenTabs.value, i])))
+// The open tab is in the address (?tab=), so a child opened from it can
+// come back to it.
+const tabKey = (r) => r.table + '.' + r.via
+const tabFromQuery = () => Math.max(0, (t.value?.related || []).findIndex((r) => tabKey(r) === route.query.tab))
+const openTab = ref(tabFromQuery())
+const seenTabs = ref(new Set([openTab.value]))
+watch(openTab, (i) => {
+  seenTabs.value = new Set([...seenTabs.value, i])
+  const key = i ? tabKey(t.value.related[i]) : undefined
+  if (route.query.tab !== key) router.replace({ query: { ...route.query, tab: key } })
+})
 watch(() => props.id, () => {
-  openTab.value = 0
-  seenTabs.value = new Set([0])
+  openTab.value = tabFromQuery()
+  seenTabs.value = new Set([openTab.value])
 })
 
 // How many rows of each related table point here: on the tabs, in a line
@@ -262,7 +289,7 @@ async function remove() {
     await api.remove(t.value.name, props.id)
     original.value = JSON.parse(JSON.stringify(form))
     toast(`${singular(t.value.label)} deleted.`, 'done')
-    router.push(`/t/${t.value.name}`)
+    router.push(back.value.to)
   } catch (e) {
     toast(e.message, 'error')
   }
@@ -282,8 +309,8 @@ onBeforeRouteLeave(() => {
     :back="{ to: `/t/${t.name}`, label: `Back to ${t.label}` }"
   />
   <div v-else>
-    <router-link :to="`/t/${t.name}`" class="a a-color-reset inline-flex flex-items-center flex-gap-4 text-body-3 text-secondary hover-text-primary margin-bottom-8">
-      <Icon name="back" :size="14" /> Back to {{ t.label }}
+    <router-link :to="back.to" class="a a-color-reset inline-flex flex-items-center flex-gap-4 text-body-3 text-secondary hover-text-primary margin-bottom-8">
+      <Icon name="back" :size="14" /> {{ back.label }}
     </router-link>
 
     <div v-if="loadError" class="bg-red-light-1 text-red-dark-1 border border-subtle rounded-8 padding-x-16 padding-y-12 text-body-2">{{ loadError }}</div>

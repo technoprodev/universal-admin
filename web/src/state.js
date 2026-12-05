@@ -46,6 +46,10 @@ export function column(t, name) {
   return t?.columns.find((c) => c.name === name)
 }
 
+// Records' titles by their path, as each was last shown, so a child opened
+// from a parent's tab can say "Back to Brand book 2026".
+export const recordTitles = reactive({})
+
 // toast shows a short message; App.vue displays it. kind: 'done' (something
 // happened: a green check), 'info' (a note) or 'error' (red, stays longer).
 // action, { label, run }, adds one button, such as Undo.
