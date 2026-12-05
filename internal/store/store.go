@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -67,6 +68,8 @@ type ConflictError struct {
 	Message string
 	link    bool   // a foreign key refused it, rather than a unique key
 	key     string // for a unique key: what the database calls it ("products.name", "products_name_key")
+	rule    bool   // a CHECK refused it
+	check   string // for a CHECK: its name, or SQLite's condition when it has none
 }
 
 func (e *ConflictError) Error() string { return e.Message }
@@ -940,6 +943,8 @@ func (s *Store) dbError(err error) error {
 		return ErrDenied
 	case strings.Contains(low, "foreign key") || strings.Contains(msg, "SQLSTATE 23503") || strings.Contains(msg, "Error 1451") || strings.Contains(msg, "Error 1452"):
 		return &ConflictError{Message: "The database refused this because it would break a link between tables.", link: true}
+	case strings.Contains(low, "check constraint") || strings.Contains(msg, "SQLSTATE 23514") || strings.Contains(msg, "Error 3819"):
+		return &ConflictError{Message: "The database's rules don't allow this value.", rule: true, check: checkName(msg)}
 	case strings.Contains(low, "unique") || strings.Contains(msg, "SQLSTATE 23505") || strings.Contains(msg, "Error 1062"):
 		return &ConflictError{Message: "Another row already has this value, and it must be unique.", key: uniqueKey(msg)}
 	}
@@ -966,6 +971,72 @@ func uniqueKey(msg string) string {
 	return ""
 }
 
+// checkName is what a CHECK refusal calls the check: SQLite's "CHECK
+// constraint failed: total > 0" (the name, when it has one), Postgres's
+// `violates check constraint "orders_total_check"`, MySQL's "Check
+// constraint 'orders_chk_1' is violated". "" when none.
+func checkName(msg string) string {
+	if _, rest, ok := strings.Cut(msg, "CHECK constraint failed: "); ok {
+		if i := strings.LastIndex(rest, " ("); i >= 0 && strings.HasSuffix(rest, ")") && strings.Trim(rest[i+2:len(rest)-1], "0123456789") == "" {
+			rest = rest[:i] // the desktop driver adds the result code: " (275)"
+		}
+		return strings.TrimSpace(rest)
+	}
+	for _, mark := range []string{`check constraint "`, `onstraint '`} {
+		if _, rest, ok := strings.Cut(msg, mark); ok {
+			if end := strings.IndexAny(rest, `"'`); end > 0 {
+				return rest[:end]
+			}
+		}
+	}
+	return ""
+}
+
+// checkError explains a refused CHECK on the fields its condition names:
+// "Not allowed by the database's rule: total > 0". A column with a list of
+// choices says them instead.
+func checkError(t *model.Table, dt *dbschema.Table, cols []string, name string) error {
+	expr := name
+	if dt != nil {
+		for _, ck := range dt.Checks {
+			if ck.Name != "" && strings.EqualFold(ck.Name, name) {
+				expr = ck.Expr
+			}
+		}
+	}
+	if expr == "" {
+		return &ValidationError{Message: "The database's rules don't allow this value."}
+	}
+	rule := "Not allowed by the database's rule: " + expr
+	fields := map[string]string{}
+	var first string
+	for _, col := range cols {
+		if !regexp.MustCompile(`(?i)\b` + regexp.QuoteMeta(col) + `\b`).MatchString(expr) {
+			continue
+		}
+		field := rule
+		if mc := t.Column(col); mc != nil && len(mc.Options) > 0 {
+			values := make([]string, len(mc.Options))
+			for i, o := range mc.Options {
+				values[i] = o.Label
+			}
+			field = "Must be one of: " + strings.Join(values, ", ")
+		}
+		fields[col] = field
+		if first == "" {
+			first = col
+		}
+	}
+	if len(fields) == 1 {
+		label := first
+		if mc := t.Column(first); mc != nil && mc.Label != "" {
+			label = mc.Label
+		}
+		return &ValidationError{Message: label + ": " + strings.ToLower(fields[first][:1]) + fields[first][1:], Fields: fields}
+	}
+	return &ValidationError{Message: rule, Fields: fields}
+}
+
 // writeError explains a refused create or change. A unique key the write
 // broke is put on its fields: one column gets the value it already has
 // ("Another row already has "Banana bread"."), several get the set. The key's
@@ -975,6 +1046,9 @@ func uniqueKey(msg string) string {
 func (s *Store) writeError(t *model.Table, dt *dbschema.Table, cols []string, vals []any, err error) error {
 	err = s.dbError(err)
 	var c *ConflictError
+	if errors.As(err, &c) && c.rule {
+		return checkError(t, dt, cols, c.check)
+	}
 	if !errors.As(err, &c) || c.link || c.key == "" {
 		return err
 	}

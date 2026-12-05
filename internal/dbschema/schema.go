@@ -34,6 +34,14 @@ type Table struct {
 	PrimaryKey  []string
 	ForeignKeys []ForeignKey
 	Indexes     []Index
+	Checks      []Check
+}
+
+// Check is one of a table's CHECK constraints: its name ("" for SQLite's
+// unnamed ones) and its condition as the database writes it.
+type Check struct {
+	Name string
+	Expr string
 }
 
 // Index is one of a table's indexes, as the database lists it.
@@ -53,6 +61,7 @@ type Column struct {
 	HasDefault    bool
 	AutoIncrement bool
 	EnumValues    []string // only for KindEnum columns the database enumerates (MySQL ENUM, Postgres enum types)
+	CheckValues   []string // the only values a CHECK allows, when it lists them (status IN ('placed', 'paid'))
 	Comment       string   // the database's own note on the column (COMMENT), if any
 }
 

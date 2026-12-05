@@ -421,6 +421,11 @@ func (r *resolver) column(where string, dt *dbschema.Table, dc *dbschema.Column,
 	case c.Type == "":
 		c.Type = string(dc.Kind)
 	}
+	// A text column whose CHECK lists the values it allows is a choice of
+	// them, unless the config says otherwise.
+	if cc.Type == "" && c.Relation == nil && len(dc.CheckValues) > 0 && (c.Type == "string" || c.Type == "text") {
+		c.Type = "enum"
+	}
 	if c.Label == "" {
 		c.Label = Humanize(strings.TrimSuffix(dc.Name, "_id"))
 		if c.Relation == nil || c.Label == "" {
@@ -430,7 +435,11 @@ func (r *resolver) column(where string, dt *dbschema.Table, dc *dbschema.Column,
 
 	c.Options = cc.Options
 	if len(c.Options) == 0 {
-		for _, v := range dc.EnumValues {
+		values := dc.EnumValues
+		if len(values) == 0 && c.Type == "enum" {
+			values = dc.CheckValues
+		}
+		for _, v := range values {
 			c.Options = append(c.Options, config.Option{Value: v, Label: v})
 		}
 	}

@@ -535,6 +535,8 @@ func columnFacts(dt *dbschema.Table, dc *dbschema.Column, c *Column) string {
 	}
 	if len(dc.EnumValues) > 0 {
 		facts = append(facts, "choices: "+strings.Join(dc.EnumValues, ", "))
+	} else if len(dc.CheckValues) > 0 {
+		facts = append(facts, "choices from its CHECK: "+strings.Join(dc.CheckValues, ", "))
 	} else if c.Type != "enum" && c.Relation == nil && statusLike(dc.Name) && (dc.Kind == dbschema.KindInt || dc.Kind == dbschema.KindString) {
 		// The names of the states live in the app's code, not the database.
 		facts = append(facts, "if it's a fixed list, add type: enum and options")

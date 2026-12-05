@@ -135,3 +135,39 @@ func TestStatsCountsSmallTables(t *testing.T) {
 		})
 	}
 }
+
+// A text column whose CHECK lists its values gets the list, on every
+// engine, however each one writes the condition back.
+func TestSchemaReadsCheckLists(t *testing.T) {
+	for _, e := range testdb.Engines(t) {
+		t.Run(e.Name, func(t *testing.T) {
+			d := testdb.Open(t, e)
+			ctx := context.Background()
+			if _, err := d.SQL.ExecContext(ctx, `CREATE TABLE ck_orders (
+				id INTEGER PRIMARY KEY,
+				status VARCHAR(20) NOT NULL CHECK (status IN ('placed', 'paid', 'refunded')),
+				total INTEGER CONSTRAINT ck_total_positive CHECK (total > 0))`); err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { d.SQL.ExecContext(ctx, "DROP TABLE ck_orders") })
+			s, err := d.Schema(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			tb := s.Table("ck_orders")
+			if got := strings.Join(tb.Column("status").CheckValues, ","); got != "placed,paid,refunded" {
+				t.Errorf("status values = %q, checks %+v", got, tb.Checks)
+			}
+			if tb.Column("total").CheckValues != nil {
+				t.Errorf("total values = %v", tb.Column("total").CheckValues)
+			}
+			found := false
+			for _, ck := range tb.Checks {
+				found = found || ck.Name == "ck_total_positive" && strings.Contains(ck.Expr, "total") && strings.Contains(ck.Expr, "> 0")
+			}
+			if !found {
+				t.Errorf("checks = %+v", tb.Checks)
+			}
+		})
+	}
+}

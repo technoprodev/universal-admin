@@ -103,6 +103,9 @@ func (d *DB) Schema(ctx context.Context) (*dbschema.Schema, error) {
 	for _, t := range s.Tables {
 		sortIndexes(t.Indexes)
 	}
+	if err := d.readChecks(ctx, s); err != nil {
+		return nil, fmt.Errorf("reading checks: %w", err)
+	}
 	return s, nil
 }
 
