@@ -85,7 +85,7 @@ func TestQueryCSV(t *testing.T) {
 
 func TestQueryTimeLimit(t *testing.T) {
 	each(t, func(t *testing.T, s *store.Store) {
-		sleep := map[string]string{"postgres": "SELECT pg_sleep(3)", "mysql": "SELECT SLEEP(3)"}[s.Driver()]
+		sleep := map[string]string{"postgres": "SELECT pg_sleep(3)", "mysql": "SELECT SLEEP(3)", "sqlserver": "WAITFOR DELAY '00:00:03'; SELECT 1"}[s.Driver()]
 		if sleep == "" {
 			t.Skip("SQLite has no sleep")
 		}

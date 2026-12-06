@@ -5,7 +5,7 @@ import { withFrom } from '../back.js'
 import { state } from '../state.js'
 import { api } from '../api.js'
 import { pins, isPinned } from '../pins.js'
-import { rowsWords } from '../format.js'
+import { rowsWords, driverName } from '../format.js'
 import Icon from '../components/Icon.vue'
 import PageHeader from '../components/PageHeader.vue'
 
@@ -22,7 +22,6 @@ const setup = ref(null)
 // null while it loads, false if it couldn't be read (the line then just
 // leaves those facts out).
 api.setup().then((s) => (setup.value = s), () => (setup.value = false))
-const driverName = { sqlite: 'SQLite', mysql: 'MySQL', postgres: 'PostgreSQL' }
 const login = computed(() => {
   const l = setup.value?.login
   if (!l) return ''

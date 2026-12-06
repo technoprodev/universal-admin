@@ -1,5 +1,6 @@
-// Package db opens SQLite, MySQL and Postgres from one URL, reads their
-// structure into dbschema, and hides the SQL differences between them.
+// Package db opens SQLite, MySQL, Postgres and SQL Server from one URL,
+// reads their structure into dbschema, and hides the SQL differences
+// between them.
 package db
 
 import (
@@ -17,7 +18,7 @@ import (
 
 type DB struct {
 	SQL    *sql.DB
-	Driver string // sqlite, mysql or postgres
+	Driver string // sqlite, mysql, postgres or sqlserver
 }
 
 // Open connects using a database URL as written in the config.
@@ -44,6 +45,12 @@ func Open(ctx context.Context, databaseURL string) (*DB, error) {
 	case "postgres":
 		sqlDriver = "pgx"
 		dsn = postgresDSN(databaseURL)
+	case "sqlserver":
+		sqlDriver = "sqlserver"
+		dsn, err = sqlserverDSN(databaseURL)
+		if err != nil {
+			return nil, err
+		}
 	}
 	conn, err := sql.Open(sqlDriver, dsn)
 	if err != nil {
@@ -70,7 +77,7 @@ func (d *DB) Close() error { return d.SQL.Close() }
 // Version is the database's own version ("16.4", "8.0.36", "3.45.1"),
 // or "" when it won't say.
 func (d *DB) Version(ctx context.Context) string {
-	q := map[string]string{"sqlite": "SELECT sqlite_version()", "mysql": "SELECT VERSION()", "postgres": "SHOW server_version"}[d.Driver]
+	q := map[string]string{"sqlite": "SELECT sqlite_version()", "mysql": "SELECT VERSION()", "postgres": "SHOW server_version", "sqlserver": "SELECT CAST(SERVERPROPERTY('ProductVersion') AS NVARCHAR(128))"}[d.Driver]
 	var v string
 	if q == "" || d.SQL.QueryRowContext(ctx, q).Scan(&v) != nil {
 		return ""
@@ -91,6 +98,8 @@ func (d *DB) Schema(ctx context.Context) (*dbschema.Schema, error) {
 		s, err = sqliteSchema(ctx, d.SQL)
 	case "mysql":
 		s, err = mysqlSchema(ctx, d.SQL)
+	case "sqlserver":
+		s, err = sqlserverSchema(ctx, d.SQL)
 	default:
 		s, err = postgresSchema(ctx, d.SQL)
 	}
@@ -112,14 +121,17 @@ func (d *DB) Schema(ctx context.Context) (*dbschema.Schema, error) {
 // Quote quotes an identifier. Names come from the database's own structure,
 // never straight from a request, but quoting keeps odd names working.
 func (d *DB) Quote(name string) string {
-	if d.Driver == "mysql" {
+	switch d.Driver {
+	case "mysql":
 		return "`" + strings.ReplaceAll(name, "`", "``") + "`"
+	case "sqlserver":
+		return "[" + strings.ReplaceAll(name, "]", "]]") + "]"
 	}
 	return `"` + strings.ReplaceAll(name, `"`, `""`) + `"`
 }
 
-// Like is the case-insensitive LIKE operator. MySQL's and SQLite's LIKE
-// already ignore case for the usual collations.
+// Like is the case-insensitive LIKE operator. MySQL's, SQLite's and SQL
+// Server's LIKE already ignore case for the usual collations.
 func (d *DB) Like() string {
 	if d.Driver == "postgres" {
 		return "ILIKE"
@@ -148,9 +160,12 @@ func (q *Query) Write(parts ...string) *Query {
 // Arg adds a value and writes its placeholder.
 func (q *Query) Arg(v any) *Query {
 	q.Args = append(q.Args, v)
-	if q.db.Driver == "postgres" {
+	switch q.db.Driver {
+	case "postgres":
 		q.sb.WriteString("$" + strconv.Itoa(len(q.Args)))
-	} else {
+	case "sqlserver":
+		q.sb.WriteString("@p" + strconv.Itoa(len(q.Args)))
+	default:
 		q.sb.WriteString("?")
 	}
 	return q
@@ -167,10 +182,28 @@ func (q *Query) ArgList(vs []any) *Query {
 	return q
 }
 
-// EscapeLike escapes % and _ so a search for "50%" finds that text, not
-// everything starting with 50. Pair it with ESCAPE '\'.
+// Page is an ORDER BY with the clause that takes limit rows after skipping
+// offset: LIMIT and OFFSET, or SQL Server's OFFSET ... FETCH NEXT, which
+// needs an ORDER BY, so one that orders nothing stands in when order is "".
+func (d *DB) Page(order string, limit, offset int) string {
+	if d.Driver == "sqlserver" {
+		if order == "" {
+			order = " ORDER BY (SELECT NULL)"
+		}
+		return order + " OFFSET " + strconv.Itoa(offset) + " ROWS FETCH NEXT " + strconv.Itoa(limit) + " ROWS ONLY"
+	}
+	page := order + " LIMIT " + strconv.Itoa(limit)
+	if offset > 0 {
+		page += " OFFSET " + strconv.Itoa(offset)
+	}
+	return page
+}
+
+// EscapeLike escapes % and _ (and [, a wildcard on SQL Server) so a search
+// for "50%" finds that text, not everything starting with 50. Pair it with
+// ESCAPE '\'.
 func EscapeLike(s string) string {
-	r := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+	r := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`, `[`, `\[`)
 	return r.Replace(s)
 }
 

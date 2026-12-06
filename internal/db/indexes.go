@@ -13,6 +13,8 @@ func (d *DB) readIndexes(ctx context.Context, s *dbschema.Schema) error {
 	switch d.Driver {
 	case "sqlite":
 		return sqliteIndexes(ctx, d.SQL, s)
+	case "sqlserver":
+		return indexRows(ctx, d.SQL, s, sqlserverIndexes)
 	case "mysql":
 		return indexRows(ctx, d.SQL, s, `
 			SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE = 0, INDEX_NAME = 'PRIMARY', FALSE, COALESCE(COLUMN_NAME, '(expression)')

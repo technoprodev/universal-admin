@@ -10,11 +10,13 @@ import (
 
 func TestUniqueKey(t *testing.T) {
 	for msg, want := range map[string]string{
-		"UNIQUE constraint failed: products.name":                                                    "products.name",
-		"constraint failed: UNIQUE constraint failed: products.name (2067)":                          "products.name",
-		`ERROR: duplicate key value violates unique constraint "products_name_key" (SQLSTATE 23505)`: "products_name_key",
-		"Error 1062 (23000): Duplicate entry 'Banana bread' for key 'products.name'":                 "products.name",
-		"Error 1062 (23000): Duplicate entry 'x' for key 'products_name_unique'":                     "products_name_unique",
+		"UNIQUE constraint failed: products.name":                                                                                                                          "products.name",
+		"constraint failed: UNIQUE constraint failed: products.name (2067)":                                                                                                "products.name",
+		`ERROR: duplicate key value violates unique constraint "products_name_key" (SQLSTATE 23505)`:                                                                       "products_name_key",
+		"Error 1062 (23000): Duplicate entry 'Banana bread' for key 'products.name'":                                                                                       "products.name",
+		"Error 1062 (23000): Duplicate entry 'x' for key 'products_name_unique'":                                                                                           "products_name_unique",
+		"mssql: Violation of UNIQUE KEY constraint 'UQ__products__72E12F1B'. Cannot insert duplicate key in object 'dbo.products'. The duplicate key value is (x). (2627)": "UQ__products__72E12F1B",
+		"mssql: Cannot insert duplicate key row in object 'dbo.products' with unique index 'ix_products_name'. The duplicate key value is (x). (2601)":                     "ix_products_name",
 		"something else": "",
 	} {
 		if got := uniqueKey(msg); got != want {

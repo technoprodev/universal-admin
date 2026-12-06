@@ -3,7 +3,7 @@ package db
 import "github.com/technoprodev/universal-admin/internal/dbschema"
 
 // TypeRow says which of a database's types become one kind. It's the
-// mapping in sqliteKind, mysqlKind and postgresKind written out for people
+// mapping in sqliteKind, mysqlKind, postgresKind and sqlserverKind written out for people
 // (the Setup page shows it); a test checks every example against them, so
 // the two can't drift apart.
 type TypeRow struct {
@@ -57,6 +57,19 @@ func TypeTable(driver string) (rows []TypeRow, fallback dbschema.Kind) {
 			{dbschema.KindJSON, []string{"json", "jsonb"}, []string{"json", "jsonb"}},
 			{dbschema.KindBinary, []string{"bytea"}, []string{"bytea"}},
 		}, dbschema.KindString
+	case "sqlserver":
+		return []TypeRow{
+			{dbschema.KindString, []string{"char", "varchar", "nchar", "nvarchar", "uniqueidentifier"}, []string{"char", "varchar", "nchar", "nvarchar", "uniqueidentifier"}},
+			{dbschema.KindText, []string{"varchar(max)", "nvarchar(max)", "text", "ntext", "xml"}, []string{"text", "ntext", "xml"}},
+			{dbschema.KindInt, []string{"tinyint", "smallint", "int", "bigint"}, []string{"tinyint", "smallint", "int", "bigint"}},
+			{dbschema.KindDecimal, []string{"decimal", "numeric", "money", "smallmoney", "float", "real"}, []string{"decimal", "numeric", "money", "smallmoney", "float", "real"}},
+			{dbschema.KindBool, []string{"bit"}, []string{"bit"}},
+			{dbschema.KindDate, []string{"date"}, []string{"date"}},
+			{dbschema.KindDateTime, []string{"datetime", "datetime2", "smalldatetime", "datetimeoffset"}, []string{"datetime", "datetime2", "smalldatetime", "datetimeoffset"}},
+			{dbschema.KindTime, []string{"time"}, []string{"time"}},
+			{dbschema.KindJSON, []string{"json"}, []string{"json"}},
+			{dbschema.KindBinary, []string{"binary", "varbinary", "image", "rowversion"}, []string{"binary", "varbinary", "image", "timestamp"}},
+		}, dbschema.KindString
 	}
 	return nil, dbschema.KindString
 }
@@ -70,6 +83,8 @@ func kindOf(driver, t string) dbschema.Kind {
 		return mysqlKind(t, t)
 	case "postgres":
 		return postgresKind(t, t, nil)
+	case "sqlserver":
+		return sqlserverKind(t, 0)
 	}
 	return dbschema.KindString
 }

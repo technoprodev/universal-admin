@@ -36,6 +36,7 @@ var columnValues = map[string][2]any{
 	"a_cidr":    {"10.0.0.0/8", "2001:db8::/32"},
 	"a_macaddr": {"08:00:2b:01:02:03", "ff:ff:ff:ff:ff:ff"},
 	"a_tinyint": {json.Number("-128"), json.Number("127")},
+	"a_byte":    {json.Number("0"), json.Number("255")}, // SQL Server's tinyint has no sign
 	"a_year":    {json.Number("2026"), json.Number("1999")},
 	"a_set":     {"red,green", "red"},
 	"an_enum":   {"doing", "done"},

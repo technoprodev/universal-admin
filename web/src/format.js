@@ -1,6 +1,9 @@
 // How values read on screen. The API sends one shape per type on every
 // database: numbers, decimal strings, "2024-12-31" dates, booleans.
 
+// driverName is each database kind by the name its makers give it.
+export const driverName = { sqlite: 'SQLite', mysql: 'MySQL', postgres: 'PostgreSQL', sqlserver: 'SQL Server' }
+
 export function optionLabel(col, value) {
   const o = col.options?.find((o) => String(o.value) === String(value))
   return o ? o.label : String(value)

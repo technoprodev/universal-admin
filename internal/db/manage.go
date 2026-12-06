@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -26,8 +27,11 @@ func (d *DB) account(name string) (string, error) {
 	if !AccountName.MatchString(name) {
 		return "", ErrAccountName
 	}
-	if d.Driver == "mysql" {
+	switch d.Driver {
+	case "mysql":
 		return "'" + name + "'@'%'", nil
+	case "sqlserver":
+		return "[" + name + "]", nil
 	}
 	return `"` + name + `"`, nil
 }
@@ -42,6 +46,8 @@ func (d *DB) withPassword(ctx context.Context, template, name, password string) 
 		err = d.SQL.QueryRowContext(ctx, `SELECT format($1::text, $2::text, $3::text)`, template, name, password).Scan(&stmt)
 	case "mysql":
 		err = d.SQL.QueryRowContext(ctx, `SELECT REPLACE(REPLACE(?, '%I', ?), '%L', QUOTE(?))`, template, "'"+name+"'@'%'", password).Scan(&stmt)
+	case "sqlserver":
+		stmt = strings.NewReplacer("%I", "["+name+"]", "%L", sqlserverString(password)).Replace(template)
 	default:
 		return errors.New("SQLite has no accounts")
 	}
@@ -57,8 +63,16 @@ func (d *DB) CreateAccount(ctx context.Context, name, password string) error {
 	if _, err := d.account(name); err != nil {
 		return err
 	}
-	if d.Driver == "mysql" {
+	switch d.Driver {
+	case "mysql":
 		return d.withPassword(ctx, "CREATE USER %I IDENTIFIED BY %L", name, password)
+	case "sqlserver":
+		// A login to enter the server, and a user of the same name here.
+		if err := d.withPassword(ctx, "CREATE LOGIN %I WITH PASSWORD = %L", name, password); err != nil {
+			return err
+		}
+		_, err := d.SQL.ExecContext(ctx, "CREATE USER ["+name+"] FOR LOGIN ["+name+"]")
+		return err
 	}
 	return d.withPassword(ctx, "CREATE ROLE %I LOGIN PASSWORD %L", name, password)
 }
@@ -68,8 +82,11 @@ func (d *DB) SetPassword(ctx context.Context, name, password string) error {
 	if _, err := d.account(name); err != nil {
 		return err
 	}
-	if d.Driver == "mysql" {
+	switch d.Driver {
+	case "mysql":
 		return d.withPassword(ctx, "ALTER USER %I IDENTIFIED BY %L", name, password)
+	case "sqlserver":
+		return d.withPassword(ctx, "ALTER LOGIN %I WITH PASSWORD = %L", name, password)
 	}
 	return d.withPassword(ctx, "ALTER ROLE %I PASSWORD %L", name, password)
 }
@@ -80,8 +97,37 @@ func (d *DB) DropAccount(ctx context.Context, name string) error {
 	if err != nil {
 		return err
 	}
-	if d.Driver == "mysql" {
+	switch d.Driver {
+	case "mysql":
 		_, err := d.SQL.ExecContext(ctx, "DROP USER "+who)
+		return err
+	case "sqlserver":
+		// The user here (its rights go with it), then its login, if any.
+		// SQL Server won't drop a login that is still connected (this
+		// admin's own session for that person, say): the login is turned
+		// off and its sessions ended first, where this account may.
+		if _, err := d.SQL.ExecContext(ctx, "IF USER_ID('"+name+"') IS NOT NULL DROP USER "+who); err != nil {
+			return err
+		}
+		var exists bool
+		if err := d.SQL.QueryRowContext(ctx, "SELECT CAST(CASE WHEN SUSER_ID('"+name+"') IS NULL THEN 0 ELSE 1 END AS BIT)").Scan(&exists); err != nil || !exists {
+			return err
+		}
+		d.SQL.ExecContext(ctx, "ALTER LOGIN "+who+" DISABLE")
+		if rows, err := d.SQL.QueryContext(ctx, "SELECT session_id FROM sys.dm_exec_sessions WHERE login_name = '"+name+"' AND session_id <> @@SPID"); err == nil {
+			var sessions []int64
+			for rows.Next() {
+				var id int64
+				if rows.Scan(&id) == nil {
+					sessions = append(sessions, id)
+				}
+			}
+			rows.Close()
+			for _, id := range sessions {
+				d.SQL.ExecContext(ctx, "KILL "+strconv.FormatInt(id, 10))
+			}
+		}
+		_, err := d.SQL.ExecContext(ctx, "DROP LOGIN "+who)
 		return err
 	}
 	schema, err := d.currentSchema(ctx)
@@ -178,11 +224,18 @@ func (d *DB) SetRights(ctx context.Context, name string, current *Account, chang
 		for _, c := range sortedKeys(change.Columns[t]) {
 			want, have := change.Columns[t][c], current.Columns[t][c]
 			for _, p := range privileges[:3] { // a column can be viewed, added to or edited
+				on := " (" + d.Quote(c) + ") ON " + d.Quote(t)
+				if d.Driver == "sqlserver" {
+					if p.name == "INSERT" {
+						continue // SQL Server gives adding rows per table only
+					}
+					on = " ON " + d.Quote(t) + " (" + d.Quote(c) + ")"
+				}
 				switch {
 				case p.has(want) && !p.has(have):
-					stmts = append(stmts, "GRANT "+p.name+" ("+d.Quote(c)+") ON "+d.Quote(t)+" TO "+who)
+					stmts = append(stmts, "GRANT "+p.name+on+" TO "+who)
 				case !p.has(want) && p.has(have):
-					stmts = append(stmts, "REVOKE "+p.name+" ("+d.Quote(c)+") ON "+d.Quote(t)+" FROM "+who)
+					stmts = append(stmts, "REVOKE "+p.name+on+" FROM "+who)
 				}
 			}
 		}
@@ -242,8 +295,11 @@ func sortedKeys[V any](m map[string]V) []string {
 // CurrentUser is the account this connection runs as, without a host.
 func (d *DB) CurrentUser(ctx context.Context) (string, error) {
 	q := `SELECT current_user`
-	if d.Driver == "mysql" {
+	switch d.Driver {
+	case "mysql":
 		q = `SELECT SUBSTRING_INDEX(CURRENT_USER(), '@', 1)`
+	case "sqlserver":
+		q = `SELECT USER_NAME()` // the user in this database
 	}
 	var u string
 	err := d.SQL.QueryRowContext(ctx, q).Scan(&u)
@@ -278,6 +334,21 @@ func (d *DB) everyTable(ctx context.Context, who string, have, want Rights) ([]s
 		}
 		if len(revoke) > 0 {
 			stmts = append(stmts, "REVOKE "+strings.Join(revoke, ", ")+" ON "+on+" FROM "+who)
+		}
+		return stmts, nil
+	}
+	if d.Driver == "sqlserver" {
+		// Rights on the schema cover its tables, those made later too.
+		var schema string
+		if err := d.SQL.QueryRowContext(ctx, `SELECT SCHEMA_NAME()`).Scan(&schema); err != nil {
+			return nil, err
+		}
+		on := " ON SCHEMA::" + d.Quote(schema)
+		if len(grant) > 0 {
+			stmts = append(stmts, "GRANT "+strings.Join(grant, ", ")+on+" TO "+who)
+		}
+		if len(revoke) > 0 {
+			stmts = append(stmts, "REVOKE "+strings.Join(revoke, ", ")+on+" FROM "+who)
 		}
 		return stmts, nil
 	}

@@ -36,6 +36,16 @@ func (d *DB) Processes(ctx context.Context) ([]Process, error) {
 			FROM information_schema.PROCESSLIST
 			WHERE DB = DATABASE() AND ID <> CONNECTION_ID() AND COMMAND <> 'Daemon'
 			ORDER BY TIME DESC`
+	case "sqlserver":
+		// Requests running now; an account sees others' only with the
+		// server's VIEW SERVER STATE right.
+		q = `SELECT CAST(r.session_id AS BIGINT), ISNULL(s.login_name, ''), ISNULL(r.status, ''), ISNULL(t.text, ''),
+			CAST(DATEDIFF(SECOND, r.start_time, SYSDATETIME()) AS BIGINT), ISNULL(DB_NAME(r.database_id), '')
+			FROM sys.dm_exec_requests r
+			JOIN sys.dm_exec_sessions s ON s.session_id = r.session_id
+			OUTER APPLY sys.dm_exec_sql_text(r.sql_handle) t
+			WHERE r.database_id = DB_ID() AND r.session_id <> @@SPID AND s.is_user_process = 1
+			ORDER BY r.start_time`
 	default:
 		return nil, ErrNoProcesses
 	}
@@ -77,6 +87,13 @@ func (d *DB) StopQuery(ctx context.Context, id int64) error {
 	case "mysql":
 		// KILL takes no placeholder; the id is a number, written as one.
 		if _, err := d.SQL.ExecContext(ctx, "KILL QUERY "+strconv.FormatInt(id, 10)); err != nil {
+			return ErrNotStopped
+		}
+		return nil
+	case "sqlserver":
+		// SQL Server stops a query only by ending its session (the client
+		// reconnects); KILL takes the number as written.
+		if _, err := d.SQL.ExecContext(ctx, "KILL "+strconv.FormatInt(id, 10)); err != nil {
 			return ErrNotStopped
 		}
 		return nil

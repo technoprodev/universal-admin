@@ -602,7 +602,7 @@ func TestOnlyListedDatabases(t *testing.T) {
 			if r := c.do("GET", "/api/databases", ""); fmt.Sprint(r.Body["databases"]) != "[map[label:ua_test name:ua_test]]" {
 				t.Errorf("only the listed one: %+v", r.Body)
 			}
-			other := map[string]string{"postgres": "postgres", "mysql": "information_schema"}[e.Name]
+			other := map[string]string{"postgres": "postgres", "mysql": "information_schema", "sqlserver": "master"}[e.Name]
 			if r := c.do("GET", "/"+other+"/api/schema", ""); r.Status != 404 {
 				t.Errorf("an unlisted database can't be opened by path: %+v", r)
 			}
@@ -707,10 +707,10 @@ func TestManageAccountsThroughThePage(t *testing.T) {
 			if r := admin.do("POST", "/api/people", `{"name":"`+name+`","password":"short"}`); r.Status != 400 {
 				t.Errorf("a short password: %+v", r)
 			}
-			if r := admin.do("POST", "/api/people", `{"name":"`+name+`","password":"long-enough"}`); r.Status != 200 {
+			if r := admin.do("POST", "/api/people", `{"name":"`+name+`","password":"Long-enough1"}`); r.Status != 200 {
 				t.Fatalf("create: %+v", r)
 			}
-			if r := admin.do("POST", "/api/people", `{"name":"`+name+`","password":"long-enough"}`); r.Status != 400 || !strings.Contains(r.Body["error"].(string), "database refused") {
+			if r := admin.do("POST", "/api/people", `{"name":"`+name+`","password":"Long-enough1"}`); r.Status != 400 || !strings.Contains(r.Body["error"].(string), "database refused") {
 				t.Errorf("a taken name, in the database's words: %+v", r)
 			}
 			if r := admin.do("PATCH", "/api/people/"+name, `{"tables":{"customers":{"view":true,"add":false,"edit":true,"delete":false}}}`); r.Status != 200 {
@@ -719,13 +719,13 @@ func TestManageAccountsThroughThePage(t *testing.T) {
 			if r := admin.do("PATCH", "/api/people/"+name, `{"tables":{"nope":{"view":true,"add":false,"edit":false,"delete":false}}}`); r.Status != 400 {
 				t.Errorf("a table that isn't there: %+v", r)
 			}
-			super := map[string]string{"postgres": "postgres", "mysql": "root"}[e.Name]
-			if r := admin.do("PATCH", "/api/people/"+super, `{"password":"whatever-123"}`); r.Status != 403 {
+			super := map[string]string{"postgres": "postgres", "mysql": "root", "sqlserver": "dbo"}[e.Name] // SQL Server: sa is the database's dbo
+			if r := admin.do("PATCH", "/api/people/"+super, `{"password":"Whatever-123"}`); r.Status != 403 {
 				t.Errorf("your own account, a superuser: %+v", r)
 			}
 
 			// The new account logs in and sees what it was given.
-			if r := person.do("POST", "/api/login", `{"username":"`+name+`","password":"long-enough"}`); r.Status != 200 {
+			if r := person.do("POST", "/api/login", `{"username":"`+name+`","password":"Long-enough1"}`); r.Status != 200 {
 				t.Fatalf("login: %+v", r)
 			}
 			if r := person.do("GET", "/api/schema", ""); tableNames(r) != "customers" {

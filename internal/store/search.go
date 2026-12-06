@@ -66,7 +66,7 @@ func (s *Store) Search(ctx context.Context, text string) ([]SearchHit, error) {
 		}
 		s.writeFrom(q, t, sel)
 		q.Args = where.Args
-		q.Write(" WHERE ", where.SQL(), " ORDER BY b.", s.db.Quote(t.PrimaryKey), " DESC LIMIT ", itoa(SearchPerTable+1))
+		q.Write(" WHERE ", where.SQL(), s.db.Page(" ORDER BY b."+s.db.Quote(t.PrimaryKey)+" DESC", SearchPerTable+1, 0))
 		rows, err := s.db.SQL.QueryContext(ctx, q.SQL(), q.Args...)
 		if err != nil {
 			if errors.Is(ctx.Err(), context.DeadlineExceeded) || errors.Is(ctx.Err(), context.Canceled) {

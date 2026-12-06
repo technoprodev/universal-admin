@@ -58,7 +58,7 @@ func (s *Store) Counts(ctx context.Context, name string, p ListParams) (map[stri
 		if where.SQL() != "" {
 			q.Write(" WHERE ", where.SQL())
 		}
-		q.Write(" GROUP BY b.", s.db.Quote(c.Name), " ORDER BY COUNT(*) DESC, b.", s.db.Quote(c.Name), " LIMIT ", itoa(CountRows))
+		q.Write(" GROUP BY b.", s.db.Quote(c.Name), s.db.Page(" ORDER BY COUNT(*) DESC, b."+s.db.Quote(c.Name), CountRows, 0))
 		counts, err := s.countRows(ctx, q, t, c)
 		if errors.Is(err, context.DeadlineExceeded) {
 			continue

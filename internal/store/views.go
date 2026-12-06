@@ -172,8 +172,10 @@ func (s *Store) ViewList(ctx context.Context, name string, lp ListParams) (*List
 			dir = " DESC"
 		}
 		order = " ORDER BY " + expr + dir
-		if p.base.PrimaryKey != "" {
-			order += ", b." + s.db.Quote(p.base.PrimaryKey) + dir
+		// The key breaks ties, unless it is the sort itself: SQL Server
+		// refuses a column twice in an ORDER BY.
+		if key := "b." + s.db.Quote(p.base.PrimaryKey); p.base.PrimaryKey != "" && key != expr {
+			order += ", " + key + dir
 		}
 	}
 
@@ -189,7 +191,7 @@ func (s *Store) ViewList(ctx context.Context, name string, lp ListParams) (*List
 			sel += ", " + l
 		}
 	}
-	q := sel + from + whereSQL + order + " LIMIT " + strconv.Itoa(perPage) + " OFFSET " + strconv.Itoa((page-1)*perPage)
+	q := sel + from + whereSQL + s.db.Page(order, perPage, (page-1)*perPage)
 	rows, err := s.db.SQL.QueryContext(ctx, q, where.Args...)
 	if err != nil {
 		return nil, s.dbError(err)
@@ -377,7 +379,10 @@ func (s *Store) groupList(ctx context.Context, v *model.View, lp ListParams) (*L
 		if lp.Sort.Desc {
 			dir = " DESC"
 		}
-		order = " ORDER BY " + expr + dir + ", " + group + " ASC"
+		order = " ORDER BY " + expr + dir
+		if expr != group {
+			order += ", " + group + " ASC"
+		}
 	}
 
 	sel := "SELECT " + group
@@ -385,7 +390,7 @@ func (s *Store) groupList(ctx context.Context, v *model.View, lp ListParams) (*L
 		sel += ", " + label
 	}
 	sel += ", " + strings.Join(p.exprs, ", ")
-	q := sel + from + whereSQL + groupBy + order + " LIMIT " + strconv.Itoa(perPage) + " OFFSET " + strconv.Itoa((page-1)*perPage)
+	q := sel + from + whereSQL + groupBy + s.db.Page(order, perPage, (page-1)*perPage)
 	rows, err := s.db.SQL.QueryContext(ctx, q, where.Args...)
 	if err != nil {
 		return nil, s.dbError(err)

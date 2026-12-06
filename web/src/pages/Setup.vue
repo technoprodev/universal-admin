@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { api } from '../api.js'
 import { toast } from '../state.js'
-import { optionLabel, rowsWords, bytesWords } from '../format.js'
+import { optionLabel, rowsWords, bytesWords, driverName } from '../format.js'
 import Icon from '../components/Icon.vue'
 import PageHeader from '../components/PageHeader.vue'
 
@@ -22,7 +22,6 @@ const sizeWords = (name) => [rowsWords(stats.value[name]), bytesWords(stats.valu
 
 const shown = computed(() => setup.value?.tables.filter((t) => !t.hidden) || [])
 const hidden = computed(() => setup.value?.tables.filter((t) => t.hidden) || [])
-const driverName = { sqlite: 'SQLite', mysql: 'MySQL', postgres: 'PostgreSQL' }
 const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`
 const columnCount = (t) => plural(t.columns.length, 'column', 'columns') + (t.related.length ? ` · ${t.related.length} linked` : '')
 
