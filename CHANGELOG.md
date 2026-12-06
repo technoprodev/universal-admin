@@ -2,7 +2,7 @@
 
 Each release's notes. The release workflow publishes a version's section as its notes on GitHub, so each version gets a `## <version>` heading.
 
-## Unreleased
+## 1.2.0
 
 - SQL Server: point it at `sqlserver://ana:secret@localhost/shop`. Everything works as on the other databases: links by name, choices read from CHECK lists, column comments as help, logins with database accounts, the People page (a login and a user per account), the query page and running queries with Stop.
 - A text column whose CHECK lists the values it allows (status IN ('placed', 'paid', 'refunded')) is a choice of those values, on SQLite, MySQL and Postgres alike, so a typo can't reach the database.
