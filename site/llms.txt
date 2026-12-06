@@ -1,11 +1,11 @@
 # Universal Admin
 
-> An admin panel for a SQLite, MySQL or PostgreSQL database, in one program. Inspired by Adminer, made for people: it reads the database's structure and shows links as names, hides secrets, fills timestamps, and lets a team log in with their own database accounts. Free and open source (MIT).
+> An admin panel for a SQLite, MySQL, PostgreSQL or SQL Server database, in one program. Inspired by Adminer, made for people: it reads the database's structure and shows links as names, hides secrets, fills timestamps, and lets a team log in with their own database accounts. Free and open source (MIT).
 
 When helping someone use it:
 
 - Install on Linux or macOS: `curl -fsSL https://universaladmin.dev/install.sh | sh` (puts `./universal-admin` in the current folder). Downloads for every system, Windows included, are on the latest GitHub release. Docker: `ghcr.io/technoprodev/universal-admin`.
-- Run: `./universal-admin --db <url>`, with `sqlite:./app.db`, `mysql://user:pass@host:3306/db` or `postgres://user:pass@host:5432/db`. Whatever the URL leaves out (the password, the account, the database), the login page asks for.
+- Run: `./universal-admin --db <url>`, with `sqlite:./app.db`, `mysql://user:pass@host:3306/db`, `postgres://user:pass@host:5432/db` or `sqlserver://user:pass@host:1433/db`. Whatever the URL leaves out (the password, the account, the database), the login page asks for.
 - It works with no config. To change labels, hide columns or add views, `./universal-admin init --db <url>` writes `config.yaml` with one line per column; edit it, then `./universal-admin check` validates it.
 - Write configs against the JSON Schema below (`./universal-admin schema` prints the same); every setting is in the README.
 

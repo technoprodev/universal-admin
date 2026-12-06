@@ -1,6 +1,6 @@
 # Universal Admin
 
-An admin panel for your database in one file. Point it at SQLite, MySQL or PostgreSQL and you get lists, search, filters, forms, links between tables and changes to many rows at once, in a calm web UI that works on a phone. Nothing to install: no PHP, no web server, no Node, and no database of its own: it keeps nothing but what you put in your config file.
+An admin panel for your database in one file. Point it at SQLite, MySQL, PostgreSQL or SQL Server and you get lists, search, filters, forms, links between tables and changes to many rows at once, in a calm web UI that works on a phone. Nothing to install: no PHP, no web server, no Node, and no database of its own: it keeps nothing but what you put in your config file.
 
 ```
 universal-admin --db postgres://ana:secret@localhost/shop
@@ -92,6 +92,7 @@ To shape it, write a config file from your database and edit it:
 | SQLite | `sqlite:./app.db` |
 | MySQL, MariaDB | `mysql://ana:secret@localhost:3306/shop` |
 | PostgreSQL | `postgres://ana:secret@localhost:5432/shop?sslmode=disable` |
+| SQL Server | `sqlserver://ana:secret@localhost:1433/shop`, or with a named instance `sqlserver://ana:secret@localhost/SQLEXPRESS/shop` |
 
 Whatever the URL leaves out, the login page asks for:
 
@@ -105,6 +106,8 @@ Whatever the URL leaves out, the login page asks for:
 | `sqlite:./app.db` | Straight in (SQLite has no accounts) | No |
 
 People who log in use their own database accounts: the database checks the password, and each account's rights decide what that person sees and may change, so give staff accounts with only the rights they need. When nobody logs in, or people type the server (which would let anyone point the admin at machines inside your network), the admin is for your own machine only: it refuses to listen where other machines can reach it, and refuses requests that come through a proxy or tunnel, or that a web page sends under another site name.
+
+On SQL Server, an account is a login with a user of the same name in the database; the People page makes both, and the server's password policy applies. A superuser is a member of sysadmin. The tables are those of the account's default schema, usually `dbo`. SQL Server has no read-only transactions, so the query page asks the server first whether a statement returns rows: one that does runs in a transaction that is always rolled back, and one that doesn't is a change. Stop on a running query ends its session, the only way SQL Server stops another session's query.
 
 With several databases, each one's pages live under its own path (`/shop/t/customers`), so links name the database and two tabs can show two databases.
 
@@ -145,7 +148,7 @@ The first line lets editors such as VS Code check the file and complete settings
 | `label` | The app's name in the sidebar and the browser tab. |
 | `base_path` | The path it is reached at behind a proxy that strips it, such as `/admin/`. Defaults to `/`. |
 | `listen` | Address to serve on. Defaults to `:8080` when people log in, and `127.0.0.1:8080` when the admin is for this machine only. |
-| `allow_superuser` | `true` lets superuser accounts (`postgres`, `root`) log in. Off by default. |
+| `allow_superuser` | `true` lets superuser accounts (`postgres`, `root`, `sa`) log in. Off by default. |
 | `query` | The query page: `read` (default), `write` (may change data, after a confirmation, where the account is allowed to) or `off`. |
 | `query_timeout` | How long a query may run, such as `30s` (default) or `2m`. |
 | `processes` | `true` shows the database's running queries on the query page, with Stop. The database decides what each account sees and may stop: its own queries, or everyone's with the right grants. Not on SQLite. |
@@ -248,7 +251,7 @@ Tests come in three layers, held together by the API contract, which describes e
 
 | Command | Tests |
 |---|---|
-| `scripts/test.sh` | All three layers. Starts MySQL and PostgreSQL in Docker. |
+| `scripts/test.sh` | All three layers. Starts MySQL, PostgreSQL and SQL Server in Docker. |
 | `scripts/test.sh sqlite` | Go only, on SQLite, without Docker. |
 | `scripts/test.sh web` | The web app on its own, on fake answers checked against the contract. |
 | `scripts/test.sh e2e` | The real app in a browser, desktop and phone: every table, record, link and tab, plus the everyday tasks. |

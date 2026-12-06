@@ -27,4 +27,4 @@ body:
     id: database
     attributes:
       label: Database
-      description: SQLite, MySQL, MariaDB or PostgreSQL, with its version if you know it.
+      description: SQLite, MySQL, MariaDB, PostgreSQL or SQL Server, with its version if you know it.

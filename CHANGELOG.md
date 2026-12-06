@@ -4,6 +4,7 @@ Each release's notes. The release workflow publishes a version's section as its 
 
 ## Unreleased
 
+- SQL Server: point it at `sqlserver://ana:secret@localhost/shop`. Everything works as on the other databases: links by name, choices read from CHECK lists, column comments as help, logins with database accounts, the People page (a login and a user per account), the query page and running queries with Stop.
 - A text column whose CHECK lists the values it allows (status IN ('placed', 'paid', 'refunded')) is a choice of those values, on SQLite, MySQL and Postgres alike, so a typo can't reach the database.
 - A write the database refuses for a CHECK is said on the field the rule is about (Total: not allowed by the database's rule: total > 0), instead of the raw "CHECK constraint failed" message.
 - Every way into a record comes back the same way: the back link returns to the filtered list, the view, the page a link was clicked on, the search on Home, or the parent's tab it was opened from, and says where (Back to Brand book 2026), step by step back to where you started. A list opened from a record (Open as a list) leads back to it too. The search on Home is kept in the address.

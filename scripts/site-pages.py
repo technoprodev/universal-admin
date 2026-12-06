@@ -406,7 +406,7 @@ admin.example.com {
 PAGES["adminer"] = page(
     "adminer",
     "Coming from Adminer · Universal Admin",
-    "Universal Admin is inspired by Adminer: one file, any of SQLite, MySQL or PostgreSQL, logins with database accounts. Where each familiar thing lives, and when Adminer is still the better tool.",
+    "Universal Admin is inspired by Adminer: one file, any of SQLite, MySQL, PostgreSQL or SQL Server, logins with database accounts. Where each familiar thing lives, and when Adminer is still the better tool.",
     "Coming from Adminer",
     "Universal Admin is inspired by Adminer, and keeps what makes it brilliant: one file, nothing to set up, people logging in with the database's own accounts. What it adds is for the people around you: names instead of ids, and forms that know a timestamp from a password.",
     "\n  ".join([
@@ -420,9 +420,9 @@ PAGES["adminer"] = page(
             ("SQL command", "The query page, in tabs, read-only unless the config allows changes"),
         ], head=("In Adminer", "In Universal Admin")),
         h2("When Adminer is the better tool"),
-        p("Universal Admin works on the rows. It doesn't change a database's structure: no creating or altering tables, no indexes, no dumps of a whole database. It speaks SQLite, MySQL, MariaDB and PostgreSQL, where Adminer reaches more engines. For those jobs, keep Adminer close; the two get along fine on the same database."),
+        p("Universal Admin works on the rows. It doesn't change a database's structure: no creating or altering tables, no indexes, no dumps of a whole database. It speaks SQLite, MySQL, MariaDB, PostgreSQL and SQL Server, where Adminer reaches more engines. For those jobs, keep Adminer close; the two get along fine on the same database."),
         h2("Try it on a file you have"),
-        p('Drop a SQLite file on <a class="a text-primary-1" href="/try/">the try page</a> and it opens in your browser, nothing uploaded. For MySQL and PostgreSQL, <a class="a text-primary-1" href="/#start">download it</a>: it starts with one command.'),
+        p('Drop a SQLite file on <a class="a text-primary-1" href="/try/">the try page</a> and it opens in your browser, nothing uploaded. For MySQL, PostgreSQL and SQL Server, <a class="a text-primary-1" href="/#start">download it</a>: it starts with one command.'),
     ]),
 )
 

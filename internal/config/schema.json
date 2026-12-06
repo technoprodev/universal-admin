@@ -50,7 +50,7 @@
     },
     "processes": {
       "type": "boolean",
-      "description": "Show the database's running queries on the query page, with a button to stop one. The database decides what each account sees and may stop (Postgres: its own queries, or all with pg_read_all_stats and pg_signal_backend; MySQL: its own, or all with PROCESS and CONNECTION_ADMIN). Not on SQLite."
+      "description": "Show the database's running queries on the query page, with a button to stop one. The database decides what each account sees and may stop (Postgres: its own queries, or all with pg_read_all_stats and pg_signal_backend; MySQL: its own, or all with PROCESS and CONNECTION_ADMIN; SQL Server: all with VIEW SERVER STATE, and Stop, which ends the query's session, with ALTER ANY CONNECTION). Not on SQLite."
     },
     "only_listed": {
       "type": "boolean",
