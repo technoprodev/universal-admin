@@ -16,7 +16,7 @@ func TestColumnsUniqueTogether(t *testing.T) {
 	for _, e := range testdb.Engines(t) {
 		t.Run(e.Name, func(t *testing.T) {
 			d := testdb.Open(t, e)
-			id := map[string]string{"sqlite": "INTEGER PRIMARY KEY", "mysql": "INT AUTO_INCREMENT PRIMARY KEY", "postgres": "SERIAL PRIMARY KEY"}[e.Name]
+			id := map[string]string{"sqlite": "INTEGER PRIMARY KEY", "mysql": "INT AUTO_INCREMENT PRIMARY KEY", "postgres": "SERIAL PRIMARY KEY", "sqlserver": "INT IDENTITY PRIMARY KEY"}[e.Name]
 			for _, q := range []string{
 				"DROP TABLE IF EXISTS shelves",
 				"CREATE TABLE shelves (id " + id + ", aisle VARCHAR(20) NOT NULL, shelf VARCHAR(20) NOT NULL, note VARCHAR(50), UNIQUE (aisle, shelf))",

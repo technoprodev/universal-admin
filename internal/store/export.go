@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"strconv"
 
 	"github.com/technoprodev/universal-admin/internal/dbschema"
 )
@@ -40,7 +39,7 @@ func (s *Store) ListCSV(ctx context.Context, name string, p ListParams, w io.Wri
 	if err != nil {
 		return err
 	}
-	q.Write(order, " LIMIT ", strconv.Itoa(MaxExport))
+	q.Write(s.db.Page(order, MaxExport, 0))
 	rows, err := s.db.SQL.QueryContext(ctx, q.SQL(), q.Args...)
 	if err != nil {
 		return s.dbError(err)

@@ -36,6 +36,27 @@ func (d *DB) readChecks(ctx context.Context, s *dbschema.Schema) error {
 				t.Checks[i].Expr = checkBody(strings.ReplaceAll(t.Checks[i].Expr, `\'`, `'`))
 			}
 		}
+	case "sqlserver":
+		err = checkRows(ctx, d.SQL, s, `
+			SELECT t.name, cc.name, ISNULL(cc.definition, '')
+			FROM sys.check_constraints cc
+			JOIN sys.tables t ON t.object_id = cc.parent_object_id
+			WHERE t.schema_id = SCHEMA_ID()
+			ORDER BY t.name, cc.name`)
+		// SQL Server keeps status IN ('a', 'b') as ([status]='b' OR
+		// [status]='a'), the list backwards: written back as the IN it was.
+		for _, t := range s.Tables {
+			for i, ck := range t.Checks {
+				if col, values := equalsChain(ck.Expr); col != "" {
+					quoted := make([]string, len(values))
+					for j, v := range values {
+						quoted[len(values)-1-j] = "'" + strings.ReplaceAll(v, "'", "''") + "'"
+					}
+					t.Checks[i].Expr = "[" + col + "] IN (" + strings.Join(quoted, ", ") + ")"
+				}
+				t.Checks[i].Expr = tidySQLServer(t.Checks[i].Expr)
+			}
+		}
 	default:
 		err = checkRows(ctx, d.SQL, s, `
 			SELECT cl.relname, con.conname, pg_get_constraintdef(con.oid)
@@ -72,7 +93,7 @@ func checkRows(ctx context.Context, conn *sql.DB, s *dbschema.Schema, q string) 
 		if err := rows.Scan(&table, &name, &expr); err != nil {
 			return err
 		}
-		if t := s.Table(table); t != nil {
+		if t := s.Table(table); t != nil && expr != "" { // "": a condition the account may not read (SQL Server)
 			t.Checks = append(t.Checks, dbschema.Check{Name: name, Expr: checkBody(expr)})
 		}
 	}
@@ -200,7 +221,9 @@ var (
 	inList = regexp.MustCompile("(?i)(\\bNOT\\s+)?[\"`\\[]?(\\w+)[\"`\\]]?\\s+IN\\s*\\(([^()]*)\\)")
 	// Postgres: ((status)::text = ANY ((ARRAY['a'::character varying, ...])::text[]))
 	anyList    = regexp.MustCompile("(?i)\\(*\"?(\\w+)\"?\\)*(?:::[\\w ]+?)?\\s*=\\s*ANY\\s*\\(+ARRAY\\[([^\\]]*)\\]")
-	quotedItem = regexp.MustCompile(`^(?:_\w+)?'((?:[^'\\]|''|\\.)*)'(?:::[\w ]+)?$`)
+	quotedItem = regexp.MustCompile(`^(?:_\w+|N)?'((?:[^'\\]|''|\\.)*)'(?:::[\w ]+)?$`)
+	// SQL Server writes status IN ('a', 'b') back as ([status]='a' OR [status]='b').
+	equalsItem = regexp.MustCompile("^[\\s(]*[\"`\\[]?(\\w+)[\"`\\]]?[\\s)]*=\\s*(N?'(?:[^']|'')*')[\\s)]*$")
 	orWord     = regexp.MustCompile(`(?i)\bOR\b`)
 	isNull     = regexp.MustCompile("(?i)^[\\s(]*[\"`\\[]?\\w+[\"`\\]]?[\\s)]*IS\\s+NULL[\\s)]*$")
 )
@@ -210,6 +233,9 @@ var (
 // of anything but plain text, NOT IN, or an OR other than "or empty"
 // gives nothing: the check then means more than "one of these".
 func checkValues(expr string) map[string][]string {
+	if col, values := equalsChain(expr); col != "" {
+		return map[string][]string{col: values}
+	}
 	others := 0
 	for _, part := range orWord.Split(stripQuoted(expr), -1) {
 		if !isNull.MatchString(part) {
@@ -237,6 +263,89 @@ func checkValues(expr string) map[string][]string {
 		return nil
 	}
 	return out
+}
+
+var (
+	bracketName  = regexp.MustCompile(`\[(\w+)\]`)
+	bracketValue = regexp.MustCompile(`\((-?\d+(?:\.\d+)?|N?'(?:[^']|'')*')\)`)
+	comparison   = regexp.MustCompile(`\s*(>=|<=|<>|!=|=|>|<)\s*`)
+)
+
+// tidySQLServer writes a condition the way people do, from the way SQL
+// Server keeps it: ([total]>(0)) becomes total > 0. Quoted text stays as
+// it is.
+func tidySQLServer(expr string) string {
+	var b strings.Builder
+	start := 0
+	tidy := func(part string) string {
+		part = bracketName.ReplaceAllString(part, "$1")
+		return comparison.ReplaceAllString(part, " $1 ")
+	}
+	expr = bracketValue.ReplaceAllString(expr, "$1")
+	for i := 0; i < len(expr); i++ {
+		if expr[i] != '\'' {
+			continue
+		}
+		end := skipQuoted(expr, i)
+		if end >= len(expr) {
+			end = len(expr) - 1
+		}
+		b.WriteString(tidy(expr[start:i]))
+		b.WriteString(expr[i : end+1])
+		start, i = end+1, end
+	}
+	b.WriteString(tidy(expr[start:]))
+	return checkBody(b.String())
+}
+
+// equalsChain reads a check made only of one column equal to one of
+// several texts, joined by OR (and "or empty"): SQL Server's way of keeping
+// status IN ('a', 'b'). "" when the check is anything else.
+func equalsChain(expr string) (string, []string) {
+	col := ""
+	var values []string
+	for _, part := range splitOr(expr) {
+		if isNull.MatchString(part) {
+			continue
+		}
+		m := equalsItem.FindStringSubmatch(part)
+		if m == nil || (col != "" && !strings.EqualFold(m[1], col)) {
+			return "", nil
+		}
+		col = m[1]
+		v := listValues(m[2])
+		if v == nil {
+			return "", nil
+		}
+		values = append(values, v...)
+	}
+	if len(values) < 2 {
+		return "", nil
+	}
+	return col, values
+}
+
+// splitOr splits a condition at its ORs, not at ORs inside quotes.
+func splitOr(expr string) []string {
+	// Quoted text blanked out at the same length, so positions line up.
+	b := []byte(expr)
+	for i := 0; i < len(b); i++ {
+		if b[i] == '\'' {
+			end := skipQuoted(expr, i)
+			for j := i + 1; j < end && j < len(b); j++ {
+				b[j] = ' '
+			}
+			i = end
+		}
+	}
+	blank := string(b)
+	var out []string
+	start := 0
+	for _, loc := range orWord.FindAllStringIndex(blank, -1) {
+		out = append(out, expr[start:loc[0]])
+		start = loc[1]
+	}
+	return append(out, expr[start:])
 }
 
 // listValues reads 'a', 'b”s' into [a b's]; nil when an item isn't text.

@@ -75,8 +75,8 @@ func (s *Store) SetFile(ctx context.Context, name string, id any, column string,
 		return nil, err
 	}
 	var v any
-	if data != nil {
-		v = data
+	if data != nil || s.db.Driver == "sqlserver" {
+		v = data // SQL Server takes a NULL only as bytes: a plain one is text, which it won't turn into bytes
 	}
 	q := s.db.NewQuery().Write("UPDATE ", s.db.Quote(t.Name), " SET ", s.db.Quote(c.Name), " = ").Arg(v)
 	now := time.Now().UTC()

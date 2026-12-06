@@ -5,7 +5,7 @@ import "testing"
 // The table people read says what the code does: every example maps to
 // its row's kind, and unknown types to the fallback.
 func TestTypeTableMatchesTheMapping(t *testing.T) {
-	for _, driver := range []string{"sqlite", "mysql", "postgres"} {
+	for _, driver := range []string{"sqlite", "mysql", "postgres", "sqlserver"} {
 		rows, fallback := TypeTable(driver)
 		if len(rows) == 0 {
 			t.Fatalf("%s: no table", driver)

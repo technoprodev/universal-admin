@@ -55,9 +55,9 @@ func TestSchemaReadsTheShop(t *testing.T) {
 				t.Errorf("created_at: %+v", j)
 			}
 			status := c.Column("status")
-			if e.Name == "sqlite" {
-				if status.Kind != dbschema.KindString {
-					t.Errorf("sqlite status: %+v", status)
+			if e.Name == "sqlite" || e.Name == "sqlserver" { // no enum type: a CHECK lists the values
+				if status.Kind != dbschema.KindString || (e.Name == "sqlserver" && strings.Join(status.CheckValues, ",") != "active,banned") {
+					t.Errorf("%s status: %+v", e.Name, status)
 				}
 			} else if status.Kind != dbschema.KindEnum || strings.Join(status.EnumValues, ",") != "active,banned" {
 				t.Errorf("status: %+v", status)
@@ -163,7 +163,8 @@ func TestSchemaReadsCheckLists(t *testing.T) {
 			}
 			found := false
 			for _, ck := range tb.Checks {
-				found = found || ck.Name == "ck_total_positive" && strings.Contains(ck.Expr, "total") && strings.Contains(ck.Expr, "> 0")
+				// "total > 0", or SQL Server's "[total]>(0)"
+				found = found || ck.Name == "ck_total_positive" && strings.Contains(ck.Expr, "total") && strings.Contains(strings.NewReplacer(" ", "", "(", "", ")", "").Replace(ck.Expr), ">0")
 			}
 			if !found {
 				t.Errorf("checks = %+v", tb.Checks)

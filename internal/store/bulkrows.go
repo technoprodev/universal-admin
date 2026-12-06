@@ -74,7 +74,7 @@ func (s *Store) Import(ctx context.Context, name string, rows []map[string]any, 
 	}
 	defer tx.Rollback()
 	for i, r := range all {
-		q := s.insert(t, r.cols, r.vals)
+		q := s.insert(t, r.cols, r.vals, "")
 		if _, err := tx.ExecContext(ctx, q.SQL(), q.Args...); err != nil {
 			err = s.dbError(err)
 			var ce *ConflictError

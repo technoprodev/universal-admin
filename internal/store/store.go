@@ -174,12 +174,27 @@ func (s *Store) writeSelect(q *db.Query, t *model.Table, sel selection) {
 		if i > 0 {
 			q.Write(", ")
 		}
-		q.Write("b.", s.db.Quote(c.Name))
+		q.Write(s.column(t.Name, "b", c.Name))
 	}
 	for _, l := range sel.labels {
-		q.Write(", ", l.alias, ".", s.db.Quote(l.rel.Relation.Display))
+		q.Write(", ", s.column(l.rel.Relation.Table, l.alias, l.rel.Relation.Display))
 	}
 	s.writeFrom(q, t, sel)
+}
+
+// column is a column as a select reads it. A SQL Server GUID
+// (uniqueidentifier) arrives as 16 bytes in its own order: read as its
+// text, in lowercase as most apps write it.
+func (s *Store) column(table, alias, name string) string {
+	expr := alias + "." + s.db.Quote(name)
+	if s.db.Driver == "sqlserver" {
+		if t := s.schema.Table(table); t != nil {
+			if c := t.Column(name); c != nil && c.SQLType == "uniqueidentifier" {
+				return "LOWER(CONVERT(NVARCHAR(36), " + expr + "))"
+			}
+		}
+	}
+	return expr
 }
 
 // writeFrom writes the table and its label joins. The joins are many-to-one,
@@ -266,8 +281,7 @@ func (s *Store) List(ctx context.Context, name string, p ListParams) (*ListResul
 	if err != nil {
 		return nil, err
 	}
-	q.Write(order)
-	q.Write(" LIMIT ", strconv.Itoa(perPage), " OFFSET ", strconv.Itoa((page-1)*perPage))
+	q.Write(s.db.Page(order, perPage, (page-1)*perPage))
 	rows, err := s.db.SQL.QueryContext(ctx, q.SQL(), q.Args...)
 	if err != nil {
 		return nil, s.dbError(err)
@@ -639,9 +653,8 @@ func (s *Store) Create(ctx context.Context, name string, data map[string]any) (*
 	if err != nil {
 		return nil, err
 	}
-	q := s.insert(t, cols, vals)
-
 	if t.PrimaryKey == "" {
+		q := s.insert(t, cols, vals, "")
 		if _, err := s.db.SQL.ExecContext(ctx, q.SQL(), q.Args...); err != nil {
 			return nil, s.writeError(t, dt, cols, vals, err)
 		}
@@ -660,11 +673,19 @@ func (s *Store) Create(ctx context.Context, name string, data map[string]any) (*
 	}
 	switch {
 	case id != nil:
+		q := s.insert(t, cols, vals, "")
 		_, err = s.db.SQL.ExecContext(ctx, q.SQL(), q.Args...)
 	case s.db.Driver == "postgres":
+		q := s.insert(t, cols, vals, "")
 		q.Write(" RETURNING ", s.db.Quote(t.PrimaryKey))
 		err = s.db.SQL.QueryRowContext(ctx, q.SQL(), q.Args...).Scan(&id)
+	case s.db.Driver == "sqlserver":
+		// SQL Server hands back the key it made (an identity, a NEWID())
+		// with OUTPUT; there is no "last insert id".
+		q := s.insert(t, cols, vals, " OUTPUT "+s.column(t.Name, "INSERTED", t.PrimaryKey))
+		err = s.db.SQL.QueryRowContext(ctx, q.SQL(), q.Args...).Scan(&id)
 	default:
+		q := s.insert(t, cols, vals, "")
 		var res sql.Result
 		res, err = s.db.SQL.ExecContext(ctx, q.SQL(), q.Args...)
 		if err == nil {
@@ -682,14 +703,15 @@ func (s *Store) Create(ctx context.Context, name string, data map[string]any) (*
 	return s.Get(ctx, name, readValue(s.kind(t.Name, t.PrimaryKey), id))
 }
 
-// insert is the INSERT of one row's prepared columns and values.
-func (s *Store) insert(t *model.Table, cols []string, vals []any) *db.Query {
+// insert is the INSERT of one row's prepared columns and values; output is
+// SQL Server's OUTPUT clause, which goes before the values, or "".
+func (s *Store) insert(t *model.Table, cols []string, vals []any, output string) *db.Query {
 	q := s.db.NewQuery().Write("INSERT INTO ", s.db.Quote(t.Name))
 	if len(cols) == 0 {
 		if s.db.Driver == "mysql" {
 			return q.Write(" () VALUES ()")
 		}
-		return q.Write(" DEFAULT VALUES")
+		return q.Write(output, " DEFAULT VALUES")
 	}
 	q.Write(" (")
 	for i, c := range cols {
@@ -698,7 +720,7 @@ func (s *Store) insert(t *model.Table, cols []string, vals []any) *db.Query {
 		}
 		q.Write(s.db.Quote(c))
 	}
-	return q.Write(") VALUES (").ArgList(vals).Write(")")
+	return q.Write(")", output, " VALUES (").ArgList(vals).Write(")")
 }
 
 // Update changes the given columns of one row and returns it as stored.
@@ -898,7 +920,7 @@ func (s *Store) Options(ctx context.Context, table, column, search string, ids [
 		like := "%" + db.EscapeLike(strings.TrimSpace(search)) + "%"
 		q.Write(" WHERE ", s.asText(s.db.Quote(r.Display)), " ", s.db.Like(), " ").Arg(like).Write(s.db.LikeEscapeClause())
 	}
-	q.Write(" ORDER BY ", s.db.Quote(r.Display), ", ", s.db.Quote(r.Key), " LIMIT ", strconv.Itoa(limit+1))
+	q.Write(s.db.Page(" ORDER BY "+s.db.Quote(r.Display)+", "+s.db.Quote(r.Key), limit+1, 0))
 	rows, err := s.db.SQL.QueryContext(ctx, q.SQL(), q.Args...)
 	if err != nil {
 		return nil, false, s.dbError(err)
@@ -925,8 +947,11 @@ func (s *Store) Options(ctx context.Context, table, column, search string, ids [
 // asText lets LIKE work on a column that isn't text, such as a numeric code
 // used as a display column, on Postgres, which won't LIKE a number.
 func (s *Store) asText(expr string) string {
-	if s.db.Driver == "postgres" {
+	switch s.db.Driver {
+	case "postgres":
 		return expr + "::text"
+	case "sqlserver":
+		return "CAST(" + expr + " AS NVARCHAR(MAX))"
 	}
 	return expr
 }
@@ -941,7 +966,7 @@ func (s *Store) dbError(err error) error {
 	switch {
 	case db.IsDenied(err):
 		return ErrDenied
-	case strings.Contains(low, "foreign key") || strings.Contains(msg, "SQLSTATE 23503") || strings.Contains(msg, "Error 1451") || strings.Contains(msg, "Error 1452"):
+	case strings.Contains(low, "foreign key") || strings.Contains(low, "reference constraint") || strings.Contains(msg, "SQLSTATE 23503") || strings.Contains(msg, "Error 1451") || strings.Contains(msg, "Error 1452"):
 		return &ConflictError{Message: "The database refused this because it would break a link between tables.", link: true}
 	case strings.Contains(low, "check constraint") || strings.Contains(msg, "SQLSTATE 23514") || strings.Contains(msg, "Error 3819"):
 		return &ConflictError{Message: "The database's rules don't allow this value.", rule: true, check: checkName(msg)}
@@ -953,7 +978,8 @@ func (s *Store) dbError(err error) error {
 
 // uniqueKey is the name a unique-key refusal gives the key: SQLite's
 // "UNIQUE constraint failed: products.name", Postgres's constraint name
-// ("products_name_key"), MySQL's "for key 'products.name'". "" when none.
+// ("products_name_key"), MySQL's "for key 'products.name'", SQL Server's
+// "UNIQUE KEY constraint 'UQ_...'" or "unique index 'ix_...'". "" when none.
 func uniqueKey(msg string) string {
 	if _, rest, ok := strings.Cut(msg, "UNIQUE constraint failed: "); ok {
 		if i := strings.Index(rest, " ("); i >= 0 { // the desktop driver adds the result code: " (2067)"
@@ -961,7 +987,7 @@ func uniqueKey(msg string) string {
 		}
 		return strings.TrimSpace(rest)
 	}
-	for _, mark := range []string{`unique constraint "`, `for key '`} {
+	for _, mark := range []string{`unique constraint "`, `for key '`, `UNIQUE KEY constraint '`, `unique index '`} {
 		if _, rest, ok := strings.Cut(msg, mark); ok {
 			if end := strings.IndexAny(rest, `"'`); end > 0 {
 				return rest[:end]
@@ -974,7 +1000,8 @@ func uniqueKey(msg string) string {
 // checkName is what a CHECK refusal calls the check: SQLite's "CHECK
 // constraint failed: total > 0" (the name, when it has one), Postgres's
 // `violates check constraint "orders_total_check"`, MySQL's "Check
-// constraint 'orders_chk_1' is violated". "" when none.
+// constraint 'orders_chk_1' is violated", SQL Server's `conflicted with the
+// CHECK constraint "ck_total"`. "" when none.
 func checkName(msg string) string {
 	if _, rest, ok := strings.Cut(msg, "CHECK constraint failed: "); ok {
 		if i := strings.LastIndex(rest, " ("); i >= 0 && strings.HasSuffix(rest, ")") && strings.Trim(rest[i+2:len(rest)-1], "0123456789") == "" {
@@ -982,7 +1009,7 @@ func checkName(msg string) string {
 		}
 		return strings.TrimSpace(rest)
 	}
-	for _, mark := range []string{`check constraint "`, `onstraint '`} {
+	for _, mark := range []string{`check constraint "`, `CHECK constraint "`, `onstraint '`} {
 		if _, rest, ok := strings.Cut(msg, mark); ok {
 			if end := strings.IndexAny(rest, `"'`); end > 0 {
 				return rest[:end]

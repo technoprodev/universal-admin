@@ -14,6 +14,9 @@ func IsBadLogin(err error) bool {
 	if num, ok := mysqlError(err); ok {
 		return num == 1045 // access denied: the password is wrong (1044, no right on the database, is IsNoDatabase)
 	}
+	if num, _, ok := mssqlError(err); ok {
+		return num == 18456 // login failed
+	}
 	return strings.Contains(err.Error(), "password authentication failed")
 }
 
@@ -26,6 +29,12 @@ func IsDenied(err error) bool {
 	if num, ok := mysqlError(err); ok {
 		switch num {
 		case 1142, 1143, 1227, 1044: // table, column, operation, database denied
+			return true
+		}
+	}
+	if num, _, ok := mssqlError(err); ok {
+		switch num {
+		case 229, 230, 262, 300: // object, column, statement, server permission denied
 			return true
 		}
 	}
@@ -45,8 +54,8 @@ func IsReadOnlyRefusal(err error) bool {
 }
 
 // Superuser tells whether the connected account can do anything at all:
-// a Postgres superuser, or a MySQL account with every right on every
-// database. SQLite has no accounts, so no.
+// a Postgres superuser, a MySQL account with every right on every
+// database, a SQL Server sysadmin. SQLite has no accounts, so no.
 func (d *DB) Superuser(ctx context.Context) (bool, error) {
 	switch d.Driver {
 	case "postgres":
@@ -70,6 +79,10 @@ func (d *DB) Superuser(ctx context.Context) (bool, error) {
 			}
 		}
 		return false, rows.Err()
+	case "sqlserver":
+		var super bool
+		err := d.SQL.QueryRowContext(ctx, sqlserverSuperuser).Scan(&super)
+		return super, err
 	}
 	return false, nil
 }
@@ -85,6 +98,9 @@ func (d *DB) Databases(ctx context.Context) ([]string, error) {
 		q = `SELECT datname FROM pg_database WHERE datallowconn AND NOT datistemplate AND has_database_privilege(datname, 'CONNECT') ORDER BY datname`
 	case "mysql":
 		q = `SHOW DATABASES` // only those the account has some right on
+	case "sqlserver":
+		// Not master, tempdb, model or msdb; only those the login may enter.
+		q = `SELECT name FROM sys.databases WHERE database_id > 4 AND state = 0 AND HAS_DBACCESS(name) = 1 ORDER BY name`
 	default:
 		return nil, nil
 	}
@@ -123,6 +139,9 @@ func IsNoDatabase(err error) bool {
 	}
 	if num, ok := mysqlError(err); ok {
 		return num == 1049 || num == 1044
+	}
+	if num, _, ok := mssqlError(err); ok {
+		return num == 4060 || num == 4063 || num == 916 // can't open the database; not a user of it
 	}
 	return false
 }

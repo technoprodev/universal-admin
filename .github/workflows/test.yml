@@ -1,0 +1,45 @@
+# Runs the Go tests on SQLite, MySQL, Postgres and SQL Server, and the web
+# app's tests, on every push to main and every pull request: the same as
+# scripts/test.sh without the browser tests.
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Start MySQL, Postgres and SQL Server
+        run: docker compose -p ua-test -f tests/docker-compose.yml up -d --wait
+
+      - name: Go, on every engine
+        env:
+          UA_TEST_MYSQL: mysql://root:testpass@127.0.0.1:3307/ua_test
+          UA_TEST_POSTGRES: postgres://postgres:testpass@127.0.0.1:5433/ua_test?sslmode=disable
+          UA_TEST_SQLSERVER: sqlserver://sa:TestPass_123@127.0.0.1:1434/ua_test
+        run: go test -p 1 ./...
+
+      - name: The browser build still builds
+        run: GOOS=js GOARCH=wasm go build -o /dev/null ./cmd/try
+
+      - name: The web app
+        working-directory: web
+        run: npm ci && npm test

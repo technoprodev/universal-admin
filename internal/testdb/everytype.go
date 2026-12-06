@@ -45,11 +45,23 @@ var EveryType = map[string][]string{
   a_json JSON, a_jsonb JSONB
 )`,
 	},
+	"sqlserver": {
+		`DROP TABLE IF EXISTS kitchen_sink`,
+		`CREATE TABLE kitchen_sink (
+  id INT IDENTITY PRIMARY KEY,
+  a_varchar NVARCHAR(50), a_char NCHAR(3), a_text NVARCHAR(MAX), a_uuid UNIQUEIDENTIFIER,
+  a_byte TINYINT, a_smallint SMALLINT, an_int INT, a_bigint BIGINT,
+  a_decimal DECIMAL(14,4), a_float FLOAT, a_real REAL, a_mny MONEY,
+  a_bit BIT,
+  a_date DATE, a_datetime DATETIME, a_datetime2 DATETIME2, a_datetimeoffset DATETIMEOFFSET, a_time TIME
+)`,
+	},
 }
 
 // EveryTypeDrop removes it again.
 var EveryTypeDrop = map[string][]string{
-	"sqlite":   {`DROP TABLE IF EXISTS kitchen_sink`},
-	"mysql":    {`DROP TABLE IF EXISTS kitchen_sink`},
-	"postgres": {`DROP TABLE IF EXISTS kitchen_sink`, `DROP TYPE IF EXISTS every_state`},
+	"sqlite":    {`DROP TABLE IF EXISTS kitchen_sink`},
+	"mysql":     {`DROP TABLE IF EXISTS kitchen_sink`},
+	"postgres":  {`DROP TABLE IF EXISTS kitchen_sink`, `DROP TYPE IF EXISTS every_state`},
+	"sqlserver": {`DROP TABLE IF EXISTS kitchen_sink`},
 }

@@ -31,6 +31,8 @@ func TestAccessReadsRights(t *testing.T) {
 			setup := map[string][]string{
 				"postgres": {"DROP ROLE IF EXISTS ua_access_probe", "CREATE ROLE ua_access_probe LOGIN", "GRANT SELECT (email) ON customers TO ua_access_probe"},
 				"mysql":    {"DROP USER IF EXISTS 'ua_access_probe'@'%'", "CREATE USER 'ua_access_probe'@'%'", "GRANT SELECT (email) ON customers TO 'ua_access_probe'@'%'"},
+				"sqlserver": {"IF USER_ID('ua_access_probe') IS NOT NULL DROP USER ua_access_probe", "IF SUSER_ID('ua_access_probe') IS NOT NULL DROP LOGIN ua_access_probe",
+					"CREATE LOGIN ua_access_probe WITH PASSWORD = 'Probe_pass1'", "CREATE USER ua_access_probe FOR LOGIN ua_access_probe", "GRANT SELECT ON customers (email) TO ua_access_probe"},
 			}[e.Name]
 			for _, q := range setup {
 				if _, err := d.SQL.ExecContext(ctx, q); err != nil {
@@ -39,8 +41,9 @@ func TestAccessReadsRights(t *testing.T) {
 			}
 			t.Cleanup(func() {
 				cleanup := map[string][]string{
-					"postgres": {"REVOKE ALL ON customers FROM ua_access_probe", "DROP ROLE ua_access_probe"},
-					"mysql":    {"DROP USER 'ua_access_probe'@'%'"},
+					"postgres":  {"REVOKE ALL ON customers FROM ua_access_probe", "DROP ROLE ua_access_probe"},
+					"mysql":     {"DROP USER 'ua_access_probe'@'%'"},
+					"sqlserver": {"DROP USER ua_access_probe", "DROP LOGIN ua_access_probe"},
 				}[e.Name]
 				for _, q := range cleanup {
 					d.SQL.ExecContext(ctx, q)

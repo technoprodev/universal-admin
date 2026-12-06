@@ -85,10 +85,10 @@ func TestManageAnAccount(t *testing.T) {
 				t.Errorf("after taking away: %+v", r)
 			}
 
-			if err := d.SetPassword(ctx, name, "new-pass"); err != nil {
+			if err := d.SetPassword(ctx, name, "New-pass1"); err != nil {
 				t.Fatal(err)
 			}
-			if as, err := openAs(t, e, name, "new-pass"); err != nil {
+			if as, err := openAs(t, e, name, "New-pass1"); err != nil {
 				t.Errorf("the new password works: %v", err)
 			} else {
 				as.Close()
@@ -120,7 +120,7 @@ func TestEveryTableNowAndLater(t *testing.T) {
 				d.DropAccount(ctx, name)
 				d.SQL.ExecContext(ctx, "DROP TABLE IF EXISTS made_later")
 			})
-			if err := d.CreateAccount(ctx, name, "probe-pass"); err != nil {
+			if err := d.CreateAccount(ctx, name, "Probe-pass1"); err != nil {
 				t.Fatal(err)
 			}
 			access, _ := d.Access(ctx)
@@ -134,7 +134,7 @@ func TestEveryTableNowAndLater(t *testing.T) {
 			if _, err := d.SQL.ExecContext(ctx, "CREATE TABLE made_later (id INT PRIMARY KEY)"); err != nil {
 				t.Fatal(err)
 			}
-			as, err := openAs(t, e, name, "probe-pass")
+			as, err := openAs(t, e, name, "Probe-pass1")
 			if err != nil {
 				t.Fatal(err)
 			}

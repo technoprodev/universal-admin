@@ -61,7 +61,8 @@ var ErrAccessHidden = errors.New("your database account can't read the server's 
 
 // ManagesAccounts tells whether the connected account may create accounts
 // and give rights: a Postgres role with CREATEROLE, a MySQL account with
-// CREATE USER. SQLite has no accounts.
+// CREATE USER, a SQL Server account that may make logins and users. SQLite
+// has no accounts.
 func (d *DB) ManagesAccounts(ctx context.Context) (bool, error) {
 	switch d.Driver {
 	case "postgres":
@@ -85,6 +86,10 @@ func (d *DB) ManagesAccounts(ctx context.Context) (bool, error) {
 			}
 		}
 		return false, rows.Err()
+	case "sqlserver":
+		var ok bool
+		err := d.SQL.QueryRowContext(ctx, sqlserverManages).Scan(&ok)
+		return ok, err
 	}
 	return false, nil
 }
@@ -98,6 +103,8 @@ func (d *DB) Access(ctx context.Context) (*Access, error) {
 		accounts, err = d.pgAccess(ctx)
 	case "mysql":
 		accounts, err = d.mysqlAccess(ctx)
+	case "sqlserver":
+		accounts, err = d.sqlserverAccess(ctx)
 	default:
 		return &Access{Accounts: []*Account{}}, nil
 	}

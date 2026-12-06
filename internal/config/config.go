@@ -349,18 +349,21 @@ func (c *Config) QueryLimit() time.Duration {
 }
 
 // Drivers are the database URL schemes Universal Admin understands.
-var Drivers = []string{"sqlite", "mysql", "postgres"}
+var Drivers = []string{"sqlite", "mysql", "postgres", "sqlserver"}
 
 // SplitDatabaseURL returns the driver and the rest, e.g. "sqlite:./app.db"
-// gives ("sqlite", "./app.db"). "postgresql" is accepted as "postgres".
+// gives ("sqlite", "./app.db"). "postgresql" is accepted as "postgres", "mssql" as "sqlserver".
 func SplitDatabaseURL(u string) (driver, rest string, err error) {
 	scheme, rest, ok := strings.Cut(u, ":")
 	if !ok {
 		return "", "", fmt.Errorf("connect: %q needs a driver prefix, e.g. sqlite:./app.db or postgres://ana:secret@localhost/shop", redact(u))
 	}
 	scheme = strings.ToLower(scheme)
-	if scheme == "postgresql" {
+	switch scheme {
+	case "postgresql":
 		scheme = "postgres"
+	case "mssql":
+		scheme = "sqlserver"
 	}
 	if !contains(Drivers, scheme) {
 		return "", "", fmt.Errorf("connect: unknown driver %q (one of %s)", scheme, strings.Join(Drivers, ", "))

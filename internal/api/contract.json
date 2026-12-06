@@ -48,7 +48,8 @@
               "enum": [
                 "sqlite",
                 "mysql",
-                "postgres"
+                "postgres",
+                "sqlserver"
               ]
             },
             "name": {

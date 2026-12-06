@@ -21,7 +21,7 @@ func TestASlowQueryShowsAndStops(t *testing.T) {
 				}
 				return
 			}
-			sleep := map[string]string{"postgres": "SELECT pg_sleep(20)", "mysql": "SELECT SLEEP(20)"}[e.Name]
+			sleep := map[string]string{"postgres": "SELECT pg_sleep(20)", "mysql": "SELECT SLEEP(20)", "sqlserver": "WAITFOR DELAY '00:00:20'"}[e.Name]
 			done := make(chan error, 1)
 			go func() {
 				_, err := d.SQL.ExecContext(ctx, sleep)
