@@ -1,0 +1,30 @@
+name: Something's wrong
+description: A page, a list or a form that doesn't do what it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, and what you saw. A screenshot helps a lot (paste it here).
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: universaladmin.dev/try (and which sample, or your own file), the downloaded program, or Docker.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown at the bottom of the sidebar, or by `universal-admin version`. Leave it empty on /try.
+  - type: input
+    id: database
+    attributes:
+      label: Database
+      description: SQLite, MySQL, MariaDB or PostgreSQL, with its version if you know it.

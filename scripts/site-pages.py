@@ -135,13 +135,14 @@ def header(sections=()):
 
 def footer():
     """The one footer of every page: the name and licence with the credits on
-    one side, the two pages the header doesn't list on the other. GitHub is in
-    the header; nobody reads a changelog from a footer."""
-    return '''<footer class="border-top border-subtle">
+    one side, the two pages the header doesn't list and a way to report a
+    problem (a GitHub issue form) on the other. GitHub is in the header;
+    nobody reads a changelog from a footer."""
+    return f'''<footer class="border-top border-subtle">
   <!-- Written by scripts/site-pages.py: the same footer on every page. -->
   <div class="container-1320 flex flex-wrap flex-items-center flex-justify-between flex-gap-x-16 flex-gap-y-4 padding-x-24 padding-x-16-sm padding-y-20 text-body-3 text-muted">
     <span>Universal Admin · MIT license · Built with Go, Vue and <a class="a text-secondary" href="https://alloyhtml.com">Alloy CSS</a></span>
-    <span><a class="a text-secondary" href="/adminer/">Coming from Adminer</a> · <a class="a text-secondary" href="/security/">How logins stay safe</a></span>
+    <span><a class="a text-secondary" href="/adminer/">Coming from Adminer</a> · <a class="a text-secondary" href="/security/">How logins stay safe</a> · <a class="a text-secondary" href="{GH}/issues/new?template=bug.yml">Report a problem</a></span>
   </div>
 </footer>'''
 

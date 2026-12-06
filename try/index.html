@@ -83,8 +83,15 @@
     </select>
     <div class="flex flex-items-center flex-gap-8 margin-left-auto shrink-0" id="tools" hidden>
       <span class="text-body-3 text-muted hidden-sm" id="note">Changes stay in this browser; Save downloads a copy.</span>
+      <a href="https://github.com/technoprodev/universal-admin/issues/new?template=bug.yml" target="_blank" rel="noopener" class="a text-body-3 text-secondary hidden-sm" data-report>Report a problem</a>
       <button type="button" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 font-weight-600 padding-x-12" id="save"><span class="hidden-sm">Save a copy</span><span class="hidden-sm-greater">Save</span></button>
-      <a href="./" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12" id="another"><span class="hidden-sm">Open another file</span><span class="hidden-sm-greater">Open</span></a>
+      <a href="./" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 hidden-sm" id="another" data-another>Open another file</a>
+      <!-- On a phone the bar has no room: Open and Report go in a sheet (Alloy's popover menu). -->
+      <button type="button" popovertarget="try-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 hidden-sm-greater" aria-label="More">&middot;&middot;&middot;</button>
+      <nav id="try-menu" popover class="menu padding-8 bg-raised border border-subtle rounded-12 shadow-3" aria-label="More">
+        <a href="./" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface" data-another>Open another file</a>
+        <a href="https://github.com/technoprodev/universal-admin/issues/new?template=bug.yml" target="_blank" rel="noopener" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface" data-report>Report a problem</a>
+      </nav>
     </div>
   </div>
 </header>
@@ -200,6 +207,9 @@ async function start(wasm, name, page) {
   $('what').hidden = !!openedSample
   $('demo').hidden = !openedSample
   if (openedSample) $('demo').value = openedSample
+  // A report says where it came from, so the form arrives half filled in.
+  const where = 'universaladmin.dev/try, ' + (openedSample ? 'sample: ' + $('demo').selectedOptions[0].textContent : 'my own file')
+  document.querySelectorAll('[data-report]').forEach((a) => { a.href = a.href.split('?')[0] + '?' + new URLSearchParams({ template: 'bug.yml', where }) })
   $('tools').hidden = false
   delete document.documentElement.dataset.reopening
   $('app').hidden = false
@@ -309,7 +319,7 @@ $('save').onclick = () => {
   $('note').textContent = 'Saved a copy. Later changes stay in this browser too.'
 }
 
-$('another').onclick = async (e) => { e.preventDefault(); await forget(); location.href = './' }
+document.querySelectorAll('[data-another]').forEach((a) => { a.onclick = async (e) => { e.preventDefault(); await forget(); location.href = './' } })
 
 const readFile = async (file) => { track('Open file'); open(new Uint8Array(await file.arrayBuffer()), file.name) }
 $('file').onchange = (e) => e.target.files[0] && readFile(e.target.files[0])

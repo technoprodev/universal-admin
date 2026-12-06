@@ -1,0 +1,11 @@
+name: An idea
+description: Something it could do, or do better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: What you're trying to do, and where the admin gets in the way.
+    validations:
+      required: true
