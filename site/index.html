@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>Universal Admin: an admin panel for your database, in one file</title>
-  <meta name="description" content="Point it at SQLite, MySQL or PostgreSQL and get lists, filters, forms and links between tables in a calm web UI. One file: no PHP, no web server, no database of its own.">
+  <meta name="description" content="Point it at SQLite, MySQL, PostgreSQL or SQL Server and get lists, filters, forms and links between tables in a calm web UI. One file: no PHP, no web server, no database of its own.">
   <link rel="canonical" href="https://universaladmin.dev/">
   <meta property="og:url" content="https://universaladmin.dev/">
   <meta property="og:title" content="Universal Admin">
@@ -23,7 +23,7 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "Universal Admin",
-    "description": "An admin panel for your database, in one file. Point it at SQLite, MySQL or PostgreSQL and get lists, filters, forms and links between tables in a web UI your team can use. Inspired by Adminer, made for people.",
+    "description": "An admin panel for your database, in one file. Point it at SQLite, MySQL, PostgreSQL or SQL Server and get lists, filters, forms and links between tables in a web UI your team can use. Inspired by Adminer, made for people.",
     "url": "https://universaladmin.dev/",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Linux, macOS, Windows",
@@ -129,7 +129,7 @@
     <div class="text-center margin-bottom-40" style="max-width: 760px; margin-left: auto; margin-right: auto">
       <span class="inline-flex flex-items-center height-24px padding-x-8 rounded-4 text-body-3 font-weight-600 bg-primary-light-1 text-primary-1 margin-bottom-16">Open source · MIT</span>
       <h1 class="h2 h3-sm font-weight-700 text-primary margin-bottom-16">An admin panel for your database, in one file.</h1>
-      <p class="text-body-1 text-secondary margin-bottom-24">Point it at SQLite, MySQL or PostgreSQL. Get lists, filters, forms and links between tables in a calm web UI that works on a phone. Run it on your laptop, or on a server for your whole team. No PHP, no web server, no Node, no database of its own.</p>
+      <p class="text-body-1 text-secondary margin-bottom-24">Point it at SQLite, MySQL, PostgreSQL or SQL Server. Get lists, filters, forms and links between tables in a calm web UI that works on a phone. Run it on your laptop, or on a server for your whole team. No PHP, no web server, no Node, no database of its own.</p>
       <div class="flex flex-justify-center flex-gap-8 flex-wrap margin-bottom-24">
         <a href="#start" class="button bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 padding-x-20">Get started</a>
         <a href="try/" class="button bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-20">Try it on your SQLite file</a>
@@ -390,9 +390,10 @@ go build ./cmd/universal-admin</code></pre>
 <button type="button" data-copy="short run command" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 absolute" style="top: 12px; right: 12px">Copy</button>
 </div>
       <!-- One address per line, so none breaks in the middle. -->
-      <p class="text-body-2 text-secondary margin-bottom-8">MySQL and SQLite addresses look like this:</p>
+      <p class="text-body-2 text-secondary margin-bottom-8">MySQL, SQL Server and SQLite addresses look like this:</p>
       <div class="margin-bottom-32">
         <div class="flex flex-wrap flex-items-baseline flex-gap-x-16 padding-y-4"><span class="text-body-2 font-weight-600 text-primary width-100-sm" style="min-width: 140px">MySQL, MariaDB</span><code class="text-secondary text-nowrap">mysql://ana:secret@localhost:3306/shop</code></div>
+        <div class="flex flex-wrap flex-items-baseline flex-gap-x-16 padding-y-4"><span class="text-body-2 font-weight-600 text-primary width-100-sm" style="min-width: 140px">SQL Server</span><code class="text-secondary text-nowrap">sqlserver://ana:secret@localhost/shop</code></div>
         <div class="flex flex-wrap flex-items-baseline flex-gap-x-16 padding-y-4"><span class="text-body-2 font-weight-600 text-primary width-100-sm" style="min-width: 140px">SQLite</span><code class="text-secondary text-nowrap">sqlite:./app.db</code><span class="text-body-2 text-muted">a file: no account, no login</span></div>
       </div>
 
