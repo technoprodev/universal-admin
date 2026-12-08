@@ -4,6 +4,7 @@ Each release's notes. The release workflow publishes a version's section as its 
 
 ## Unreleased
 
+- `universal-admin mcp`: AI tools that speak MCP (Claude Code, Claude Desktop, Cursor) read the database through the admin, read-only: list tables, describe one, list and search rows with links named, get a row, run a SELECT. The config's hidden tables and columns stay hidden, the account's own rights apply, and superuser accounts are refused unless allowed.
 - Excel downloads: a list (as filtered, every row) and a query's result download as a real .xlsx file, numbers as numbers, the header bold and kept in view, each link's name beside its id. CSV stays.
 - The query editor suggests table and column names as you type: tables after FROM or JOIN, a table's columns after its name or alias and a dot, the statement's columns anywhere else. Arrows move, Tab or Enter picks.
 - Copy for AI on the query page: the tables and columns your account can see (types, keys, links, choices, comments; hidden columns left out), to paste into an AI so it writes SQL for this database without being given any access.

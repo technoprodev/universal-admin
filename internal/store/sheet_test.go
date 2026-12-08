@@ -43,7 +43,7 @@ func TestListAsExcel(t *testing.T) {
 		for _, want := range []string{
 			`<c r="A1" t="inlineStr" s="1"><is><t xml:space="preserve">id</t></is></c>`, // the header, bold
 			`<c r="C1" t="inlineStr" s="1"><is><t xml:space="preserve">customer_id (name)</t></is></c>`,
-			`<c r="A2"><v>1</v></c>`, // a number
+			`<c r="A2"><v>1</v></c>`,                // a number
 			`<t xml:space="preserve">ana@x.com</t>`, // the link's name
 			`<v>100.5`,                              // a decimal, as a number (100.50 or 100.5)
 		} {
