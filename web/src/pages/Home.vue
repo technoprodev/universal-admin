@@ -91,6 +91,11 @@ const tableLabel = (name) => byName(name)?.label || name
         <span class="grow-1 min-width-0 text-secondary text-ellipsis" :class="{ skeleton: !setup }">{{ login || 'Logged in as someone' }}</span>
         <router-link v-if="state.schema?.people" to="/people" class="a shrink-0">Manage people</router-link>
       </div>
+      <div class="flex flex-items-center flex-gap-8 padding-y-12 border-top border-subtle">
+        <Icon name="spark" :size="16" class="text-muted shrink-0" />
+        <span class="grow-1 min-width-0 text-secondary text-ellipsis">Give an AI the table names, or let it read, read-only</span>
+        <router-link to="/ai" class="a shrink-0">Use with AI</router-link>
+      </div>
     </div>
 
     <div class="relative margin-bottom-24">

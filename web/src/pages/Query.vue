@@ -2,7 +2,7 @@
 import { computed, reactive, ref, watch, nextTick } from 'vue'
 import { api, save } from '../api.js'
 import { state, toast } from '../state.js'
-import { statements, statementAt, schemaForAI, suggest } from '../sql.js'
+import { statements, statementAt, suggest } from '../sql.js'
 import PageHeader from '../components/PageHeader.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import Icon from '../components/Icon.vue'
@@ -291,12 +291,19 @@ function keydown(e) {
     runCurrent()
     return
   }
+  // Ctrl+Space asks for names wherever the cursor is.
+  if (e.ctrlKey && (e.key === ' ' || e.code === 'Space')) {
+    e.preventDefault()
+    updateHints(null, true)
+    return
+  }
   // The names offered while typing: arrows move, Tab or Enter picks, Esc closes.
   if (!hints.items.length) return
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault()
     const n = hints.items.length
     hints.active = (hints.active + (e.key === 'ArrowDown' ? 1 : n - 1)) % n
+    nextTick(() => document.querySelector('[aria-label=Names] [aria-selected=true]')?.scrollIntoView({ block: 'nearest' }))
   } else if (e.key === 'Tab' || e.key === 'Enter') {
     e.preventDefault()
     pick(hints.items[hints.active])
@@ -312,10 +319,10 @@ const hints = reactive({ items: [], active: 0, from: 0, to: 0, left: 0, top: 0 }
 function closeHints() {
   hints.items = []
 }
-function updateHints(e) {
+function updateHints(e, force = false) {
   const el = editor.value
   if (!el || (e && e.inputType && e.inputType.startsWith('delete'))) return closeHints()
-  const r = suggest(script.value, el.selectionStart, state.schema)
+  const r = suggest(script.value, el.selectionStart, state.schema, force ? 100 : 8, force) // asked for: all of them, in a scrolling list
   if (!r.items.length || el.selectionStart !== el.selectionEnd) return closeHints()
   const at = caretAt(el, r.from)
   Object.assign(hints, { items: r.items, active: 0, from: r.from, to: r.to, left: Math.max(0, Math.min(at.left, el.clientWidth - 260)), top: at.top })
@@ -346,25 +353,6 @@ function caretAt(el, pos) {
   const at = { left: mark.offsetLeft - el.scrollLeft, top: mark.offsetTop - el.scrollTop + line + 2 }
   copy.remove()
   return at
-}
-
-// copyForAI puts the tables and columns this account can see on the
-// clipboard, to paste into an AI that then writes SQL for this database.
-// The AI gets the names, not any access.
-async function copyForAI() {
-  let db = {}
-  try {
-    db = (await api.setup()).database || {}
-  } catch {
-    // without the engine's name the list is still useful
-  }
-  const n = state.schema?.tables?.length || 0
-  try {
-    await navigator.clipboard.writeText(schemaForAI(state.schema, db))
-    toast(`Copied ${n} ${n === 1 ? 'table' : 'tables'} for your AI: paste it in. It gets the names, not access.`, 'done')
-  } catch {
-    toast("Your browser didn't allow copying.", 'error')
-  }
 }
 
 async function download(format) {
@@ -473,11 +461,8 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
         <Icon name="download" :size="14" /> Download Excel
       </button>
       <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" @click="download('csv')">CSV</button>
-      <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12" title="The tables and columns you can see, to paste into an AI so it writes SQL for this database" @click="copyForAI">
-        <Icon name="copy" :size="14" /> Copy for AI
-      </button>
       <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" title="Empty this tab: its script and its result" @click="clearTab">Clear</button>
-      <span class="text-body-3 text-muted margin-left-auto hidden-sm">Ctrl+Enter runs the statement your cursor is in, or the selection. Tab picks a suggested name. Saved in this browser.</span>
+      <span class="text-body-3 text-muted margin-left-auto hidden-sm">Ctrl+Enter runs the statement your cursor is in, or the selection. Names are suggested as you type, or with Ctrl+Space. Saved in this browser.</span>
     </div>
 
     <p v-if="running" class="text-body-2 text-muted">Running...</p>
