@@ -81,16 +81,17 @@ const desktopJSON = computed(() =>
       <h2 class="text-body-1 font-weight-700 text-primary margin-bottom-4">Connect Claude, Cursor and other AI tools</h2>
       <p class="text-body-2 text-secondary margin-bottom-16">Tools that speak MCP read the database themselves through Universal Admin: they list tables, search rows with links by name, and run SELECTs. They never change anything. They read as the account in the address, so its rights decide what they see: use an account made for the AI, with only view rights<template v-if="state.schema?.people"> (<router-link to="/people" class="a">Manage people</router-link> makes one)</template>.</p>
       <template v-if="address">
-        <p class="text-body-2 font-weight-600 text-primary margin-bottom-8">Claude Code</p>
-        <div class="flex flex-items-start flex-gap-8 margin-bottom-16">
-          <pre class="grow-1 min-width-0 bg-surface border border-subtle rounded-8 padding-12 text-body-3 overflow-auto" style="white-space: pre-wrap; overflow-wrap: anywhere">{{ claudeCode }}</pre>
-          <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12 shrink-0" @click="copy(claudeCode, 'the command')">Copy</button>
+        <!-- Each block's Copy sits on its heading's row, so the code gets the full width. -->
+        <div class="flex flex-items-center flex-justify-between flex-gap-8 margin-bottom-8">
+          <p class="text-body-2 font-weight-600 text-primary">Claude Code</p>
+          <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12 shrink-0" @click="copy(claudeCode, 'the command')"><Icon name="copy" :size="14" /> Copy</button>
         </div>
-        <p class="text-body-2 font-weight-600 text-primary margin-bottom-8">Claude Desktop, Cursor and others: their MCP settings file</p>
-        <div class="flex flex-items-start flex-gap-8 margin-bottom-12">
-          <pre class="grow-1 min-width-0 bg-surface border border-subtle rounded-8 padding-12 text-body-3 overflow-auto">{{ desktopJSON }}</pre>
-          <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12 shrink-0" @click="copy(desktopJSON, 'the settings')">Copy</button>
+        <pre class="bg-surface border border-subtle rounded-8 padding-12 text-body-3 overflow-auto margin-bottom-16" style="white-space: pre-wrap; overflow-wrap: anywhere">{{ claudeCode }}</pre>
+        <div class="flex flex-items-center flex-justify-between flex-gap-8 margin-bottom-8">
+          <p class="text-body-2 font-weight-600 text-primary min-width-0">Claude Desktop, Cursor and others: their MCP settings file</p>
+          <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12 shrink-0" @click="copy(desktopJSON, 'the settings')"><Icon name="copy" :size="14" /> Copy</button>
         </div>
+        <pre class="bg-surface border border-subtle rounded-8 padding-12 text-body-3 overflow-auto margin-bottom-12">{{ desktopJSON }}</pre>
         <p class="text-body-3 text-muted">Put in the path to the program and the account's password. Hidden columns are hidden from lists, not from SQL: to keep the AI from a column, take the account's right to it away.</p>
       </template>
     </section>
