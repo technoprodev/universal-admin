@@ -3,6 +3,7 @@
 //	universal-admin                         use ./config.yaml
 //	universal-admin --db sqlite:./app.db    no config file needed
 //	universal-admin schema                  print the config's JSON Schema
+//	universal-admin mcp --db URL            let an AI tool read it, read-only
 package main
 
 import (
@@ -43,6 +44,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 			return runInit(args[1:], stdout, stderr)
 		case "check":
 			return runCheck(args[1:], stdout, stderr)
+		case "mcp":
+			return runMCP(args[1:], stdin, stdout, stderr)
 		case "schema":
 			_, err := stdout.Write(config.JSONSchema)
 			return err
@@ -69,6 +72,7 @@ Usage:
   universal-admin [flags]          serve the admin
   universal-admin init --db URL    write a config file with everything found in the database
   universal-admin check            check config.yaml, and the tables and columns it names
+  universal-admin mcp --db URL     let an AI tool read the database, read-only (MCP on stdin/stdout)
   universal-admin schema           print the config file's JSON Schema
   universal-admin version
 

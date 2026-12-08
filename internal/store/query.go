@@ -396,7 +396,6 @@ func plainValue(v any) any {
 	return fmt.Sprint(v)
 }
 
-
 // queryError keeps the database's own message for a mistake in the SQL (a
 // typo is the person's to fix) but words a refusal of rights plainly.
 func (s *Store) queryError(err error) error {

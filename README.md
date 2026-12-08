@@ -217,6 +217,16 @@ views:
 
 The totals are `count`, `sum(column)`, `avg(column)`, `min(column)` and `max(column)`, where a column can again come through links.
 
+## Letting your AI read it
+
+`universal-admin mcp` lets an AI tool (Claude Code, Claude Desktop, Cursor, anything that speaks MCP) read the database through the admin. It sees what a person would see: the tables and columns the config shows, links with their names, secrets hidden. It is read-only: it can list tables, describe one, list and search rows, get a row, and run a SELECT; a statement that would change data is refused. It reads as the account in the address, whose own rights still apply, so give it an account made for it, with only the rights the AI should have (the People page makes one). Superuser accounts are refused unless the config allows them.
+
+```
+claude mcp add shop -- /path/to/universal-admin mcp --db postgres://ai_reader:pw@localhost/shop
+```
+
+With a config file, add `--config config.yaml`: its labels, hidden tables and columns, and `query: off` (no SQL at all) apply. Hidden columns are hidden from lists, not from SQL: to keep the AI from reading a column, take the account's right to it away.
+
 ## Running it on a server
 
 It's one program: copy the binary and the config, and start it as a service.
