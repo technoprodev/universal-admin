@@ -71,6 +71,18 @@ test('elsewhere, the columns of the tables the statement names, then tables', ()
   expect(names(at('SELECT * FROM orders WHERE cu|'))).toBe('customer_id,customers,customer_tags')
 })
 
+test('while the statement names no table, a typed word finds columns of every table', () => {
+  expect(names(at('SELECT em|'))).toBe('email')
+  expect(at('SELECT cr|').items[0]).toEqual({ name: 'created_at', kind: 'column', of: '2 tables' })
+})
+
+test('asked for (Ctrl+Space) with nothing typed: the named tables\' columns, or the tables after FROM', () => {
+  const ask = (script) => suggest(script.replace('|', ''), script.indexOf('|'), shop, 8, true)
+  expect(names(ask('SELECT | FROM orders'))).toBe('id,customer_id,total,created_at,customers,customer_tags,orders')
+  expect(names(ask('SELECT * FROM |'))).toBe('customers,customer_tags,orders')
+  expect(names(at('SELECT | FROM orders'))).toBe('') // not unasked
+})
+
 test('nothing inside a string or a comment, or for a finished word', () => {
   expect(names(at("SELECT * FROM orders WHERE note = 'cu|"))).toBe('')
   expect(names(at('-- cu|'))).toBe('')

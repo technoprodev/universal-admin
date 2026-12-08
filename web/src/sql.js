@@ -95,9 +95,11 @@ const tableRefs = /\b(?:from|join|update|into)\s+[`"[]?(\w+)[`"\]]?(?:\s+(?:as\s
 // suggest offers table and column names for the word being typed at cursor:
 // after FROM or JOIN, the tables; after "o." (an alias or a table), that
 // table's columns; anywhere else, the columns of the tables the statement
-// names, then the tables. Nothing inside a string or a comment. It returns
-// the range the chosen name replaces and up to max names.
-export function suggest(script, cursor, schema, max = 8) {
+// names (of every table while it names none yet), then the tables. Nothing
+// inside a string or a comment. Without a word typed, it offers names only
+// when asked (force: Ctrl+Space) or after a dot. It returns the range the
+// chosen name replaces and up to max names.
+export function suggest(script, cursor, schema, max = 8, force = false) {
   const tables = schema?.tables || []
   const none = { from: cursor, to: cursor, items: [] }
   const st = statementAt(script, cursor)
@@ -125,21 +127,24 @@ export function suggest(script, cursor, schema, max = 8) {
     if (!t) return none
     items = t.columns.filter((c) => !word || starts(c.name)).map((c) => ({ name: c.name, kind: 'column', of: t.name }))
   } else {
-    if (!word) return none
+    if (!word && !force) return none
     const tableItems = tables.filter((t) => starts(t.name)).map((t) => ({ name: t.name, kind: 'table' }))
     if (tableWords.test(before.slice(0, from))) {
       items = tableItems
     } else {
-      const seen = new Set()
-      const columnItems = []
-      for (const t of new Set(refs.values())) {
+      // The statement's tables; while it names none, every table (only for
+      // a typed word: all columns of all tables would be no help).
+      const sources = refs.size ? [...new Set(refs.values())] : word ? tables : []
+      const byName = new Map()
+      for (const t of sources) {
         for (const c of t.columns) {
-          if (starts(c.name) && !seen.has(c.name)) {
-            seen.add(c.name)
-            columnItems.push({ name: c.name, kind: 'column', of: t.name })
-          }
+          if (!starts(c.name)) continue
+          const seen = byName.get(c.name)
+          if (seen) seen.in++
+          else byName.set(c.name, { name: c.name, kind: 'column', of: t.name, in: 1 })
         }
       }
+      const columnItems = [...byName.values()].map(({ in: n, ...item }) => (n > 1 ? { ...item, of: `${n} tables` } : item))
       items = [...columnItems, ...tableItems]
     }
   }
