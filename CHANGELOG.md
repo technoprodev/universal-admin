@@ -2,7 +2,7 @@
 
 Each release's notes. The release workflow publishes a version's section as its notes on GitHub, so each version gets a `## <version>` heading.
 
-## Unreleased
+## 1.3.1
 
 - A Use with AI page (in the sidebar and on the home page): copy the tables you pick, as text for any AI, and the ready command and settings to connect Claude Code, Claude Desktop or Cursor read-only. Copy for AI moved there from the query page, whose buttons now act only on its own tab.
 - The query editor suggests columns of every table while the statement names none yet, and Ctrl+Space lists names wherever the cursor is.
