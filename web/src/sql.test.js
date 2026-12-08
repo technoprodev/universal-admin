@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { statements, statementAt } from './sql.js'
+import { statements, statementAt, schemaForAI, suggest } from './sql.js'
 
 const texts = (script) => statements(script).map((s) => s.text)
 
@@ -39,4 +39,74 @@ test('a selection runs exactly what is selected', () => {
 
 test('nothing to run gives null', () => {
   expect(statementAt('   \n-- only a note', 3)).toBe(null)
+})
+
+const shop = {
+  tables: [
+    { name: 'customers', columns: [{ name: 'id' }, { name: 'email' }, { name: 'outlet_id' }, { name: 'created_at' }] },
+    { name: 'customer_tags', columns: [{ name: 'customer_id' }, { name: 'tag_id' }] },
+    { name: 'orders', columns: [{ name: 'id' }, { name: 'customer_id' }, { name: 'total' }, { name: 'created_at' }] },
+  ],
+}
+const names = (r) => r.items.map((i) => i.name).join(',')
+const at = (script) => {
+  const cursor = script.indexOf('|')
+  return suggest(script.replace('|', ''), cursor, shop)
+}
+
+test('after FROM or JOIN, the tables that start with what is typed', () => {
+  expect(names(at('SELECT * FROM cus|'))).toBe('customers,customer_tags')
+  expect(names(at('SELECT * FROM orders o JOIN cu|'))).toBe('customers,customer_tags')
+})
+
+test("after an alias or a table and a dot, that table's columns", () => {
+  expect(names(at('SELECT o.| FROM orders o'))).toBe('id,customer_id,total,created_at')
+  expect(names(at('SELECT o.cu| FROM orders o'))).toBe('customer_id')
+  expect(names(at('SELECT customers.em| FROM customers'))).toBe('email')
+  expect(names(at('SELECT x.| FROM orders o'))).toBe('')
+})
+
+test('elsewhere, the columns of the tables the statement names, then tables', () => {
+  expect(names(at('SELECT cr| FROM orders'))).toBe('created_at')
+  expect(names(at('SELECT * FROM orders WHERE cu|'))).toBe('customer_id,customers,customer_tags')
+})
+
+test('nothing inside a string or a comment, or for a finished word', () => {
+  expect(names(at("SELECT * FROM orders WHERE note = 'cu|"))).toBe('')
+  expect(names(at('-- cu|'))).toBe('')
+  expect(names(at('SELECT total| FROM orders'))).toBe('')
+})
+
+test('the range to replace covers the whole word around the cursor', () => {
+  const r = at('SELECT * FROM cus|tom')
+  expect([r.from, r.to]).toEqual([14, 20])
+})
+
+test('the schema for an AI names the engine, each visible column, links, choices and keys', () => {
+  const schema = {
+    tables: [
+      {
+        name: 'orders',
+        comment: 'What people bought',
+        primary_key: 'id',
+        unique_together: [['outlet_id', 'number']],
+        columns: [
+          { name: 'id', type: 'int' },
+          { name: 'outlet_id', type: 'int', relation: { table: 'outlets', key: 'id' }, required: true },
+          { name: 'number', type: 'string' },
+          { name: 'status', type: 'enum', options: [{ value: 'paid', label: 'Paid' }, 'refunded'], comment: 'set by the till' },
+        ],
+      },
+    ],
+  }
+  expect(schemaForAI(schema, { driver: 'postgres', version: '16.4', name: 'shop' })).toBe(
+    'Database: PostgreSQL 16.4 (shop). Write SQL for it.\n' +
+      'Tables and columns I can see (hidden columns are left out):\n\n' +
+      'orders -- What people bought\n' +
+      '  id int, key\n' +
+      '  outlet_id links to outlets.id, required\n' +
+      '  number string\n' +
+      '  status enum, one of: paid, refunded, -- set by the till\n' +
+      '  unique together: outlet_id, number\n',
+  )
 })

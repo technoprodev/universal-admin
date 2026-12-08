@@ -71,13 +71,13 @@ func TestQueryMistakesShowTheDatabasesMessage(t *testing.T) {
 func TestQueryCSV(t *testing.T) {
 	each(t, func(t *testing.T, s *store.Store) {
 		var b strings.Builder
-		if err := s.QueryCSV(ctx, "SELECT id, email FROM customers ORDER BY id", 10*time.Second, &b); err != nil {
+		if err := s.QueryExport(ctx, "SELECT id, email FROM customers ORDER BY id", 10*time.Second, store.NewCSV(&b)); err != nil {
 			t.Fatal(err)
 		}
 		if b.String() != "id,email\n1,ana@x.com\n2,budi@x.com\n3,cici@x.com\n" {
 			t.Errorf("csv:\n%s", b.String())
 		}
-		if err := s.QueryCSV(ctx, "DELETE FROM orders", 10*time.Second, &b); !errors.Is(err, store.ErrQueryReadOnly) {
+		if err := s.QueryExport(ctx, "DELETE FROM orders", 10*time.Second, store.NewCSV(&b)); !errors.Is(err, store.ErrQueryReadOnly) {
 			t.Errorf("a download never changes data: %v", err)
 		}
 	})

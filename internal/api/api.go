@@ -8,6 +8,7 @@
 //	GET    /api/stats                            each table's rows (estimated when big) and size
 //	POST   /api/tables/{table}/list              {page, per_page, sort, search, filters, parent}
 //	POST   /api/tables/{table}/csv               {sort, search, filters}: every row, as CSV
+//	POST   /api/tables/{table}/xlsx              {sort, search, filters}: every row, as an Excel file
 //	POST   /api/tables/{table}/rows              create
 //	GET    /api/tables/{table}/rows/{id}
 //	PATCH  /api/tables/{table}/rows/{id}         change some columns
@@ -30,6 +31,7 @@
 //	GET    /api/processes                        queries running in the database (config processes: true)
 //	POST   /api/processes/{id}/stop              stop one
 //	POST   /api/query/csv                        {sql}: every row, as CSV
+//	POST   /api/query/xlsx                       {sql}: every row, as an Excel file
 //
 // Errors are {"error": "...", "fields": {"column": "what is wrong"}}.
 package api
@@ -93,7 +95,8 @@ func New(cfg *config.Config, accounts *workspace.Manager, web http.Handler, secr
 		s.respond(w, http.StatusOK, map[string]any{"tables": st}, err)
 	})
 	guarded("POST /api/tables/{table}/list", s.list)
-	guarded("POST /api/tables/{table}/csv", s.listCSV)
+	guarded("POST /api/tables/{table}/csv", s.listDownload("csv"))
+	guarded("POST /api/tables/{table}/xlsx", s.listDownload("xlsx"))
 	guarded("POST /api/tables/{table}/rows", s.create)
 	guarded("GET /api/tables/{table}/rows/{id}", s.get)
 	guarded("GET /api/tables/{table}/rows/{id}/related", s.relatedCounts)
@@ -115,7 +118,8 @@ func New(cfg *config.Config, accounts *workspace.Manager, web http.Handler, secr
 	guarded("POST /api/query", s.query)
 	guarded("GET /api/processes", s.processes)
 	guarded("POST /api/processes/{id}/stop", s.stopProcess)
-	guarded("POST /api/query/csv", s.queryCSV)
+	guarded("POST /api/query/csv", s.queryDownload("csv"))
+	guarded("POST /api/query/xlsx", s.queryDownload("xlsx"))
 	open("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "no such API endpoint: "+r.Method+" "+r.URL.Path, nil)
 	})
@@ -712,58 +716,78 @@ func (s *Server) query(w http.ResponseWriter, r *http.Request) {
 	s.respond(w, http.StatusOK, res, err)
 }
 
-// queryCSV sends every row of a reading statement as a CSV download. Errors
-// before the first row still come back as JSON.
-func (s *Server) queryCSV(w http.ResponseWriter, r *http.Request) {
-	body, ok := s.queryBody(w, r)
-	if !ok {
-		return
-	}
-	out := &lazyCSV{w: w, name: "query.csv"}
-	err := ws(r).Store.QueryCSV(r.Context(), body.SQL, s.cfg.QueryLimit(), out)
-	if err == nil || out.started {
-		if err != nil {
-			s.log.Error("query csv", "err", err)
+// queryDownload sends every row of a reading statement as a CSV or Excel
+// download. Errors before the first row still come back as JSON.
+func (s *Server) queryDownload(format string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		body, ok := s.queryBody(w, r)
+		if !ok {
+			return
 		}
-		return
+		out := &lazyDownload{w: w, name: "query." + format, format: format}
+		err := ws(r).Store.QueryExport(r.Context(), body.SQL, s.cfg.QueryLimit(), out.sheet("Query"))
+		if err == nil || out.started {
+			if err != nil {
+				s.log.Error("query download", "err", err)
+			}
+			return
+		}
+		if errors.Is(err, store.ErrQueryReadOnly) {
+			writeError(w, http.StatusForbidden, "A download only reads, and this query changes data.", nil)
+			return
+		}
+		s.respond(w, http.StatusOK, nil, err)
 	}
-	if errors.Is(err, store.ErrQueryReadOnly) {
-		writeError(w, http.StatusForbidden, "A download only reads, and this query changes data.", nil)
-		return
-	}
-	s.respond(w, http.StatusOK, nil, err)
 }
 
-// listCSV sends a table's list as filtered, every row, as a CSV download.
-func (s *Server) listCSV(w http.ResponseWriter, r *http.Request) {
-	var p store.ListParams
-	if !s.decodeOptional(w, r, &p) {
-		return
-	}
-	table := r.PathValue("table")
-	out := &lazyCSV{w: w, name: table + ".csv"}
-	err := ws(r).Store.ListCSV(r.Context(), table, p, out)
-	if err == nil || out.started {
-		if err != nil {
-			s.log.Error("list csv", "err", err)
+// listDownload sends a table's list as filtered, every row, as a CSV or
+// Excel download.
+func (s *Server) listDownload(format string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var p store.ListParams
+		if !s.decodeOptional(w, r, &p) {
+			return
 		}
-		return
+		table := r.PathValue("table")
+		out := &lazyDownload{w: w, name: table + "." + format, format: format}
+		err := ws(r).Store.ListExport(r.Context(), table, p, out.sheet(table))
+		if err == nil || out.started {
+			if err != nil {
+				s.log.Error("list download", "err", err)
+			}
+			return
+		}
+		s.respond(w, http.StatusOK, nil, err)
 	}
-	s.respond(w, http.StatusOK, nil, err)
 }
 
-// lazyCSV sets the download's headers on the first write, so an error that
-// comes before any row can still be sent as JSON.
-type lazyCSV struct {
+// lazyDownload sets the download's headers on the first write, so an error
+// that comes before any row can still be sent as JSON.
+type lazyDownload struct {
 	w       http.ResponseWriter
 	name    string
+	format  string // csv or xlsx
 	started bool
 }
 
-func (l *lazyCSV) Write(p []byte) (int, error) {
+var downloadType = map[string]string{
+	"csv":  "text/csv; charset=utf-8",
+	"xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+}
+
+// sheet is where the rows go, in the download's format; title names an
+// Excel file's sheet.
+func (l *lazyDownload) sheet(title string) store.Sheet {
+	if l.format == "xlsx" {
+		return store.NewXLSX(l, title)
+	}
+	return store.NewCSV(l)
+}
+
+func (l *lazyDownload) Write(p []byte) (int, error) {
 	if !l.started {
 		l.started = true
-		l.w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+		l.w.Header().Set("Content-Type", downloadType[l.format])
 		l.w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": l.name}))
 		l.w.Header().Set("Cache-Control", "no-store")
 		l.w.WriteHeader(http.StatusOK)

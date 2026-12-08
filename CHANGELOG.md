@@ -2,6 +2,12 @@
 
 Each release's notes. The release workflow publishes a version's section as its notes on GitHub, so each version gets a `## <version>` heading.
 
+## Unreleased
+
+- Excel downloads: a list (as filtered, every row) and a query's result download as a real .xlsx file, numbers as numbers, the header bold and kept in view, each link's name beside its id. CSV stays.
+- The query editor suggests table and column names as you type: tables after FROM or JOIN, a table's columns after its name or alias and a dot, the statement's columns anywhere else. Arrows move, Tab or Enter picks.
+- Copy for AI on the query page: the tables and columns your account can see (types, keys, links, choices, comments; hidden columns left out), to paste into an AI so it writes SQL for this database without being given any access.
+
 ## 1.2.0
 
 - SQL Server: point it at `sqlserver://ana:secret@localhost/shop`. Everything works as on the other databases: links by name, choices read from CHECK lists, column comments as help, logins with database accounts, the People page (a login and a user per account), the query page and running queries with Stop.

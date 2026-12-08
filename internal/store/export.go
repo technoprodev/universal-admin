@@ -2,21 +2,19 @@ package store
 
 import (
 	"context"
-	"encoding/csv"
 	"encoding/json"
-	"fmt"
-	"io"
 
 	"github.com/technoprodev/universal-admin/internal/dbschema"
 )
 
-// MaxExport is the most rows one CSV download carries.
+// MaxExport is the most rows one download carries.
 const MaxExport = 100000
 
-// ListCSV writes every row of a table's list, filtered, searched and sorted
-// as on screen, as CSV. The header is the column names, so the file can be
-// imported back; a link also gets its name beside it ("team_id (name)").
-func (s *Store) ListCSV(ctx context.Context, name string, p ListParams, w io.Writer) error {
+// ListExport writes every row of a table's list, filtered, searched and
+// sorted as on screen, to a CSV or Excel sheet. The header is the column
+// names, so the file can be imported back; a link also gets its name beside
+// it ("team_id (name)").
+func (s *Store) ListExport(ctx context.Context, name string, p ListParams, out Sheet) error {
 	t, _, err := s.table(name)
 	if err != nil {
 		return err
@@ -46,8 +44,7 @@ func (s *Store) ListCSV(ctx context.Context, name string, p ListParams, w io.Wri
 	}
 	defer rows.Close()
 
-	out := csv.NewWriter(w)
-	var header []string
+	var header []any
 	for _, c := range t.Columns {
 		header = append(header, c.Name)
 		if c.Relation != nil {
@@ -66,10 +63,12 @@ func (s *Store) ListCSV(ctx context.Context, name string, p ListParams, w io.Wri
 			return s.dbError(err)
 		}
 		if !started {
-			out.Write(header)
+			if err := out.Row(header); err != nil {
+				return err
+			}
 			started = true
 		}
-		line := make([]string, 0, len(header))
+		line := make([]any, 0, len(header))
 		label := 0
 		for i, c := range sel.cols {
 			line = append(line, cell(s.kind(t.Name, c.Name), vals[i]))
@@ -79,29 +78,27 @@ func (s *Store) ListCSV(ctx context.Context, name string, p ListParams, w io.Wri
 				label++
 			}
 		}
-		out.Write(line)
+		if err := out.Row(line); err != nil {
+			return err
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return s.dbError(err)
 	}
 	if !started {
-		out.Write(header)
+		if err := out.Row(header); err != nil {
+			return err
+		}
 	}
-	out.Flush()
-	return out.Error()
+	return out.Close()
 }
 
-// cell is one value as CSV text: JSON as JSON, empty for no value.
-func cell(kind dbschema.Kind, v any) string {
+// cell is one value for a sheet, as the list reads it: a decimal kept
+// exact as a json.Number, so Excel gets a number and CSV the same text.
+func cell(kind dbschema.Kind, v any) any {
 	v = readValue(kind, v)
-	switch x := v.(type) {
-	case nil:
-		return ""
-	case string:
-		return x
-	case map[string]any, []any:
-		b, _ := json.Marshal(x)
-		return string(b)
+	if x, ok := v.(string); ok && kind == dbschema.KindDecimal {
+		return json.Number(x)
 	}
-	return fmt.Sprint(v)
+	return v
 }

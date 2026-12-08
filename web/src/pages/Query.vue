@@ -2,7 +2,7 @@
 import { computed, reactive, ref, watch, nextTick } from 'vue'
 import { api, save } from '../api.js'
 import { state, toast } from '../state.js'
-import { statements, statementAt } from '../sql.js'
+import { statements, statementAt, schemaForAI, suggest } from '../sql.js'
 import PageHeader from '../components/PageHeader.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import Icon from '../components/Icon.vue'
@@ -287,15 +287,91 @@ async function runAll() {
 function keydown(e) {
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
     e.preventDefault()
+    closeHints()
     runCurrent()
+    return
+  }
+  // The names offered while typing: arrows move, Tab or Enter picks, Esc closes.
+  if (!hints.items.length) return
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault()
+    const n = hints.items.length
+    hints.active = (hints.active + (e.key === 'ArrowDown' ? 1 : n - 1)) % n
+  } else if (e.key === 'Tab' || e.key === 'Enter') {
+    e.preventDefault()
+    pick(hints.items[hints.active])
+  } else if (e.key === 'Escape') {
+    e.preventDefault()
+    closeHints()
   }
 }
 
-async function download() {
+// Table and column names offered as you type (sql.js suggest), in a list at
+// the cursor.
+const hints = reactive({ items: [], active: 0, from: 0, to: 0, left: 0, top: 0 })
+function closeHints() {
+  hints.items = []
+}
+function updateHints(e) {
+  const el = editor.value
+  if (!el || (e && e.inputType && e.inputType.startsWith('delete'))) return closeHints()
+  const r = suggest(script.value, el.selectionStart, state.schema)
+  if (!r.items.length || el.selectionStart !== el.selectionEnd) return closeHints()
+  const at = caretAt(el, r.from)
+  Object.assign(hints, { items: r.items, active: 0, from: r.from, to: r.to, left: Math.max(0, Math.min(at.left, el.clientWidth - 260)), top: at.top })
+}
+async function pick(item) {
+  const name = item.name
+  script.value = script.value.slice(0, hints.from) + name + script.value.slice(hints.to)
+  const cursor = hints.from + name.length
+  closeHints()
+  await nextTick()
+  const el = editor.value
+  el.focus()
+  el.selectionStart = el.selectionEnd = cursor
+}
+// caretAt is where a position in a textarea sits on screen, relative to the
+// textarea: a hidden copy with the same text and style measures it.
+function caretAt(el, pos) {
+  const style = getComputedStyle(el)
+  const copy = document.createElement('div')
+  for (const p of ['boxSizing', 'width', 'fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'tabSize']) copy.style[p] = style[p]
+  Object.assign(copy.style, { position: 'absolute', visibility: 'hidden', whiteSpace: 'pre-wrap', overflowWrap: 'break-word', top: '0', left: '-9999px' })
+  copy.textContent = el.value.slice(0, pos)
+  const mark = document.createElement('span')
+  mark.textContent = '\u200b'
+  copy.appendChild(mark)
+  document.body.appendChild(copy)
+  const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4
+  const at = { left: mark.offsetLeft - el.scrollLeft, top: mark.offsetTop - el.scrollTop + line + 2 }
+  copy.remove()
+  return at
+}
+
+// copyForAI puts the tables and columns this account can see on the
+// clipboard, to paste into an AI that then writes SQL for this database.
+// The AI gets the names, not any access.
+async function copyForAI() {
+  let db = {}
+  try {
+    db = (await api.setup()).database || {}
+  } catch {
+    // without the engine's name the list is still useful
+  }
+  const n = state.schema?.tables?.length || 0
+  try {
+    await navigator.clipboard.writeText(schemaForAI(state.schema, db))
+    toast(`Copied ${n} ${n === 1 ? 'table' : 'tables'} for your AI: paste it in. It gets the names, not access.`, 'done')
+  } catch {
+    toast("Your browser didn't allow copying.", 'error')
+  }
+}
+
+async function download(format) {
   const st = current()
   if (!st) return toast('Nothing to download: write a query first.')
   try {
-    save(await api.queryCSV(st.text), 'query.csv')
+    save(await api.queryFile(st.text, format), `query.${format}`)
   } catch (e) {
     toast(e.message, 'error')
   }
@@ -315,7 +391,7 @@ const summary = computed(() => {
   const took = `${r.took_ms.toLocaleString()} ms`
   if (o.value.explained) return `How the database would run it (nothing was run) · ${took}`
   if (r.changed !== null) return `${r.changed.toLocaleString()} ${r.changed === 1 ? 'row' : 'rows'} changed · ${took}`
-  if (r.truncated) return `The first ${r.rows.length.toLocaleString()} rows · ${took} · Download CSV for all of them`
+  if (r.truncated) return `The first ${r.rows.length.toLocaleString()} rows · ${took} · Download for all of them`
   return `${r.rows.length.toLocaleString()} ${r.rows.length === 1 ? 'row' : 'rows'} · ${took}`
 })
 const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
@@ -349,17 +425,40 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
       </div>
     </div>
 
-    <textarea
-      ref="editor"
-      v-model="script"
-      class="field margin-bottom-8"
-      data-mono
-      rows="12"
-      spellcheck="false"
-      autocapitalize="off"
-      aria-label="SQL"
-      @keydown="keydown"
-    ></textarea>
+    <div class="relative margin-bottom-8">
+      <textarea
+        ref="editor"
+        v-model="script"
+        class="field"
+        data-mono
+        rows="12"
+        spellcheck="false"
+        autocapitalize="off"
+        aria-label="SQL"
+        aria-autocomplete="list"
+        :aria-expanded="hints.items.length > 0"
+        @keydown="keydown"
+        @input="updateHints"
+        @click="closeHints"
+        @blur="closeHints"
+      ></textarea>
+      <div v-if="hints.items.length" data-suggest class="absolute z-4 padding-4 bg-raised border border-subtle rounded-8 shadow-3" :style="{ left: hints.left + 'px', top: hints.top + 'px', minWidth: '220px' }" role="listbox" aria-label="Names">
+        <button
+          v-for="(h, i) in hints.items"
+          :key="h.kind + h.of + h.name"
+          type="button"
+          role="option"
+          :aria-selected="i === hints.active"
+          class="flex flex-items-center flex-justify-between flex-gap-16 width-100 text-left bg-transparent border-none padding-x-12 padding-y-4 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface"
+          @mousedown.prevent
+          @click="pick(h)"
+          @mouseenter="hints.active = i"
+        >
+          <span data-mono>{{ h.name }}</span>
+          <span class="text-body-4 text-muted">{{ h.kind === 'table' ? 'table' : h.of }}</span>
+        </button>
+      </div>
+    </div>
     <div class="flex flex-items-center flex-wrap flex-gap-8 margin-bottom-16">
       <button type="button" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" :disabled="running" @click="runCurrent">
         <Icon name="play" :size="14" /> Run
@@ -370,11 +469,15 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
         <Icon name="upload" :size="14" /> Open .sql file
       </button>
       <input ref="fileInput" type="file" accept=".sql,.txt,text/plain" hidden @change="openFile">
-      <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12" @click="download">
-        <Icon name="download" :size="14" /> Download CSV
+      <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12" @click="download('xlsx')">
+        <Icon name="download" :size="14" /> Download Excel
+      </button>
+      <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" @click="download('csv')">CSV</button>
+      <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12" title="The tables and columns you can see, to paste into an AI so it writes SQL for this database" @click="copyForAI">
+        <Icon name="copy" :size="14" /> Copy for AI
       </button>
       <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" title="Empty this tab: its script and its result" @click="clearTab">Clear</button>
-      <span class="text-body-3 text-muted margin-left-auto hidden-sm">Ctrl+Enter runs the statement your cursor is in, or the selection. Saved in this browser.</span>
+      <span class="text-body-3 text-muted margin-left-auto hidden-sm">Ctrl+Enter runs the statement your cursor is in, or the selection. Tab picks a suggested name. Saved in this browser.</span>
     </div>
 
     <p v-if="running" class="text-body-2 text-muted">Running...</p>

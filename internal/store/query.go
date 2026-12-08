@@ -3,10 +3,8 @@ package store
 import (
 	"context"
 	"database/sql"
-	"encoding/csv"
 	"errors"
 	"fmt"
-	"io"
 	"strconv"
 	"time"
 	"unicode/utf8"
@@ -176,9 +174,9 @@ func (s *Store) sqlserverReturnsRows(ctx context.Context, query string) (returns
 	return returnsRows, rows.Err() == nil
 }
 
-// QueryCSV writes every row of a reading statement as CSV. It never changes
-// data: one that would is refused.
-func (s *Store) QueryCSV(ctx context.Context, query string, timeout time.Duration, w io.Writer) error {
+// QueryExport writes every row of a reading statement to a CSV or Excel
+// sheet. It never changes data: one that would is refused.
+func (s *Store) QueryExport(ctx context.Context, query string, timeout time.Duration, out Sheet) error {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	if s.db.Driver == "sqlserver" {
@@ -198,25 +196,34 @@ func (s *Store) QueryCSV(ctx context.Context, query string, timeout time.Duratio
 		if err != nil {
 			return nil, err
 		}
-		out := csv.NewWriter(w)
-		out.Write(cols)
+		header := make([]any, len(cols))
+		for i, c := range cols {
+			header[i] = c
+		}
+		if err := out.Row(header); err != nil {
+			return nil, err
+		}
 		vals := make([]any, len(cols))
 		ptrs := make([]any, len(cols))
 		for i := range vals {
 			ptrs[i] = &vals[i]
 		}
-		line := make([]string, len(cols))
+		line := make([]any, len(cols))
 		for rows.Next() {
 			if err := rows.Scan(ptrs...); err != nil {
 				return nil, err
 			}
 			for i, v := range vals {
-				line[i] = csvValue(plainValue(v))
+				line[i] = plainValue(v)
 			}
-			out.Write(line)
+			if err := out.Row(line); err != nil {
+				return nil, err
+			}
 		}
-		out.Flush()
-		return nil, rows.Err()
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
+		return nil, out.Close()
 	})
 	if err != nil {
 		if db.IsReadOnlyRefusal(err) {
@@ -389,12 +396,6 @@ func plainValue(v any) any {
 	return fmt.Sprint(v)
 }
 
-func csvValue(v any) string {
-	if v == nil {
-		return ""
-	}
-	return fmt.Sprint(v)
-}
 
 // queryError keeps the database's own message for a mistake in the SQL (a
 // typo is the person's to fix) but words a refusal of rights plainly.
