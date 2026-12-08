@@ -2,7 +2,7 @@
 
 Each release's notes. The release workflow publishes a version's section as its notes on GitHub, so each version gets a `## <version>` heading.
 
-## Unreleased
+## 1.3.0
 
 - `universal-admin mcp`: AI tools that speak MCP (Claude Code, Claude Desktop, Cursor) read the database through the admin, read-only: list tables, describe one, list and search rows with links named, get a row, run a SELECT. The config's hidden tables and columns stay hidden, the account's own rights apply, and superuser accounts are refused unless allowed.
 - Excel downloads: a list (as filtered, every row) and a query's result download as a real .xlsx file, numbers as numbers, the header bold and kept in view, each link's name beside its id. CSV stays.
