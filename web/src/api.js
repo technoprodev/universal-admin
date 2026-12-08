@@ -79,10 +79,10 @@ export const api = {
   processes: () => call('GET', 'processes'),
   stopProcess: (id) => call('POST', `processes/${e(id)}/stop`),
   query: (sql, allowChanges = false, explain = false) => call('POST', 'query', { sql, ...(allowChanges && { allow_changes: true }), ...(explain && { explain: true }) }),
-  // queryCSV fetches every row of a reading query as a CSV file (a Blob).
-  queryCSV: (sql) => file('query/csv', { sql }),
-  // listCSV fetches a table's list as filtered, every row, as a CSV file.
-  listCSV: (table, params) => file(`tables/${e(table)}/csv`, params),
+  // queryFile fetches every row of a reading query as a CSV or Excel file (a Blob).
+  queryFile: (sql, format) => file(`query/${format}`, { sql }), // format: csv or xlsx
+  // listFile fetches a table's list as filtered, every row, as a CSV or Excel file.
+  listFile: (table, params, format) => file(`tables/${e(table)}/${format}`, params), // format: csv or xlsx
 }
 
 // file posts a request whose answer is a file (a Blob); errors still come as JSON.

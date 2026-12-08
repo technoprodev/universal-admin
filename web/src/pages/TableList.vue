@@ -125,11 +125,12 @@ async function emptyTable() {
   }
 }
 
-// The list as it is now (search, filters, sort), every row, as a file.
-async function downloadCSV() {
+// The list as it is now (search, filters, sort), every row, as a file:
+// CSV, or Excel (.xlsx).
+async function downloadFile(format) {
   tableMenu.value?.hidePopover()
   try {
-    save(await api.listCSV(t.value.name, { sort: sort.value, search: search.value, filters: filters.value }), t.value.name + '.csv')
+    save(await api.listFile(t.value.name, { sort: sort.value, search: search.value, filters: filters.value }, format), `${t.value.name}.${format}`)
   } catch (e) {
     toast(e.message, 'error')
   }
@@ -345,7 +346,10 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
         <!-- Less frequent actions on the whole table. -->
         <button type="button" popovertarget="table-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-0 flex flex-items-center flex-justify-center shrink-0" style="width: var(--control-h)" aria-label="More actions"><Icon name="more" :size="16" /></button>
         <div id="table-menu" ref="tableMenu" popover class="menu menu-end padding-4 bg-raised border border-subtle rounded-8 shadow-3">
-          <button type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="downloadCSV">
+          <button type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="downloadFile('xlsx')">
+            <Icon name="download" :size="16" /> {{ chips.length || search ? 'Download these rows (Excel)' : 'Download all rows (Excel)' }}
+          </button>
+          <button type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="downloadFile('csv')">
             <Icon name="download" :size="16" /> {{ chips.length || search ? 'Download these rows (CSV)' : 'Download all rows (CSV)' }}
           </button>
           <button v-if="t.import" type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="tableMenu.hidePopover(); importPanel.open()">

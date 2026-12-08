@@ -18,7 +18,7 @@ func TestListCSVIsTheListAsFiltered(t *testing.T) {
 			Sort:    &store.SortParam{Column: "id"},
 			Filters: map[string]json.RawMessage{"status": json.RawMessage(`["active"]`)},
 		}
-		if err := s.ListCSV(context.Background(), "customers", p, &b); err != nil {
+		if err := s.ListExport(context.Background(), "customers", p, store.NewCSV(&b)); err != nil {
 			t.Fatal(err)
 		}
 		lines, err := csv.NewReader(strings.NewReader(b.String())).ReadAll()
@@ -41,7 +41,7 @@ func TestListCSVIsTheListAsFiltered(t *testing.T) {
 func TestListCSVOfNothingIsTheHeader(t *testing.T) {
 	each(t, func(t *testing.T, s *store.Store) {
 		var b strings.Builder
-		if err := s.ListCSV(context.Background(), "customers", store.ListParams{Search: "nobody-has-this"}, &b); err != nil {
+		if err := s.ListExport(context.Background(), "customers", store.ListParams{Search: "nobody-has-this"}, store.NewCSV(&b)); err != nil {
 			t.Fatal(err)
 		}
 		if strings.Count(b.String(), "\n") != 1 || !strings.HasPrefix(b.String(), "id,") {
