@@ -2,7 +2,7 @@
 
 Each release's notes. The release workflow publishes a version's section as its notes on GitHub, so each version gets a `## <version>` heading.
 
-## Unreleased
+## 1.5.0
 
 - `servers:` in the config lists the servers people pick from at login, of any types (PostgreSQL, MySQL, SQL Server), by name. Only those can be reached, so it can be opened to the network; `--db` picks one and skips the list.
 - With no address, SQLite is a type at login too: one File box for its path, and the file opens straight away. A missing file is never made.
