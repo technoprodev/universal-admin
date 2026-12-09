@@ -9,6 +9,15 @@ const route = useRoute()
 const router = useRouter()
 // The page asks only for what the config's connect URL leaves out.
 const asks = computed(() => state.session?.asks || ['username', 'password'])
+// The database types to pick from, when the page asks for one, each with
+// the port its servers usually listen on (the hint under the server box).
+const systems = [
+  { value: 'postgres', label: 'PostgreSQL', port: 5432 },
+  { value: 'mysql', label: 'MySQL or MariaDB', port: 3306 },
+  { value: 'sqlserver', label: 'SQL Server', port: 1433 },
+]
+const system = ref('postgres')
+const serverHint = computed(() => `localhost or db.internal:${systems.find((s) => s.value === system.value)?.port}`)
 const server = ref('')
 const username = ref('')
 const password = ref('')
@@ -21,6 +30,7 @@ async function submit() {
   error.value = ''
   try {
     const body = { password: password.value }
+    if (asks.value.includes('system')) body.system = system.value
     if (asks.value.includes('server')) body.server = server.value
     if (asks.value.includes('username')) body.username = username.value
     const res = await api.login(body)
@@ -43,9 +53,15 @@ async function submit() {
     <form class="bg-raised border border-subtle rounded-12 padding-32 padding-24-xs width-100" style="max-width: 380px" @submit.prevent="submit">
       <h1 class="h4 font-weight-700 text-primary margin-bottom-4">{{ state.session?.app_name }}</h1>
       <p class="text-body-2 text-secondary margin-bottom-24">Log in with your database account. What you see follows its rights in the database.</p>
+      <template v-if="asks.includes('system')">
+        <label for="login-system" class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Database</label>
+        <select id="login-system" v-model="system" class="field margin-bottom-16">
+          <option v-for="s in systems" :key="s.value" :value="s.value">{{ s.label }}</option>
+        </select>
+      </template>
       <template v-if="asks.includes('server')">
         <label for="login-server" class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Server</label>
-        <input id="login-server" v-model="server" class="field margin-bottom-16" placeholder="localhost or db.internal:5432" autocapitalize="off" spellcheck="false" autofocus required>
+        <input id="login-server" v-model="server" class="field margin-bottom-16" :placeholder="serverHint" autocapitalize="off" spellcheck="false" autofocus required>
       </template>
       <template v-if="asks.includes('username')">
         <label for="login-user" class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Username</label>

@@ -356,6 +356,9 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	if s.cfg.AsksServer() {
 		who = body.Server + "/" + who
 	}
+	if s.cfg.AnyServer {
+		who = body.System + "://" + who
+	}
 	if s.sessions.waiting(who) {
 		writeError(w, http.StatusTooManyRequests, "too many wrong passwords for this account: try again in a few minutes", nil)
 		return

@@ -98,6 +98,9 @@ func (m *Manager) complete(l config.Login) config.Login {
 	if !m.cfg.AsksServer() {
 		l.Server = ""
 	}
+	if !m.cfg.AnyServer {
+		l.System = ""
+	}
 	return l
 }
 
@@ -107,6 +110,11 @@ func (m *Manager) Check(ctx context.Context, l config.Login) (config.Login, erro
 	l = m.complete(l)
 	if !m.cfg.LoginRequired() {
 		return l, nil
+	}
+	if m.cfg.AnyServer {
+		if err := config.CheckSystem(l.System); err != nil {
+			return l, &BadServerError{err}
+		}
 	}
 	if m.cfg.AsksServer() {
 		if err := config.CheckServer(l.Server); err != nil {
@@ -131,7 +139,7 @@ func (m *Manager) Check(ctx context.Context, l config.Login) (config.Login, erro
 // serverConn connects to the server only (no particular database).
 func (m *Manager) serverConn(ctx context.Context, l config.Login) (*db.DB, error) {
 	var last error
-	for _, name := range db.ServerDatabase(m.cfg.Driver()) {
+	for _, name := range db.ServerDatabase(m.cfg.DriverFor(l)) {
 		conn, err := db.Open(ctx, m.cfg.URLFor(l, name))
 		if err == nil {
 			return conn, nil
@@ -221,7 +229,7 @@ func (m *Manager) For(ctx context.Context, l config.Login, database string) (*Wo
 	if m.cfg.LoginRequired() && l.Username == "" {
 		return nil, ErrBadLogin
 	}
-	sum := sha256.Sum256([]byte(l.Server + "\x00" + l.Username + "\x00" + l.Password + "\x00" + database))
+	sum := sha256.Sum256([]byte(l.System + "\x00" + l.Server + "\x00" + l.Username + "\x00" + l.Password + "\x00" + database))
 	key := hex.EncodeToString(sum[:])
 
 	m.mu.Lock()
@@ -285,7 +293,7 @@ func (m *Manager) build(ctx context.Context, l config.Login, database string) (*
 	}
 	mdl.Processes = m.cfg.Processes && conn.Driver != "sqlite"
 	setup := model.Explain(m.cfg, database, schema, mdl, l.Username)
-	setup.Database.Version, setup.Database.Server = conn.Version(ctx), m.cfg.ServerFor(l)
+	setup.Database.Driver, setup.Database.Version, setup.Database.Server = conn.Driver, conn.Version(ctx), m.cfg.ServerFor(l)
 	if conn.Driver != "sqlite" {
 		setup.Database.Account = setup.Login.Account
 	}

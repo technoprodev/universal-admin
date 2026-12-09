@@ -66,8 +66,8 @@ func TestLoadConfig(t *testing.T) {
 	}
 
 	t.Chdir(t.TempDir())
-	if _, _, err := loadConfig("", "", ""); err == nil || !strings.Contains(err.Error(), "--db") {
-		t.Errorf("no file, no flag: %v", err)
+	if cfg, _, err := loadConfig("", "", ""); err != nil || !cfg.AnyServer || cfg.ListenAddr() != "127.0.0.1:8080" {
+		t.Errorf("no file, no flag: the login page asks for everything, this machine only: %+v %v", cfg, err)
 	}
 	cfg, cfgDir, err = loadConfig("", "sqlite:./b.db", "")
 	if err != nil || cfg.Connect != "sqlite:./b.db" || cfgDir != "" {
