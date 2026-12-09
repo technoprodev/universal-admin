@@ -2,7 +2,7 @@
 
 Each release's notes. The release workflow publishes a version's section as its notes on GitHub, so each version gets a `## <version>` heading.
 
-## Unreleased
+## 1.4.0
 
 - Started with no address and no config file, it asks at login for the database type (PostgreSQL, MySQL or SQL Server) and the server too, as Adminer does, so one running copy reaches any of your servers. It stays for this machine only, like the typed-server mode.
 
