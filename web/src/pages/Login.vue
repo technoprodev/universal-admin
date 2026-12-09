@@ -54,13 +54,13 @@ async function submit() {
       <h1 class="h4 font-weight-700 text-primary margin-bottom-4">{{ state.session?.app_name }}</h1>
       <p class="text-body-2 text-secondary margin-bottom-24">Log in with your database account. What you see follows its rights in the database.</p>
       <template v-if="asks.includes('system')">
-        <label for="login-system" class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Database</label>
+        <label for="login-system" class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Type</label>
         <select id="login-system" v-model="system" class="field margin-bottom-16">
           <option v-for="s in systems" :key="s.value" :value="s.value">{{ s.label }}</option>
         </select>
       </template>
       <template v-if="asks.includes('server')">
-        <label for="login-server" class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Server</label>
+        <label for="login-server" class="block text-body-3 font-weight-600 text-primary margin-bottom-4">{{ asks.includes('system') ? 'Address' : 'Server' }}</label>
         <input id="login-server" v-model="server" class="field margin-bottom-16" :placeholder="serverHint" autocapitalize="off" spellcheck="false" autofocus required>
       </template>
       <template v-if="asks.includes('username')">
