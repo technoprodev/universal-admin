@@ -635,6 +635,35 @@ func TestTypeTheServer(t *testing.T) {
 	}
 }
 
+// With no config and no --db, people pick the database type and type the
+// server too, as in Adminer.
+func TestPickTheDatabaseType(t *testing.T) {
+	for _, e := range loginEngines(t) {
+		t.Run(e.Name, func(t *testing.T) {
+			host := serverURL(t, e).Host
+			c := start(t, &config.Config{AnyServer: true})
+			if s := c.do("GET", "/api/session", ""); fmt.Sprint(s.Body["asks"]) != "[system server username password]" {
+				t.Fatalf("session: %+v", s.Body)
+			}
+			if r := c.do("POST", "/api/login", `{"system":"oracle","server":"`+host+`","username":"ua_reader","password":"reader-pass"}`); r.Status != 400 {
+				t.Errorf("not a database type: %+v", r)
+			}
+			if r := c.do("POST", "/api/login", `{"system":"`+e.Name+`","server":"`+host+`","username":"ua_reader","password":"wrong"}`); r.Status != 401 {
+				t.Errorf("wrong password: %+v", r)
+			}
+			if r := c.do("POST", "/api/login", `{"system":"`+e.Name+`","server":"`+host+`","username":"ua_reader","password":"reader-pass"}`); r.Status != 200 {
+				t.Fatalf("login: %+v", r)
+			}
+			if r := c.do("GET", "/ua_test/api/schema", ""); r.Status != 200 || tableNames(r) != "customers,outlets" {
+				t.Errorf("inside ua_test: %+v", r)
+			}
+			if r := c.do("GET", "/ua_test/api/setup", ""); r.Status != 200 || r.Body["database"].(map[string]any)["driver"] != e.Name {
+				t.Errorf("setup names the picked type: %+v", r.Body["database"])
+			}
+		})
+	}
+}
+
 func TestCountsAndGroupedViews(t *testing.T) {
 	c := serveSettings(t, "views:\n  by_city: {table: orders, group_by: outlets.city, columns: [count, sum(total)]}\n")
 	r := c.do("POST", "/api/tables/customers/counts", `{}`)

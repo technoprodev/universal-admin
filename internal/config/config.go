@@ -29,6 +29,10 @@ type Config struct {
 	// in, postgres://host/shop asks for an account, postgres://host also
 	// lets people pick a database, postgres:// asks for the server too.
 	Connect string `yaml:"connect"`
+	// AnyServer is set when the program starts with no config and no --db:
+	// the login page asks for the database type and the server too, as in
+	// Adminer. A config file always names a connect.
+	AnyServer bool `yaml:"-"`
 	// Listen is the address to serve on. Defaults to :8080 with logins and
 	// 127.0.0.1:8080 for this machine only.
 	Listen string `yaml:"listen,omitempty"`
@@ -210,7 +214,9 @@ func Parse(raw []byte) (*Config, error) {
 // and columns are checked later, against the real schema.
 func (c *Config) Validate() error {
 	var errs []error
-	if c.Connect == "" {
+	if c.AnyServer {
+		// Nothing to check: the login page asks for everything.
+	} else if c.Connect == "" {
 		errs = append(errs, errors.New("connect is required, e.g. connect: sqlite:./app.db or connect: postgres://localhost/shop"))
 	} else if err := c.checkConnect(); err != nil {
 		errs = append(errs, err)
@@ -218,7 +224,7 @@ func (c *Config) Validate() error {
 	if c.BasePath != "" && (!strings.HasPrefix(c.BasePath, "/") || !strings.HasSuffix(c.BasePath, "/")) {
 		errs = append(errs, fmt.Errorf("base_path: %q should start and end with /, e.g. /admin/", c.BasePath))
 	}
-	if c.Connect != "" && c.checkConnect() == nil && c.LocalOnly() && c.Listen != "" && !isLoopback(c.Listen) {
+	if (c.AnyServer || c.Connect != "" && c.checkConnect() == nil) && c.LocalOnly() && c.Listen != "" && !isLoopback(c.Listen) {
 		errs = append(errs, fmt.Errorf("listen: %s is reachable from other machines, but %s", c.Listen, c.LocalReason()))
 	}
 	if c.Query != "" && !contains(QueryModes, c.Query) {

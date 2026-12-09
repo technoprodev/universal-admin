@@ -160,10 +160,9 @@ func loadConfig(path, dbURL, listen string) (cfg *config.Config, dir string, err
 		dir = filepath.Dir(path)
 		cfg.File = path
 	case errors.Is(err, os.ErrNotExist) && !explicit:
-		if dbURL == "" {
-			return nil, "", errors.New("no config.yaml here; pass --db, e.g. universal-admin --db sqlite:./app.db (see --help)")
-		}
-		cfg = &config.Config{Connect: dbURL}
+		// With no address at all, the login page asks for everything,
+		// as in Adminer.
+		cfg = &config.Config{Connect: dbURL, AnyServer: dbURL == ""}
 	default:
 		return nil, "", err
 	}
@@ -179,6 +178,8 @@ func loadConfig(path, dbURL, listen string) (cfg *config.Config, dir string, err
 // startLine says in a few words how the admin runs.
 func startLine(cfg *config.Config, accounts *workspace.Manager) string {
 	switch {
+	case cfg.AnyServer:
+		return "people pick the database type, type the server and log in with their database accounts (only this machine can reach it)"
 	case cfg.LoginRequired() && cfg.AsksServer():
 		return "people type the server and log in with their database accounts (only this machine can reach it)"
 	case cfg.LoginRequired() && cfg.PicksDatabase():

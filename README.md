@@ -103,6 +103,7 @@ Whatever the URL leaves out, the login page asks for:
 | `postgres://db/shop` | Username and password | Yes |
 | `postgres://db` | Username and password, then a list of databases to pick from | Yes |
 | `postgres://` | The server's address too, as in Adminer | No |
+| Nothing (no `--db` and no config file) | The database type (PostgreSQL, MySQL or SQL Server) and the server too, as in Adminer | No |
 | `sqlite:./app.db` | Straight in (SQLite has no accounts) | No |
 
 People who log in use their own database accounts: the database checks the password, and each account's rights decide what that person sees and may change, so give staff accounts with only the rights they need. When nobody logs in, or people type the server (which would let anyone point the admin at machines inside your network), the admin is for your own machine only: it refuses to listen where other machines can reach it, and refuses requests that come through a proxy or tunnel, or that a web page sends under another site name.

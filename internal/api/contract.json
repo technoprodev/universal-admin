@@ -99,6 +99,7 @@
               "type": "array",
               "items": {
                 "enum": [
+                  "system",
                   "server",
                   "username",
                   "password"
@@ -468,6 +469,7 @@
           "type": "array",
           "items": {
             "enum": [
+              "system",
               "server",
               "username",
               "password"
@@ -573,6 +575,14 @@
         "password"
       ],
       "properties": {
+        "system": {
+          "enum": [
+            "postgres",
+            "mysql",
+            "sqlserver"
+          ],
+          "description": "The database type; only when the login page asks for it."
+        },
         "server": {
           "type": "string",
           "description": "Only when the login page asks for it."

@@ -98,6 +98,38 @@ func TestURLForFillsInTheLogin(t *testing.T) {
 	}
 }
 
+// With no config and no --db, the login page asks for everything, the
+// database type too, and the admin is for this machine only.
+func TestAnyServer(t *testing.T) {
+	c := &Config{AnyServer: true}
+	if err := c.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(c.Asks(), ","); got != "system,server,username,password" {
+		t.Errorf("asks %q", got)
+	}
+	if !c.PicksDatabase() || !c.LocalOnly() || !c.AsksServer() {
+		t.Error("picks a database, this machine only")
+	}
+	l := Login{System: "mysql", Server: "db:3307", Username: "ana", Password: "pw"}
+	if got := c.URLFor(l, "shop"); got != "mysql://ana:pw@db:3307/shop" {
+		t.Errorf("url: %s", got)
+	}
+	if c.DriverFor(l) != "mysql" {
+		t.Errorf("driver: %s", c.DriverFor(l))
+	}
+	if CheckSystem("sqlserver") != nil || CheckSystem("sqlite") == nil || CheckSystem("") == nil {
+		t.Error("system check: servers only")
+	}
+	c.Listen = ":8080"
+	if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "reachable from other machines") {
+		t.Errorf("listening for other machines: %v", err)
+	}
+	if err := (&Config{}).Validate(); err == nil {
+		t.Error("a config without connect still fails")
+	}
+}
+
 func TestLoginsListenPublicly(t *testing.T) {
 	login := &Config{Connect: "postgres://localhost/app"}
 	if login.ListenAddr() != ":8080" {

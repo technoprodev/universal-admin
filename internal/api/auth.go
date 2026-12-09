@@ -35,6 +35,7 @@ type sessions struct {
 }
 
 type credentials struct {
+	System   string `json:"y,omitempty"` // when people pick the database type
 	Server   string `json:"s,omitempty"` // when people type the server
 	Username string `json:"u"`
 	Password string `json:"p"`
@@ -42,7 +43,7 @@ type credentials struct {
 }
 
 func (c credentials) login() config.Login {
-	return config.Login{Server: c.Server, Username: c.Username, Password: c.Password}
+	return config.Login{System: c.System, Server: c.Server, Username: c.Username, Password: c.Password}
 }
 
 func newSessions(secret []byte) *sessions {
@@ -65,7 +66,7 @@ func newSessions(secret []byte) *sessions {
 }
 
 func (s *sessions) token(l config.Login) string {
-	plain, _ := json.Marshal(credentials{l.Server, l.Username, l.Password, s.now().Add(sessionLength).Unix()})
+	plain, _ := json.Marshal(credentials{l.System, l.Server, l.Username, l.Password, s.now().Add(sessionLength).Unix()})
 	nonce := make([]byte, s.aead.NonceSize())
 	if _, err := rand.Read(nonce); err != nil {
 		panic(err)

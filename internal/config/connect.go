@@ -16,11 +16,13 @@ import (
 //	postgres://db               ... then pick a database
 //	postgres://                 asks for the server too
 //	sqlite:./shop.db            straight in: SQLite has no accounts
+//	(no config and no --db)     asks for the database type too (AnyServer)
 //
 // Nobody logging in, or a typed server, means this machine only (LocalOnly).
 
 // Login is what a person typed on the login page.
 type Login struct {
+	System   string `json:"system"` // the database type, when people pick it
 	Server   string `json:"server"`
 	Username string `json:"username"`
 	Password string `json:"password"`
@@ -28,6 +30,7 @@ type Login struct {
 
 // Login fields the page may ask for.
 const (
+	AskSystem   = "system"
 	AskServer   = "server"
 	AskUsername = "username"
 	AskPassword = "password"
@@ -57,6 +60,27 @@ func (c *Config) Driver() string {
 	return d
 }
 
+// Systems are the database types people may pick at login with AnyServer:
+// those with servers and accounts.
+var Systems = []string{"postgres", "mysql", "sqlserver"}
+
+// DriverFor is the database type a login uses: the one picked at login
+// with AnyServer, the connect URL's otherwise.
+func (c *Config) DriverFor(l Login) string {
+	if c.AnyServer {
+		return l.System
+	}
+	return c.Driver()
+}
+
+// CheckSystem refuses a picked database type that isn't one of Systems.
+func CheckSystem(s string) error {
+	if !contains(Systems, s) {
+		return fmt.Errorf("pick the database type: one of %s", strings.Join(Systems, ", "))
+	}
+	return nil
+}
+
 // ServerFor says where the database is: the server someone typed at login,
 // or the one in connect; for SQLite, the file.
 func (c *Config) ServerFor(l Login) string {
@@ -81,6 +105,9 @@ func (c *Config) parsed() *url.URL {
 // Asks lists what the login page asks for, in order; empty when nobody
 // logs in.
 func (c *Config) Asks() []string {
+	if c.AnyServer {
+		return []string{AskSystem, AskServer, AskUsername, AskPassword}
+	}
 	if c.Driver() == "sqlite" {
 		return nil
 	}
@@ -109,7 +136,9 @@ func (c *Config) FixedUsername() string {
 }
 
 // AsksServer says whether people type the server's address themselves.
-func (c *Config) AsksServer() bool { return c.Driver() != "sqlite" && c.parsed().Host == "" }
+func (c *Config) AsksServer() bool {
+	return c.AnyServer || c.Driver() != "sqlite" && c.parsed().Host == ""
+}
 
 // LocalOnly says whether the admin may only be opened on the machine it
 // runs on: when nobody logs in (anyone who opens it is in), and when people
@@ -121,6 +150,8 @@ func (c *Config) LocalReason() string {
 	switch {
 	case c.Driver() == "sqlite":
 		return "SQLite has no accounts, so nobody logs in: anyone who opens it is in"
+	case c.AnyServer:
+		return "with no config and no --db, the login page lets anyone type a server and reach machines inside your network: pass --db with the server (postgres://db.internal)"
 	case c.AsksServer():
 		return "connect names no server, so the login page would let anyone type one and reach machines inside your network: name the server (postgres://db.internal)"
 	default:
@@ -151,6 +182,9 @@ func (c *Config) URLFor(l Login, database string) string {
 		return c.Connect
 	}
 	u := *c.parsed()
+	if c.AnyServer {
+		u = url.URL{Scheme: l.System}
+	}
 	if u.Host == "" {
 		u.Host = l.Server
 	}
