@@ -1,8 +1,10 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strings"
 )
@@ -17,6 +19,8 @@ import (
 //	postgres://                 asks for the server too
 //	sqlite:./shop.db            straight in: SQLite has no accounts
 //	(no config and no --db)     asks for the database type too (AnyServer)
+//	servers: {main: postgres://db1, legacy: mysql://db2}
+//	                            people pick one of these, then log in
 //
 // Nobody logging in, or a typed server, means this machine only (LocalOnly).
 
@@ -60,14 +64,18 @@ func (c *Config) Driver() string {
 	return d
 }
 
-// Systems are the database types people may pick at login with AnyServer:
-// those with servers and accounts.
-var Systems = []string{"postgres", "mysql", "sqlserver"}
+// Systems are the database types people may pick at login with AnyServer.
+// For SQLite the address is a file on this machine, and there's no account.
+var Systems = []string{"postgres", "mysql", "sqlserver", "sqlite"}
 
-// DriverFor is the database type a login uses: the one picked at login
-// with AnyServer, the connect URL's otherwise.
+// DriverFor is the database type a login uses: the picked server's, the
+// one picked at login with AnyServer, or the connect URL's.
 func (c *Config) DriverFor(l Login) string {
-	if c.AnyServer {
+	switch {
+	case c.PicksServer():
+		d, _, _ := SplitDatabaseURL(c.Servers.Values[l.Server])
+		return d
+	case c.AnyServer:
 		return l.System
 	}
 	return c.Driver()
@@ -81,6 +89,63 @@ func CheckSystem(s string) error {
 	return nil
 }
 
+// PicksServer says whether people pick a server from the config's list.
+func (c *Config) PicksServer() bool { return len(c.Servers.Keys) > 0 }
+
+// CheckPickedServer refuses a server name that isn't in the list.
+func (c *Config) CheckPickedServer(name string) error {
+	if _, ok := c.Servers.Get(name); !ok {
+		return fmt.Errorf("pick one of the servers: %s", strings.Join(c.Servers.Keys, ", "))
+	}
+	return nil
+}
+
+// checkServerEntry checks one address under servers: a server and its type,
+// nothing more.
+func checkServerEntry(address string) error {
+	driver, _, err := SplitDatabaseURL(address)
+	if err != nil {
+		return err
+	}
+	if driver == "sqlite" {
+		return errors.New("SQLite has no accounts to log in with; open the file with connect: sqlite:./app.db instead")
+	}
+	u, err := url.Parse(address)
+	if err != nil {
+		return fmt.Errorf("%q isn't a URL: %v", redact(address), err)
+	}
+	switch {
+	case u.Host == "":
+		return fmt.Errorf("%q names no server, e.g. %s://db.internal", redact(address), driver)
+	case u.User != nil:
+		return fmt.Errorf("%q holds an account; leave it out, people log in with their own", redact(address))
+	case strings.Trim(u.Path, "/") != "":
+		return fmt.Errorf("%q names a database; leave it out, people pick one after logging in", redact(address))
+	}
+	return nil
+}
+
+// CheckFile refuses a SQLite file typed at login that isn't there: opening
+// a missing file would make a new, empty database.
+func CheckFile(path string) error {
+	if path == "" {
+		return errors.New("type the SQLite file's path, e.g. ./shop.db")
+	}
+	if strings.ContainsAny(path, "?#") {
+		return fmt.Errorf("%q isn't a file path", path)
+	}
+	if st, err := os.Stat(path); err != nil || !st.Mode().IsRegular() {
+		return fmt.Errorf("no file at %s", path)
+	}
+	return nil
+}
+
+// FileDatabase is the name a SQLite file goes by: shop for ./data/shop.db.
+func FileDatabase(path string) string {
+	file := filepath.Base(path)
+	return strings.TrimSuffix(file, filepath.Ext(file))
+}
+
 // ServerFor says where the database is: the server someone typed at login,
 // or the one in connect; for SQLite, the file.
 func (c *Config) ServerFor(l Login) string {
@@ -88,10 +153,28 @@ func (c *Config) ServerFor(l Login) string {
 		_, rest, _ := SplitDatabaseURL(c.Connect)
 		return rest
 	}
+	if c.PicksServer() {
+		return c.base(l).Host
+	}
 	if l.Server != "" {
 		return l.Server
 	}
 	return c.parsed().Host
+}
+
+// base is the URL a login starts from: the picked server's, just the type
+// picked at login with AnyServer, or the connect URL.
+func (c *Config) base(l Login) url.URL {
+	switch {
+	case c.PicksServer():
+		if u, err := url.Parse(c.Servers.Values[l.Server]); err == nil && l.Server != "" {
+			return *u
+		}
+		return url.URL{}
+	case c.AnyServer:
+		return url.URL{Scheme: l.System}
+	}
+	return *c.parsed()
 }
 
 func (c *Config) parsed() *url.URL {
@@ -107,6 +190,9 @@ func (c *Config) parsed() *url.URL {
 func (c *Config) Asks() []string {
 	if c.AnyServer {
 		return []string{AskSystem, AskServer, AskUsername, AskPassword}
+	}
+	if c.PicksServer() {
+		return []string{AskServer, AskUsername, AskPassword}
 	}
 	if c.Driver() == "sqlite" {
 		return nil
@@ -137,7 +223,7 @@ func (c *Config) FixedUsername() string {
 
 // AsksServer says whether people type the server's address themselves.
 func (c *Config) AsksServer() bool {
-	return c.AnyServer || c.Driver() != "sqlite" && c.parsed().Host == ""
+	return !c.PicksServer() && (c.AnyServer || c.Driver() != "sqlite" && c.parsed().Host == "")
 }
 
 // LocalOnly says whether the admin may only be opened on the machine it
@@ -181,11 +267,11 @@ func (c *Config) URLFor(l Login, database string) string {
 	if c.Driver() == "sqlite" {
 		return c.Connect
 	}
-	u := *c.parsed()
-	if c.AnyServer {
-		u = url.URL{Scheme: l.System}
+	if c.AnyServer && l.System == "sqlite" {
+		return "sqlite:" + l.Server
 	}
-	if u.Host == "" {
+	u := c.base(l)
+	if u.Host == "" && c.AsksServer() {
 		u.Host = l.Server
 	}
 	user, pass := l.Username, l.Password

@@ -5,9 +5,6 @@
   "description": "Everything is optional except connect. Whatever is left out is read from the database itself.",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "connect"
-  ],
   "properties": {
     "label": {
       "type": "string",
@@ -16,7 +13,21 @@
     "connect": {
       "type": "string",
       "description": "Where the database is: sqlite:./app.db, mysql://host:3306/shop or postgres://host:5432/shop. Whatever it leaves out, the login page asks for: postgres://ana:secret@host/shop opens straight in (this machine only), postgres://host/shop asks for an account, postgres://host also lets people pick a database, postgres:// asks for the server too (this machine only). ${NAME} is replaced with an environment variable.",
-      "pattern": "^(sqlite|mysql|postgres|postgresql):"
+      "pattern": "^(sqlite|mysql|postgres|postgresql|sqlserver|mssql):"
+    },
+    "servers": {
+      "type": "object",
+      "description": "Instead of connect: the servers people pick from at login, by name, each an address with its type and server only (postgres://db1.internal, mysql://10.0.0.5:3306). People log in with their own accounts and then pick a database. Only these servers can be reached, so the admin may be opened to the network.",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^(mysql|postgres|postgresql|sqlserver|mssql)://[^/@]+/?$"
+      },
+      "examples": [
+        {
+          "main": "postgres://db1.internal",
+          "legacy": "mysql://10.0.0.5:3306"
+        }
+      ]
     },
     "listen": {
       "type": "string",
@@ -341,5 +352,17 @@
         }
       }
     }
-  }
+  },
+  "anyOf": [
+    {
+      "required": [
+        "connect"
+      ]
+    },
+    {
+      "required": [
+        "servers"
+      ]
+    }
+  ]
 }

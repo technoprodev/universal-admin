@@ -318,6 +318,13 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) {
 	if user != nil || !s.accounts.LoginRequired() {
 		out["version"] = Version
 	}
+	if s.cfg.PicksServer() {
+		servers := []map[string]string{}
+		for _, name := range s.cfg.Servers.Keys {
+			servers = append(servers, map[string]string{"name": name, "driver": s.cfg.DriverFor(config.Login{Server: name})})
+		}
+		out["servers"] = servers
+	}
 	writeJSON(w, http.StatusOK, out)
 }
 
@@ -353,7 +360,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	if u := s.cfg.FixedUsername(); u != "" {
 		who = u
 	}
-	if s.cfg.AsksServer() {
+	if s.cfg.AsksServer() || s.cfg.PicksServer() {
 		who = body.Server + "/" + who
 	}
 	if s.cfg.AnyServer {
