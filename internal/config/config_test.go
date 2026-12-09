@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"go.yaml.in/yaml/v3"
+	"os"
+	"path/filepath"
 )
 
 func TestMinimalConfig(t *testing.T) {
@@ -118,8 +120,17 @@ func TestAnyServer(t *testing.T) {
 	if c.DriverFor(l) != "mysql" {
 		t.Errorf("driver: %s", c.DriverFor(l))
 	}
-	if CheckSystem("sqlserver") != nil || CheckSystem("sqlite") == nil || CheckSystem("") == nil {
-		t.Error("system check: servers only")
+	if CheckSystem("sqlserver") != nil || CheckSystem("sqlite") != nil || CheckSystem("oracle") == nil || CheckSystem("") == nil {
+		t.Error("system check")
+	}
+	if got := c.URLFor(Login{System: "sqlite", Server: "./data/shop.db"}, "shop"); got != "sqlite:./data/shop.db" || FileDatabase("./data/shop.db") != "shop" {
+		t.Errorf("a SQLite file: %s", got)
+	}
+	dir := t.TempDir()
+	file := filepath.Join(dir, "a.db")
+	os.WriteFile(file, nil, 0o644)
+	if CheckFile(file) != nil || CheckFile(filepath.Join(dir, "missing.db")) == nil || CheckFile(dir) == nil || CheckFile(file+"?mode=rwc") == nil {
+		t.Error("file check: an existing file only, never a new one")
 	}
 	c.Listen = ":8080"
 	if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "reachable from other machines") {
@@ -127,6 +138,42 @@ func TestAnyServer(t *testing.T) {
 	}
 	if err := (&Config{}).Validate(); err == nil {
 		t.Error("a config without connect still fails")
+	}
+}
+
+// servers lists the servers people pick from; only those can be reached,
+// so the admin may be opened to the network.
+func TestServers(t *testing.T) {
+	c, err := Parse([]byte("servers:\n  main: postgres://db1.internal\n  legacy: mysql://10.0.0.5:3306\nlisten: ':8080'\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(c.Asks(), ","); got != "server,username,password" {
+		t.Errorf("asks %q", got)
+	}
+	if c.LocalOnly() || c.AsksServer() || !c.PicksServer() || !c.PicksDatabase() {
+		t.Error("open to the network, a picked server, then a database")
+	}
+	l := Login{Server: "legacy", Username: "ana", Password: "pw"}
+	if got := c.URLFor(l, "shop"); got != "mysql://ana:pw@10.0.0.5:3306/shop" || c.DriverFor(l) != "mysql" || c.ServerFor(l) != "10.0.0.5:3306" {
+		t.Errorf("legacy: %s %s %s", got, c.DriverFor(l), c.ServerFor(l))
+	}
+	if c.CheckPickedServer("main") != nil || c.CheckPickedServer("evil.example") == nil {
+		t.Error("only listed servers")
+	}
+	if got := c.URLFor(Login{Server: "evil.example", Username: "ana"}, "shop"); strings.Contains(got, "evil") {
+		t.Errorf("an unlisted name never becomes a host: %s", got)
+	}
+	for text, want := range map[string]string{
+		"servers: {a: 'postgres://db'}\nconnect: 'postgres://db'\n": "use one",
+		"servers: {a: 'postgres://ana@db'}\n":                        "holds an account",
+		"servers: {a: 'postgres://db/shop'}\n":                       "names a database",
+		"servers: {a: 'postgres://'}\n":                              "names no server",
+		"servers: {a: 'sqlite:./a.db'}\n":                            "SQLite",
+	} {
+		if _, err := Parse([]byte(text)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: %v", text, err)
+		}
 	}
 }
 

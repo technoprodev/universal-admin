@@ -103,8 +103,18 @@ Whatever the URL leaves out, the login page asks for:
 | `postgres://db/shop` | Username and password | Yes |
 | `postgres://db` | Username and password, then a list of databases to pick from | Yes |
 | `postgres://` | The server's address too, as in Adminer | No |
-| Nothing (no `--db` and no config file) | The server's type (PostgreSQL, MySQL or SQL Server) and address too, as in Adminer | No |
+| Nothing (no `--db` and no config file) | The server's type and address too, as in Adminer; for a SQLite file, just its path | No |
 | `sqlite:./app.db` | Straight in (SQLite has no accounts) | No |
+
+To let people pick from several servers, of any types, list them instead of `connect`:
+
+```yaml
+servers:
+  Main: postgres://db1.internal
+  Legacy: mysql://10.0.0.5:3306
+```
+
+The login page then shows a Server list with only these, then the account, then the databases it may open. Each address names a server and nothing more: no account (people log in with their own) and no database (they pick one). Since nothing else can be reached, this is open to the network. `--db` picks one server and skips the list.
 
 People who log in use their own database accounts: the database checks the password, and each account's rights decide what that person sees and may change, so give staff accounts with only the rights they need. When nobody logs in, or people type the server (which would let anyone point the admin at machines inside your network), the admin is for your own machine only: it refuses to listen where other machines can reach it, and refuses requests that come through a proxy or tunnel, or that a web page sends under another site name.
 
@@ -145,7 +155,8 @@ The first line lets editors such as VS Code check the file and complete settings
 
 | Setting | Meaning |
 |---|---|
-| `connect` | Where the database is; see [Connecting](#connecting). Required. |
+| `connect` | Where the database is; see [Connecting](#connecting). Required, unless `servers` is given. |
+| `servers` | The servers people pick from at login, by name, instead of `connect`; see [Connecting](#connecting). |
 | `label` | The app's name in the sidebar and the browser tab. |
 | `base_path` | The path it is reached at behind a proxy that strips it, such as `/admin/`. Defaults to `/`. |
 | `listen` | Address to serve on. Defaults to `:8080` when people log in, and `127.0.0.1:8080` when the admin is for this machine only. |

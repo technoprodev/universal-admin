@@ -65,6 +65,12 @@ func TestLoadConfig(t *testing.T) {
 		t.Fatalf("flags over the file: %+v %v", cfg, err)
 	}
 
+	os.WriteFile(path, []byte("servers:\n  main: postgres://db1\n  legacy: mysql://db2\nlabel: Shop\n"), 0o644)
+	cfg, _, err = loadConfig(path, "postgres://u:p@h/d", "")
+	if err != nil || cfg.Connect != "postgres://u:p@h/d" || cfg.PicksServer() || cfg.Label != "Shop" {
+		t.Fatalf("--db pins one server over the file's list: %+v %v", cfg, err)
+	}
+
 	t.Chdir(t.TempDir())
 	if cfg, _, err := loadConfig("", "", ""); err != nil || !cfg.AnyServer || cfg.ListenAddr() != "127.0.0.1:8080" {
 		t.Errorf("no file, no flag: the login page asks for everything, this machine only: %+v %v", cfg, err)

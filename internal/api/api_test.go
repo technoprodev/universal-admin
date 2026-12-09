@@ -11,11 +11,13 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/technoprodev/universal-admin/internal/api"
 	"github.com/technoprodev/universal-admin/internal/config"
+	"github.com/technoprodev/universal-admin/internal/db"
 	"github.com/technoprodev/universal-admin/internal/pagebase"
 	"github.com/technoprodev/universal-admin/internal/testdb"
 	"github.com/technoprodev/universal-admin/internal/workspace"
@@ -661,6 +663,64 @@ func TestPickTheDatabaseType(t *testing.T) {
 				t.Errorf("setup names the picked type: %+v", r.Body["database"])
 			}
 		})
+	}
+}
+
+// servers lists the servers people pick from at login; nothing else can be
+// reached.
+func TestPickAServer(t *testing.T) {
+	engines := loginEngines(t)
+	var b strings.Builder
+	b.WriteString("servers:\n")
+	for _, e := range engines {
+		b.WriteString("  " + e.Name + "_box: '" + serverURL(t, e).String() + "'\n")
+	}
+	cfg, err := config.Parse([]byte(b.String()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range engines {
+		t.Run(e.Name, func(t *testing.T) {
+			c := start(t, cfg)
+			s := c.do("GET", "/api/session", "")
+			if fmt.Sprint(s.Body["asks"]) != "[server username password]" || len(s.Body["servers"].([]any)) != len(engines) {
+				t.Fatalf("session: %+v", s.Body)
+			}
+			if r := c.do("POST", "/api/login", `{"server":"`+serverURL(t, e).Host+`","username":"ua_reader","password":"reader-pass"}`); r.Status != 400 {
+				t.Errorf("a typed address isn't a listed server: %+v", r)
+			}
+			if r := c.do("POST", "/api/login", `{"server":"`+e.Name+`_box","username":"ua_reader","password":"reader-pass"}`); r.Status != 200 {
+				t.Fatalf("login: %+v", r)
+			}
+			if r := c.do("GET", "/ua_test/api/setup", ""); r.Status != 200 || r.Body["database"].(map[string]any)["driver"] != e.Name {
+				t.Errorf("inside ua_test on %s: %+v", e.Name, r.Body["database"])
+			}
+		})
+	}
+}
+
+// With no config, SQLite is a type too: the address is a file on this
+// machine, and there's no account.
+func TestOpenASQLiteFileAtLogin(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "notes.db")
+	conn, err := db.Open(context.Background(), "sqlite:"+file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn.SQL.Exec(`CREATE TABLE notes (id INTEGER PRIMARY KEY, title TEXT)`)
+	conn.Close()
+	c := start(t, &config.Config{AnyServer: true})
+	if r := c.do("POST", "/api/login", `{"system":"sqlite","server":"`+file+`.missing","password":""}`); r.Status != 400 {
+		t.Errorf("a missing file is never made: %+v", r)
+	}
+	if r := c.do("POST", "/api/login", `{"system":"sqlite","server":"`+file+`","password":""}`); r.Status != 200 {
+		t.Fatalf("open: %+v", r)
+	}
+	if r := c.do("GET", "/api/databases", ""); fmt.Sprint(r.Body["databases"]) != "[map[label:notes name:notes]]" {
+		t.Errorf("databases: %+v", r.Body)
+	}
+	if r := c.do("GET", "/notes/api/schema", ""); r.Status != 200 || tableNames(r) != "notes" {
+		t.Errorf("inside: %+v", r)
 	}
 }
 

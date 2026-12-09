@@ -151,7 +151,8 @@ func loadConfig(path, dbURL, listen string) (cfg *config.Config, dir string, err
 	case err == nil:
 		if dbURL != "" {
 			// Parse validates connect, so put the flag's in first.
-			raw = append([]byte("connect: "+quoteYAML(dbURL)+"\n"), stripConnectLine(raw)...)
+			// --db pins one server, so the file's list of servers goes too.
+			raw = append([]byte("connect: "+quoteYAML(dbURL)+"\n"), stripTopKey(stripTopKey(raw, "connect"), "servers")...)
 		}
 		cfg, err = config.Parse(raw)
 		if err != nil {
@@ -178,6 +179,8 @@ func loadConfig(path, dbURL, listen string) (cfg *config.Config, dir string, err
 // startLine says in a few words how the admin runs.
 func startLine(cfg *config.Config, accounts *workspace.Manager) string {
 	switch {
+	case cfg.PicksServer():
+		return fmt.Sprintf("people pick one of %d servers and log in with their database accounts", len(cfg.Servers.Keys))
 	case cfg.AnyServer:
 		return "people pick the database type, type the server and log in with their database accounts (only this machine can reach it)"
 	case cfg.LoginRequired() && cfg.AsksServer():
@@ -193,11 +196,17 @@ func startLine(cfg *config.Config, accounts *workspace.Manager) string {
 	}
 }
 
-// stripConnectLine drops a top-level connect: line, so --db can replace it.
-func stripConnectLine(raw []byte) []byte {
+// stripTopKey drops a top-level key and the indented lines under it, so
+// --db can replace connect (and servers).
+func stripTopKey(raw []byte, key string) []byte {
 	var out []string
+	inside := false
 	for _, line := range strings.Split(string(raw), "\n") {
-		if !strings.HasPrefix(line, "connect:") {
+		top := line != "" && line[0] != ' ' && line[0] != '\t' && line[0] != '#'
+		if top {
+			inside = strings.HasPrefix(line, key+":")
+		}
+		if !inside {
 			out = append(out, line)
 		}
 	}

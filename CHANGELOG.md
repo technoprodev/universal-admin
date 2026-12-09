@@ -4,6 +4,9 @@ Each release's notes. The release workflow publishes a version's section as its 
 
 ## Unreleased
 
+- `servers:` in the config lists the servers people pick from at login, of any types (PostgreSQL, MySQL, SQL Server), by name. Only those can be reached, so it can be opened to the network; `--db` picks one and skips the list.
+- With no address, SQLite is a type at login too: one File box for its path, and the file opens straight away. A missing file is never made.
+- The config's JSON Schema accepts SQL Server addresses (sqlserver://, mssql://).
 - The login with no address names its boxes Type and Address (a server is both).
 
 ## 1.4.0

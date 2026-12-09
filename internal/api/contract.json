@@ -475,7 +475,7 @@
               "password"
             ]
           },
-          "description": "What the login page asks for: whatever the config's connect URL leaves out."
+          "description": "What the login page asks for: whatever the config's connect URL leaves out. server is a dropdown when servers is given."
         },
         "picks": {
           "type": "boolean",
@@ -500,6 +500,30 @@
           "type": "string",
           "minLength": 1,
           "description": "This program's version, for the sidebar; only once logged in, or when nobody logs in."
+        },
+        "servers": {
+          "type": "array",
+          "description": "The servers people pick from at login, when the config lists them.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "driver"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "driver": {
+                "enum": [
+                  "mysql",
+                  "postgres",
+                  "sqlserver"
+                ]
+              }
+            }
+          }
         }
       }
     },
@@ -579,13 +603,14 @@
           "enum": [
             "postgres",
             "mysql",
-            "sqlserver"
+            "sqlserver",
+            "sqlite"
           ],
           "description": "The database type; only when the login page asks for it."
         },
         "server": {
           "type": "string",
-          "description": "Only when the login page asks for it."
+          "description": "Only when the login page asks for it: an address, a SQLite file's path (system sqlite), or a name from servers."
         },
         "username": {
           "type": "string"

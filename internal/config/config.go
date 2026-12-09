@@ -29,6 +29,12 @@ type Config struct {
 	// in, postgres://host/shop asks for an account, postgres://host also
 	// lets people pick a database, postgres:// asks for the server too.
 	Connect string `yaml:"connect"`
+	// Servers lists the servers people pick from at login, by name, instead
+	// of one connect: each address names a server and its type, without an
+	// account (people log in with their own) or a database (they pick one).
+	// Only these servers can be reached, so the admin may be opened to the
+	// network.
+	Servers Ordered[string] `yaml:"servers,omitempty"`
 	// AnyServer is set when the program starts with no config and no --db:
 	// the login page asks for the database type and the server too, as in
 	// Adminer. A config file always names a connect.
@@ -216,15 +222,24 @@ func (c *Config) Validate() error {
 	var errs []error
 	if c.AnyServer {
 		// Nothing to check: the login page asks for everything.
+	} else if len(c.Servers.Keys) > 0 {
+		if c.Connect != "" {
+			errs = append(errs, errors.New("connect and servers: use one; connect is one server, servers lets people pick"))
+		}
+		for _, name := range c.Servers.Keys {
+			if err := checkServerEntry(c.Servers.Values[name]); err != nil {
+				errs = append(errs, fmt.Errorf("servers.%s: %w", name, err))
+			}
+		}
 	} else if c.Connect == "" {
-		errs = append(errs, errors.New("connect is required, e.g. connect: sqlite:./app.db or connect: postgres://localhost/shop"))
+		errs = append(errs, errors.New("connect is required, e.g. connect: sqlite:./app.db or connect: postgres://localhost/shop (or servers, to let people pick one)"))
 	} else if err := c.checkConnect(); err != nil {
 		errs = append(errs, err)
 	}
 	if c.BasePath != "" && (!strings.HasPrefix(c.BasePath, "/") || !strings.HasSuffix(c.BasePath, "/")) {
 		errs = append(errs, fmt.Errorf("base_path: %q should start and end with /, e.g. /admin/", c.BasePath))
 	}
-	if (c.AnyServer || c.Connect != "" && c.checkConnect() == nil) && c.LocalOnly() && c.Listen != "" && !isLoopback(c.Listen) {
+	if (c.AnyServer || c.PicksServer() || c.Connect != "" && c.checkConnect() == nil) && c.LocalOnly() && c.Listen != "" && !isLoopback(c.Listen) {
 		errs = append(errs, fmt.Errorf("listen: %s is reachable from other machines, but %s", c.Listen, c.LocalReason()))
 	}
 	if c.Query != "" && !contains(QueryModes, c.Query) {

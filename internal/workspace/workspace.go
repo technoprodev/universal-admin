@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"sync"
 	"time"
 
@@ -95,7 +96,7 @@ func (m *Manager) complete(l config.Login) config.Login {
 	if u := m.cfg.FixedUsername(); u != "" {
 		l.Username = u
 	}
-	if !m.cfg.AsksServer() {
+	if !m.cfg.AsksServer() && !m.cfg.PicksServer() {
 		l.Server = ""
 	}
 	if !m.cfg.AnyServer {
@@ -113,6 +114,22 @@ func (m *Manager) Check(ctx context.Context, l config.Login) (config.Login, erro
 	}
 	if m.cfg.AnyServer {
 		if err := config.CheckSystem(l.System); err != nil {
+			return l, &BadServerError{err}
+		}
+		if l.System == "sqlite" {
+			// A file has no account: opening it is the check, and the
+			// file's name stands in for the account (the sidebar shows it,
+			// with Log out to close it).
+			if err := config.CheckFile(l.Server); err != nil {
+				return l, &BadServerError{err}
+			}
+			l.Username, l.Password = filepath.Base(l.Server), ""
+			_, err := m.For(ctx, l, config.FileDatabase(l.Server))
+			return l, err
+		}
+	}
+	if m.cfg.PicksServer() {
+		if err := m.cfg.CheckPickedServer(l.Server); err != nil {
 			return l, &BadServerError{err}
 		}
 	}
@@ -176,7 +193,12 @@ func (m *Manager) Databases(ctx context.Context, l config.Login) ([]Choice, erro
 		name := m.cfg.DatabaseName()
 		return []Choice{{Name: name, Label: m.cfg.DatabaseLabel(name)}}, nil
 	}
-	conn, err := m.serverConn(ctx, m.complete(l))
+	l = m.complete(l)
+	if m.cfg.AnyServer && l.System == "sqlite" {
+		name := config.FileDatabase(l.Server)
+		return []Choice{{Name: name, Label: m.cfg.DatabaseLabel(name)}}, nil
+	}
+	conn, err := m.serverConn(ctx, l)
 	if err != nil {
 		return nil, err
 	}
@@ -226,7 +248,7 @@ func (m *Manager) For(ctx context.Context, l config.Login, database string) (*Wo
 		return nil, ErrNoDatabase
 	}
 	l = m.complete(l)
-	if m.cfg.LoginRequired() && l.Username == "" {
+	if m.cfg.LoginRequired() && l.Username == "" && m.cfg.DriverFor(l) != "sqlite" {
 		return nil, ErrBadLogin
 	}
 	sum := sha256.Sum256([]byte(l.System + "\x00" + l.Server + "\x00" + l.Username + "\x00" + l.Password + "\x00" + database))
@@ -296,6 +318,8 @@ func (m *Manager) build(ctx context.Context, l config.Login, database string) (*
 	setup.Database.Driver, setup.Database.Version, setup.Database.Server = conn.Driver, conn.Version(ctx), m.cfg.ServerFor(l)
 	if conn.Driver != "sqlite" {
 		setup.Database.Account = setup.Login.Account
+	} else {
+		setup.Login.Mode, setup.Login.Account = "none", ""
 	}
 	rows, fallback := db.TypeTable(conn.Driver)
 	setup.Types, setup.TypesFallback = []model.SetupType{}, string(fallback)
