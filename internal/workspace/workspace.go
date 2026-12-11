@@ -85,7 +85,39 @@ func New(ctx context.Context, cfg *config.Config) (*Manager, error) {
 func (m *Manager) LoginRequired() bool { return m.cfg.LoginRequired() }
 
 // Fixed is the one workspace when nobody logs in and the database is named.
-func (m *Manager) Fixed() *Workspace { return m.fixed }
+func (m *Manager) Fixed() *Workspace {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.fixed
+}
+
+// Refresh rereads a database's structure after it changed (a table made or
+// altered from the admin): its open workspaces are dropped, so the next
+// request reads the database again. Their connections close a minute
+// later, once requests still using them are done.
+func (m *Manager) Refresh(ctx context.Context, database string) error {
+	closeLater := func(w *Workspace) { time.AfterFunc(time.Minute, func() { w.DB.Close() }) }
+	if f := m.Fixed(); f != nil {
+		w, err := m.build(ctx, config.Login{}, m.cfg.DatabaseName())
+		if err != nil {
+			return err
+		}
+		m.mu.Lock()
+		m.fixed = w
+		m.mu.Unlock()
+		closeLater(f)
+		return nil
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for key, w := range m.open {
+		if w.Database == database {
+			delete(m.open, key)
+			closeLater(w)
+		}
+	}
+	return nil
+}
 
 // complete fills in what the config's URL already says, so the account a
 // login stands for is the one that connects.
@@ -241,8 +273,8 @@ func (m *Manager) Allowed(database string) bool {
 // For returns the workspace of a login in a database, opening it if
 // needed. The first time, the database checks the password itself.
 func (m *Manager) For(ctx context.Context, l config.Login, database string) (*Workspace, error) {
-	if m.fixed != nil {
-		return m.fixed, nil
+	if f := m.Fixed(); f != nil {
+		return f, nil
 	}
 	if !m.Allowed(database) {
 		return nil, ErrNoDatabase

@@ -50,6 +50,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -728,8 +729,18 @@ func (s *Server) query(w http.ResponseWriter, r *http.Request) {
 		// Changes made by hand are worth a line in the log: who, and what.
 		s.log.Info("query changed data", "account", ws(r).Account, "rows", *res.Changed, "sql", body.SQL)
 	}
+	if err == nil && changesStructure.MatchString(body.SQL) {
+		// A table made, changed or dropped: read the database again, so
+		// every page shows it as it is now.
+		if rerr := s.accounts.Refresh(r.Context(), ws(r).Database); rerr != nil {
+			s.log.Error("rereading the database", "err", rerr)
+		}
+	}
 	s.respond(w, http.StatusOK, res, err)
 }
+
+// changesStructure spots statements that change tables rather than rows.
+var changesStructure = regexp.MustCompile(`(?im)^\s*(create|alter|drop|rename|comment\s+on|exec(ute)?\s+sp_rename)\b`)
 
 // queryDownload sends every row of a reading statement as a CSV or Excel
 // download. Errors before the first row still come back as JSON.

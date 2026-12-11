@@ -1,0 +1,209 @@
+<script setup>
+import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { api } from '../api.js'
+import { state, toast, loadSchema } from '../state.js'
+import * as sql from '../structure.js'
+import Icon from '../components/Icon.vue'
+import PageHeader from '../components/PageHeader.vue'
+import SidePanel from '../components/SidePanel.vue'
+import ConfirmDialog from '../components/ConfirmDialog.vue'
+
+// A table's structure: its columns and indexes, and forms to add, rename or
+// delete them, or the table itself. Each change is written as SQL in the
+// database's own words, shown, then run the way the query page runs a
+// change, so it needs query: write and the account's own rights.
+const props = defineProps({ table: String })
+const router = useRouter()
+const writable = computed(() => state.session?.query === 'write')
+
+const setup = ref(null)
+const error = ref('')
+async function load() {
+  try {
+    setup.value = await api.setup()
+  } catch (e) {
+    error.value = e.message
+  }
+}
+load()
+watch(() => props.table, load)
+const driver = computed(() => setup.value?.database.driver || 'sqlite')
+const t = computed(() => setup.value?.tables.find((x) => x.name === props.table))
+const label = computed(() => state.schema?.tables.find((x) => x.name === props.table)?.label || props.table)
+
+// run sends a change, then rereads the database so every page shows it.
+const busy = ref(false)
+const panelError = ref('')
+async function run(statement, done) {
+  busy.value = true
+  panelError.value = ''
+  try {
+    await api.query(statement, true)
+    await loadSchema()
+    await load()
+    done?.()
+    return true
+  } catch (e) {
+    panelError.value = e.message
+    toast(e.message, 'error')
+    return false
+  } finally {
+    busy.value = false
+  }
+}
+
+// One side panel for every form; kind says which.
+const panel = ref(null)
+const kind = ref('')
+const form = ref({})
+function open(k, values = {}) {
+  kind.value = k
+  panelError.value = ''
+  form.value = { name: '', type: sql.types[driver.value][0], custom: '', nullable: true, dflt: '', columns: [], unique: false, ...values }
+  panel.value.open()
+}
+const titles = { column: 'Add a column', rename: 'Rename the column', index: 'Add an index', table: 'Rename the table' }
+const nameProblem = computed(() => (['column', 'rename', 'table'].includes(kind.value) ? sql.goodName(form.value.name || '') : ''))
+const statement = computed(() => {
+  const f = form.value
+  const table = props.table
+  switch (kind.value) {
+    case 'column':
+      return sql.addColumn(driver.value, table, { name: f.name || 'new_column', type: f.type === 'other' ? f.custom || 'TEXT' : f.type, nullable: f.nullable, dflt: f.dflt })
+    case 'rename':
+      return sql.renameColumn(driver.value, table, f.from, f.name || f.from)
+    case 'index':
+      return sql.addIndex(driver.value, table, { name: sql.indexName(table, f.columns.length ? f.columns : ['column'], f.unique), columns: f.columns.length ? f.columns : ['column'], unique: f.unique })
+    case 'table':
+      return sql.renameTable(driver.value, table, f.name || table)
+  }
+  return ''
+})
+const ready = computed(() => !nameProblem.value && (kind.value !== 'index' || form.value.columns.length > 0))
+async function submit() {
+  if (!ready.value || busy.value) return
+  const renamed = kind.value === 'table' ? form.value.name : ''
+  await run(statement.value, () => {
+    panel.value.close()
+    toast('Done.', 'done')
+    if (renamed) router.replace(`/t/${renamed}/structure`)
+  })
+}
+function toggleColumn(name) {
+  const cols = form.value.columns
+  form.value.columns = cols.includes(name) ? cols.filter((c) => c !== name) : [...cols, name]
+}
+
+// Deleting asks first, showing the SQL; a whole table needs its name typed.
+const confirm = ref(null)
+async function dropColumn(c) {
+  const s = sql.dropColumn(driver.value, props.table, c.name)
+  if (await confirm.value.ask(`Delete the column ${c.name}?`, `Every value in it goes too. This runs:\n${s}`)) run(s, () => toast('Column deleted.', 'done'))
+}
+async function dropIndex(ix) {
+  const s = sql.dropIndex(driver.value, props.table, ix.name)
+  if (await confirm.value.ask(`Delete the index ${ix.name}?`, `The rows stay; finding them may get slower. This runs:\n${s}`)) run(s, () => toast('Index deleted.', 'done'))
+}
+async function dropTable() {
+  const s = sql.dropTable(driver.value, props.table)
+  if (await confirm.value.ask(`Delete the table ${props.table}?`, `The table and every row in it go, for good. This runs:\n${s}`, 'Delete the table', true, props.table)) {
+    run(s, () => {
+      toast('Table deleted.', 'done')
+      router.replace('/')
+    })
+  }
+}
+</script>
+
+<template>
+  <div>
+    <PageHeader :title="label + ': structure'">
+      The columns and indexes of <code>{{ table }}</code>. Each change shows the SQL it runs.
+      <template v-if="writable && t" #actions>
+        <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" @click="open('table', { name: table })">Rename</button>
+        <button type="button" class="button button-sm bg-raised border-subtle text-red-dark-1 hover-bg-surface padding-x-12" @click="dropTable">Delete the table</button>
+      </template>
+    </PageHeader>
+
+    <p v-if="!writable" class="bg-surface border border-subtle rounded-8 padding-x-16 padding-y-12 text-body-2 text-secondary margin-bottom-16">Changing the structure runs SQL like the query page does, so it needs <code>query: write</code> in the config. You can still look.</p>
+    <p v-if="error" class="error-message">{{ error }}</p>
+    <p v-else-if="setup && !t" class="text-body-2 text-secondary">There's no table called {{ table }} here, or this account can't see it.</p>
+
+    <template v-if="t">
+      <div class="flex flex-items-center flex-justify-between margin-bottom-8">
+        <h2 class="text-body-1 font-weight-700 text-primary">Columns</h2>
+        <button v-if="writable" type="button" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" @click="open('column')"><Icon name="plus" :size="14" /> Add a column</button>
+      </div>
+      <div class="overflow-x-auto bg-raised border border-subtle rounded-8 margin-bottom-24">
+        <table class="table table-compact text-body-2" style="min-width: 520px">
+          <thead><tr><th class="text-left text-body-3 text-muted font-weight-500">Column</th><th class="text-left text-body-3 text-muted font-weight-500">Type</th><th class="text-left text-body-3 text-muted font-weight-500">Notes</th><th v-if="writable"></th></tr></thead>
+          <tbody>
+            <tr v-for="c in t.columns" :key="c.name">
+              <td class="text-primary" data-mono>{{ c.name }}</td>
+              <td class="text-secondary" data-mono>{{ c.db_type }}</td>
+              <td class="text-secondary text-body-3">{{ [c.name === t.primary_key && 'key', c.required && 'required', c.relation && 'links to ' + c.relation.table, c.hidden && 'hidden'].filter(Boolean).join(' · ') }}</td>
+              <td v-if="writable" class="text-right text-nowrap">
+                <button type="button" class="button button-sm bg-transparent border-transparent text-secondary hover-text-primary padding-x-8" @click="open('rename', { from: c.name, name: c.name })">Rename</button>
+                <button v-if="c.name !== t.primary_key" type="button" class="button button-sm bg-transparent border-transparent text-red-dark-1 padding-x-8" @click="dropColumn(c)">Delete</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex flex-items-center flex-justify-between margin-bottom-8">
+        <h2 class="text-body-1 font-weight-700 text-primary">Indexes</h2>
+        <button v-if="writable" type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" @click="open('index')"><Icon name="plus" :size="14" /> Add an index</button>
+      </div>
+      <p v-if="!t.indexes?.length" class="text-body-2 text-secondary">None yet. An index makes finding rows by its columns fast; a unique one also refuses repeats.</p>
+      <div v-else class="bg-raised border border-subtle rounded-8">
+        <div v-for="(ix, i) in t.indexes" :key="ix.name" class="flex flex-items-center flex-gap-12 padding-x-16 padding-y-8 text-body-2" :class="{ 'border-top border-subtle': i }">
+          <span class="grow-1 min-width-0">
+            <span class="block text-primary text-ellipsis" data-mono>{{ ix.columns.join(', ') }}</span>
+            <span class="block text-body-3 text-muted">{{ [ix.primary ? 'the key' : ix.unique ? 'unique' : 'index', ix.partial && 'some rows only'].filter(Boolean).join(' · ') }} · {{ ix.name }}</span>
+          </span>
+          <button v-if="writable && !ix.primary" type="button" class="button button-sm bg-transparent border-transparent text-red-dark-1 padding-x-8" @click="dropIndex(ix)">Delete</button>
+        </div>
+      </div>
+    </template>
+
+    <SidePanel ref="panel" :title="titles[kind]" @submit="submit">
+      <template v-if="kind === 'column'">
+        <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Name</span><input v-model="form.name" class="field" autocapitalize="off" spellcheck="false" placeholder="e.g. delivery_note" autofocus></label>
+        <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Type</span>
+          <select v-model="form.type" class="field">
+            <option v-for="ty in sql.types[driver]" :key="ty" :value="ty">{{ ty }}</option>
+            <option value="other">Another type...</option>
+          </select>
+        </label>
+        <input v-if="form.type === 'other'" v-model="form.custom" class="field" placeholder="Any type this database knows" aria-label="Type" data-mono>
+        <label class="flex flex-items-center flex-gap-8 text-body-2 text-primary"><input v-model="form.nullable" type="checkbox"> Can be left empty</label>
+        <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Default, as SQL (optional)</span><input v-model="form.dflt" class="field" placeholder="e.g. 0, 'draft' or CURRENT_TIMESTAMP" data-mono></label>
+        <p v-if="!form.nullable && !form.dflt" class="text-body-3 text-muted">A column that can't be empty needs a default when the table already has rows.</p>
+      </template>
+      <template v-else-if="kind === 'rename' || kind === 'table'">
+        <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">New name</span><input v-model="form.name" class="field" autocapitalize="off" spellcheck="false" autofocus></label>
+        <p class="text-body-3 text-muted">Code and queries that use the old name stop working until they're changed too.</p>
+      </template>
+      <template v-else-if="kind === 'index'">
+        <span class="block text-body-3 font-weight-600 text-primary">Columns, in order</span>
+        <div class="flex flex-column flex-gap-4">
+          <label v-for="c in t?.columns || []" :key="c.name" class="flex flex-items-center flex-gap-8 text-body-2 text-primary"><input type="checkbox" :checked="form.columns.includes(c.name)" @change="toggleColumn(c.name)"> <span data-mono>{{ c.name }}</span><span v-if="form.columns.includes(c.name)" class="text-body-4 text-muted">{{ form.columns.indexOf(c.name) + 1 }}</span></label>
+        </div>
+        <label class="flex flex-items-center flex-gap-8 text-body-2 text-primary"><input v-model="form.unique" type="checkbox"> Unique: refuse two rows with the same values</label>
+      </template>
+      <div>
+        <span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">This runs</span>
+        <pre class="bg-surface border border-subtle rounded-8 padding-12 text-body-3" style="white-space: pre-wrap; overflow-wrap: anywhere">{{ statement }}</pre>
+      </div>
+      <p v-if="nameProblem && form.name" class="error-message">{{ nameProblem }}</p>
+      <p v-if="panelError" class="error-message">{{ panelError }}</p>
+      <template #actions>
+        <button type="submit" class="button bg-primary-1 border-primary-1 text-white hover-bg-primary-2 font-weight-600 padding-x-20" :disabled="!ready || busy">{{ busy ? 'Running...' : 'Run it' }}</button>
+        <button type="button" class="button bg-raised border-subtle text-primary hover-bg-surface padding-x-20" @click="panel.close()">Cancel</button>
+      </template>
+    </SidePanel>
+    <ConfirmDialog ref="confirm" />
+  </div>
+</template>
