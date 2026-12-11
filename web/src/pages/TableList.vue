@@ -135,6 +135,16 @@ async function downloadFile(format) {
     toast(e.message, 'error')
   }
 }
+// The table itself and every row, as SQL that makes it again: there when
+// the query page is, since it reads every column the same way.
+async function downloadSQL() {
+  tableMenu.value?.hidePopover()
+  try {
+    save(await api.sqlFile(t.value.name), `${t.value.name}.sql`)
+  } catch (e) {
+    toast(e.message, 'error')
+  }
+}
 function orderWords(c, desc) {
   if (!c) return ''
   if (['int', 'decimal'].includes(c.type)) return desc ? 'high to low' : 'low to high'
@@ -351,6 +361,9 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
           </button>
           <button type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="downloadFile('csv')">
             <Icon name="download" :size="16" /> {{ chips.length || search ? 'Download these rows (CSV)' : 'Download all rows (CSV)' }}
+          </button>
+          <button v-if="state.session?.query !== 'off'" type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="downloadSQL">
+            <Icon name="download" :size="16" /> Download the table as SQL
           </button>
           <button v-if="t.import" type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="tableMenu.hidePopover(); importPanel.open()">
             <Icon name="upload" :size="16" /> Import rows from CSV

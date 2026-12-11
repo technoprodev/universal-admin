@@ -9,6 +9,8 @@
 //	POST   /api/tables/{table}/list              {page, per_page, sort, search, filters, parent}
 //	POST   /api/tables/{table}/csv               {sort, search, filters}: every row, as CSV
 //	POST   /api/tables/{table}/xlsx              {sort, search, filters}: every row, as an Excel file
+//	POST   /api/tables/{table}/sql               the table and every row, as SQL that makes it again
+//	POST   /api/sql                              every table and row, as SQL that makes the database again
 //	POST   /api/tables/{table}/rows              create
 //	GET    /api/tables/{table}/rows/{id}
 //	PATCH  /api/tables/{table}/rows/{id}         change some columns
@@ -41,6 +43,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"mime"
@@ -97,6 +100,8 @@ func New(cfg *config.Config, accounts *workspace.Manager, web http.Handler, secr
 	guarded("POST /api/tables/{table}/list", s.list)
 	guarded("POST /api/tables/{table}/csv", s.listDownload("csv"))
 	guarded("POST /api/tables/{table}/xlsx", s.listDownload("xlsx"))
+	guarded("POST /api/tables/{table}/sql", s.sqlDownload(true))
+	guarded("POST /api/sql", s.sqlDownload(false))
 	guarded("POST /api/tables/{table}/rows", s.create)
 	guarded("GET /api/tables/{table}/rows/{id}", s.get)
 	guarded("GET /api/tables/{table}/rows/{id}/related", s.relatedCounts)
@@ -771,18 +776,52 @@ func (s *Server) listDownload(format string) http.HandlerFunc {
 	}
 }
 
+// sqlDownload sends a table, or the whole database, as SQL that makes it
+// again with every row. It reads every column, hidden ones too (the file
+// couldn't be loaded back without them), as the query page can, so it's
+// there only where the query page is.
+func (s *Server) sqlDownload(oneTable bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if s.cfg.QueryMode() == "off" {
+			writeError(w, http.StatusForbidden, "SQL downloads come with the query page, which is off here.", nil)
+			return
+		}
+		var names []string
+		name := ws(r).Database
+		if name == "" {
+			name = "database"
+		}
+		if oneTable {
+			names = []string{r.PathValue("table")}
+			name = names[0]
+		}
+		out := &lazyDownload{w: w, name: name + ".sql", format: "sql"}
+		err := ws(r).Store.Dump(r.Context(), names, out)
+		if err == nil {
+			return
+		}
+		if out.started {
+			s.log.Error("sql download", "err", err)
+			fmt.Fprintf(out, "\n-- Stopped here: %v\n", err)
+			return
+		}
+		s.respond(w, http.StatusOK, nil, err)
+	}
+}
+
 // lazyDownload sets the download's headers on the first write, so an error
 // that comes before any row can still be sent as JSON.
 type lazyDownload struct {
 	w       http.ResponseWriter
 	name    string
-	format  string // csv or xlsx
+	format  string // csv, xlsx or sql
 	started bool
 }
 
 var downloadType = map[string]string{
 	"csv":  "text/csv; charset=utf-8",
 	"xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+	"sql":  "application/sql; charset=utf-8",
 }
 
 // sheet is where the rows go, in the download's format; title names an

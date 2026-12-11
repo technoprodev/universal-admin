@@ -83,6 +83,8 @@ export const api = {
   queryFile: (sql, format) => file(`query/${format}`, { sql }), // format: csv or xlsx
   // listFile fetches a table's list as filtered, every row, as a CSV or Excel file.
   listFile: (table, params, format) => file(`tables/${e(table)}/${format}`, params), // format: csv or xlsx
+  // sqlFile fetches a table, or with none the whole database, as SQL that makes it again with every row.
+  sqlFile: (table) => file(table ? `tables/${e(table)}/sql` : 'sql', {}),
 }
 
 // file posts a request whose answer is a file (a Blob); errors still come as JSON.

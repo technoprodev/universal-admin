@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { api } from '../api.js'
-import { toast } from '../state.js'
+import { api, save } from '../api.js'
+import { state, toast } from '../state.js'
 import { optionLabel, rowsWords, bytesWords, driverName } from '../format.js'
 import Icon from '../components/Icon.vue'
 import PageHeader from '../components/PageHeader.vue'
@@ -19,6 +19,21 @@ api.setup().then(
 const stats = ref({})
 api.stats().then((r) => (stats.value = r.tables), () => {})
 const sizeWords = (name) => [rowsWords(stats.value[name]), bytesWords(stats.value[name]?.bytes)].filter(Boolean).join(' · ')
+
+// Every table and row, as SQL that makes the database again: a backup to
+// load into an empty database of the same kind. There when the query page
+// is, since it reads every column the same way.
+const dumping = ref(false)
+async function downloadSQL() {
+  dumping.value = true
+  try {
+    save(await api.sqlFile(), `${setup.value?.database.name || 'database'}.sql`)
+  } catch (e) {
+    toast(e.message, 'error')
+  } finally {
+    dumping.value = false
+  }
+}
 
 const shown = computed(() => setup.value?.tables.filter((t) => !t.hidden) || [])
 const hidden = computed(() => setup.value?.tables.filter((t) => t.hidden) || [])
@@ -163,7 +178,14 @@ async function copyYAML() {
 
 <template>
   <div>
-    <PageHeader title="Setup">How this admin is set up, from your config file and your database. To change it, edit <code>config.yaml</code> and restart.</PageHeader>
+    <PageHeader title="Setup">
+      How this admin is set up, from your config file and your database. To change it, edit <code>config.yaml</code> and restart.
+      <template v-if="state.session?.query !== 'off'" #actions>
+        <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" :disabled="dumping" title="Every table and row, as SQL that makes the database again" @click="downloadSQL">
+          <Icon name="download" :size="14" /> {{ dumping ? 'Preparing...' : 'Download as SQL' }}
+        </button>
+      </template>
+    </PageHeader>
 
     <div v-if="error" class="bg-red-light-1 text-red-dark-1 border border-subtle rounded-8 padding-x-16 padding-y-12 text-body-2">{{ error }}</div>
     <div v-else-if="!setup" aria-busy="true" inert>
