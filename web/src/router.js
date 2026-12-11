@@ -11,6 +11,7 @@ import NotFound from './pages/NotFound.vue'
 import Query from './pages/Query.vue'
 import People from './pages/People.vue'
 import AI from './pages/AI.vue'
+import Diagram from './pages/Diagram.vue'
 
 // Clean paths (/t/customers): the server answers any page path with the app.
 // The base comes from <base href>, which the server sets from base_path, so
@@ -32,6 +33,7 @@ export const router = createRouter({
     { path: '/query', component: Query },
     { path: '/people', component: People },
     { path: '/ai', component: AI, meta: { page: true } },
+    { path: '/diagram', component: Diagram },
     { path: '/:rest(.*)*', component: NotFound },
   ],
   scrollBehavior,
