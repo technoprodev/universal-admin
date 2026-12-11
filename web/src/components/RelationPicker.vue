@@ -68,6 +68,12 @@ function label(v) {
   return knownLabel(props.table, props.column.name, v) ?? String(v)
 }
 
+// keyOf is the row's key, shown beside its name so two rows with the same
+// name can be told apart before saving; nothing when the name is the key.
+function keyOf(v, name = label(v)) {
+  return v === null || v === undefined || String(v) === name ? '' : String(v)
+}
+
 async function load(q) {
   loading.value = true
   try {
@@ -85,7 +91,7 @@ async function load(q) {
 
 function filtered() {
   const q = query.value.trim().toLowerCase()
-  let list = complete.value ? all.filter((o) => !q || o.label.toLowerCase().includes(q)) : options.value
+  let list = complete.value ? all.filter((o) => !q || o.label.toLowerCase().includes(q) || String(o.value).toLowerCase() === q) : options.value
   if (props.allowNone && (!q || 'none'.includes(q))) list = [{ value: null, label: 'None' }, ...list]
   return list
 }
@@ -187,6 +193,7 @@ function blur(e) {
         @click="focus"
         @keydown="key"
       >
+      <span v-if="!multiple && values.length && !open && keyOf(values[0])" class="shrink-0 text-body-3 text-muted text-ellipsis" style="max-width: 40%" data-mono :title="'Key ' + keyOf(values[0])">{{ keyOf(values[0]) }}</span>
       <button v-if="!multiple && values.length && !disabled" type="button" class="inline-flex bg-transparent border-none padding-0 cursor-pointer text-muted hover-text-primary" aria-label="Clear" @click="unpick(values[0])">
         <Icon name="close" :size="16" />
       </button>
@@ -214,7 +221,8 @@ function blur(e) {
         <span class="inline-flex" style="width: 16px">
           <Icon v-if="isPicked(o.value)" name="check" :size="16" />
         </span>
-        <span class="grow-1 text-nowrap text-ellipsis" :class="o.value === null ? 'text-muted' : ''">{{ o.label }}</span>
+        <span class="grow-1 min-width-0 text-nowrap text-ellipsis" :class="o.value === null ? 'text-muted' : ''">{{ o.label }}</span>
+        <span v-if="keyOf(o.value, o.label)" class="shrink-0 text-body-3 text-muted text-ellipsis" style="max-width: 45%" data-mono>{{ keyOf(o.value, o.label) }}</span>
         <span v-if="counts && counts[String(o.value)] !== undefined" class="shrink-0 text-body-3 text-muted">{{ counts[String(o.value)].toLocaleString() }}</span>
       </button>
       <p v-if="!shown.length" class="text-body-3 text-muted padding-x-12 padding-y-8">{{ loading ? 'Searching...' : 'Nothing matches.' }}</p>

@@ -18,7 +18,9 @@ beforeEach(() => {
 })
 
 const picker = (props) => mount(RelationPicker, { props: { table: 'customers', column: outletColumn, ...props }, attachTo: document.body })
-const shown = (w) => w.findAll('[role=option]').map((o) => o.text())
+// Each option's name, without the key beside it.
+const shown = (w) => w.findAll('[role=option]').map((o) => o.findAll('span')[1].text())
+const keys = (w) => w.findAll('[role=option]').map((o) => o.find('[data-mono]').text())
 
 test('a small table loads once and filters as you type', async () => {
   const w = picker({ modelValue: null })
@@ -56,6 +58,22 @@ test('a value already set is named without opening the list, and asked for once'
   expect(api.options).toHaveBeenCalledTimes(1) // remembered from the first time
   expect(again.find('input').element.value).toBe('Harbor')
   again.unmount()
+})
+
+test('each row shows its key beside its name, so two rows with one name can be told apart', async () => {
+  api.options.mockImplementation(async () => expectContract('optionsResult', { options: [{ value: 7, label: 'Ingrid Hansen' }, { value: 12, label: 'Ingrid Hansen' }], more: false }))
+  const w = picker({ table: 'twins', modelValue: null })
+  await w.find('input').trigger('focus')
+  await flushPromises()
+  expect(shown(w)).toEqual(['Ingrid Hansen', 'Ingrid Hansen'])
+  expect(keys(w)).toEqual(['7', '12'])
+  await w.find('input').setValue('12')
+  expect(keys(w)).toEqual(['12']) // the exact key finds its row
+  await w.findAll('[role=option]')[0].trigger('click')
+  await w.setProps({ modelValue: 12 })
+  expect(w.find('input').element.value).toBe('Ingrid Hansen')
+  expect(w.find('[data-mono]').text()).toBe('12') // still visible once picked
+  w.unmount()
 })
 
 test('a filter picks several, including "None"', async () => {
