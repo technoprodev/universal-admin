@@ -2,7 +2,7 @@
 
 Each release's notes. The release workflow publishes a version's section as its notes on GitHub, so each version gets a `## <version>` heading.
 
-## Unreleased
+## 1.7.0
 
 - A Structure page for each table (its list's menu): columns, types and indexes; with query: write, add, rename and delete columns and indexes, rename or delete the table, and make new tables from the Setup page. Each change shows the SQL it runs, in the database's own words, and runs with the account's own rights.
 - A table made, changed or dropped on the query page shows on every page at once, no restart needed.
