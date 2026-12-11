@@ -62,6 +62,19 @@
     })
     addEventListener('play', (e) => { const v = e.target.dataset && e.target.dataset.umamiVideo; if (v && e.target.currentTime < 1) track('Play video', { video: v }) }, true)
     addEventListener('ended', (e) => { const v = e.target.dataset && e.target.dataset.umamiVideo; if (v) track('Video watched', { video: v }) }, true)
+    // The repo's stars beside each GitHub link marked data-stars, once there
+    // are some; asked of GitHub once per visit.
+    addEventListener('DOMContentLoaded', async () => {
+      const spots = document.querySelectorAll('[data-stars]')
+      if (!spots.length) return
+      let n
+      try { n = Number(sessionStorage.getItem('ua-stars')) } catch {}
+      if (!n) {
+        try { n = (await (await fetch('https://api.github.com/repos/technoprodev/universal-admin')).json()).stargazers_count } catch {}
+        try { if (n) sessionStorage.setItem('ua-stars', n) } catch {}
+      }
+      if (n > 0) spots.forEach((s) => { s.textContent = n.toLocaleString(); s.hidden = false })
+    })
   </script>
   <!-- analytics:end -->
 </head>
@@ -84,6 +97,7 @@
     <div class="flex flex-items-center flex-gap-8 margin-left-auto shrink-0" id="tools" hidden>
       <span class="text-body-3 text-muted hidden-sm" id="note">Changes stay in this browser; Save downloads a copy.</span>
       <a href="https://github.com/technoprodev/universal-admin/issues/new?template=bug.yml" target="_blank" rel="noopener" class="a text-body-3 text-secondary hidden-sm" data-report>Report a problem</a>
+      <a href="https://github.com/technoprodev/universal-admin" target="_blank" rel="noopener" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 hidden-sm flex flex-items-center flex-gap-4"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg> Star on GitHub <span data-stars hidden class="text-muted font-weight-500"></span></a>
       <button type="button" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 font-weight-600 padding-x-12" id="save"><span class="hidden-sm">Save a copy</span><span class="hidden-sm-greater">Save</span></button>
       <a href="./" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 hidden-sm" id="another" data-another>Open another file</a>
       <!-- On a phone the bar has no room: Open and Report go in a sheet (Alloy's popover menu). -->
@@ -91,6 +105,7 @@
       <nav id="try-menu" popover class="menu padding-8 bg-raised border border-subtle rounded-12 shadow-3" aria-label="More">
         <a href="./" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface" data-another>Open another file</a>
         <a href="https://github.com/technoprodev/universal-admin/issues/new?template=bug.yml" target="_blank" rel="noopener" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface" data-report>Report a problem</a>
+        <a href="https://github.com/technoprodev/universal-admin" target="_blank" rel="noopener" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Star on GitHub</a>
       </nav>
     </div>
   </div>
