@@ -1,17 +1,32 @@
 <script setup>
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { state } from '../state.js'
-import { layout, path, sides } from '../diagram.js'
+import { layout, path, sides, around, mostLinked } from '../diagram.js'
 import Icon from '../components/Icon.vue'
 import PageHeader from '../components/PageHeader.vue'
 
 // Every table you can see, as a box of its columns, with a line for each
 // link from a column to the row it points to. Tables others point to stand
 // on the left. Hovering a table lights up its links; its name opens it.
+// A big database (over 30 tables) starts focused on one table and the
+// tables it links with: clicking one moves there, its arrow opens it.
 const HEAD = 36 // a box's title row, in px
 const ROW = 24 // each column's row
 
-const tables = computed(() => state.schema?.tables || [])
+const allTables = computed(() => state.schema?.tables || [])
+const big = computed(() => allTables.value.length > 30)
+const everything = ref(false)
+const focusing = computed(() => big.value && !everything.value)
+const picked = ref('')
+const focus = computed(() => picked.value || mostLinked(allTables.value))
+const steps = ref(1)
+const tables = computed(() => {
+  if (!focusing.value) return allTables.value
+  const keep = around(allTables.value, focus.value, steps.value)
+  return allTables.value.filter((t) => keep.has(t.name))
+})
+const sortedTables = computed(() => [...allTables.value].sort((a, b) => a.label.localeCompare(b.label)))
+const focusLabel = computed(() => allTables.value.find((t) => t.name === focus.value)?.label || focus.value)
 const columnCount = computed(() => tables.value.reduce((n, t) => n + t.columns.length, 0))
 // Big databases start with only keys and links, so the picture stays
 // readable; one click shows every column.
@@ -94,8 +109,20 @@ watch(ready, (r) => r && fit())
 <template>
   <div>
     <PageHeader title="Diagram">
-      {{ tables.length }} {{ tables.length === 1 ? 'table' : 'tables' }} and the links between them. Point at a table to follow its links; its name opens it.
+      <template v-if="focusing">{{ focusLabel }} and the {{ tables.length - 1 }} {{ tables.length === 2 ? 'table' : 'tables' }} it links with{{ steps > 1 ? ', two steps out' : '' }}. Click a table to move there; its arrow opens it.</template>
+      <template v-else>{{ tables.length }} {{ tables.length === 1 ? 'table' : 'tables' }} and the links between them. Point at a table to follow its links; its name opens it.</template>
       <template #actions>
+        <template v-if="big">
+          <select v-if="focusing" v-model="picked" class="field field-sm" style="width: auto; max-width: 220px" aria-label="Table to focus on">
+            <option value="" disabled>{{ focusLabel }}</option>
+            <option v-for="t in sortedTables" :key="t.name" :value="t.name">{{ t.label }}</option>
+          </select>
+          <div v-if="focusing" class="flex flex-items-center border border-subtle rounded-8 overflow-hidden" role="group" aria-label="How far">
+            <button type="button" class="button button-sm border-none rounded-0 padding-x-12" :class="steps === 1 ? 'bg-primary-light-1 text-primary-1 font-weight-600' : 'bg-raised text-secondary'" :aria-pressed="steps === 1" @click="steps = 1">One step</button>
+            <button type="button" class="button button-sm border-none rounded-0 padding-x-12" :class="steps === 2 ? 'bg-primary-light-1 text-primary-1 font-weight-600' : 'bg-raised text-secondary'" :aria-pressed="steps === 2" @click="steps = 2">Two steps</button>
+          </div>
+          <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" @click="everything = !everything">{{ everything ? 'Focus on one table' : `Show all ${allTables.length}` }}</button>
+        </template>
         <div class="flex flex-items-center border border-subtle rounded-8 overflow-hidden" role="group" aria-label="Columns">
           <button type="button" class="button button-sm border-none rounded-0 padding-x-12" :class="allColumns ? 'bg-primary-light-1 text-primary-1 font-weight-600' : 'bg-raised text-secondary'" :aria-pressed="allColumns" @click="pickedAll = true">All columns</button>
           <button type="button" class="button button-sm border-none rounded-0 padding-x-12" :class="!allColumns ? 'bg-primary-light-1 text-primary-1 font-weight-600' : 'bg-raised text-secondary'" :aria-pressed="!allColumns" @click="pickedAll = false">Keys and links</button>
@@ -128,7 +155,15 @@ watch(ready, (r) => r && fit())
             @mouseenter="hover = t.name"
             @mouseleave="hover = ''"
           >
-            <router-link :to="'/t/' + t.name" class="a a-color-reset flex flex-items-center flex-gap-8 padding-x-12 border-bottom border-subtle bg-surface hover-text-primary-1" :style="{ height: HEAD + 'px' }" :title="'Open ' + t.label">
+            <div v-if="focusing" class="flex flex-items-center border-bottom border-subtle" :class="t.name === focus ? 'bg-primary-light-1' : 'bg-surface'" :style="{ height: HEAD + 'px' }">
+              <button type="button" class="grow-1 min-width-0 flex flex-items-center flex-gap-8 padding-x-12 height-100 bg-transparent border-none cursor-pointer text-left hover-text-primary-1" :title="'Focus on ' + t.label" @click="picked = t.name">
+                <Icon name="table" :size="14" class="shrink-0 text-muted" />
+                <span class="font-weight-600 text-body-2 text-primary text-nowrap text-ellipsis">{{ t.label }}</span>
+                <span v-if="t.label.toLowerCase() !== t.name.replace(/_/g, ' ')" class="text-body-4 text-muted text-nowrap" data-mono>{{ t.name }}</span>
+              </button>
+              <router-link :to="'/t/' + t.name" class="a a-color-reset shrink-0 inline-flex flex-items-center padding-x-8 height-100 text-muted hover-text-primary-1" :title="'Open ' + t.label" :aria-label="'Open ' + t.label"><Icon name="right" :size="14" /></router-link>
+            </div>
+            <router-link v-else :to="'/t/' + t.name" class="a a-color-reset flex flex-items-center flex-gap-8 padding-x-12 border-bottom border-subtle bg-surface hover-text-primary-1" :style="{ height: HEAD + 'px' }" :title="'Open ' + t.label">
               <Icon name="table" :size="14" class="shrink-0 text-muted" />
               <span class="font-weight-600 text-body-2 text-primary text-nowrap text-ellipsis">{{ t.label }}</span>
               <span v-if="t.label.toLowerCase() !== t.name.replace(/_/g, ' ')" class="text-body-4 text-muted text-nowrap" data-mono>{{ t.name }}</span>

@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { ranks, layout, sides, path } from './diagram.js'
+import { ranks, layout, sides, path, around, mostLinked } from './diagram.js'
 
 const col = (name, table) => ({ name, relation: table ? { table, key: 'id', display: 'name' } : null })
 const shop = [
@@ -8,6 +8,12 @@ const shop = [
   { name: 'outlets', columns: [col('id'), col('name')] },
   { name: 'order_items', columns: [col('id'), col('order_id', 'orders')] },
 ]
+
+test('around a table: the tables it links with, either way, and further with more steps', () => {
+  expect([...around(shop, 'customers')].sort()).toEqual(['customers', 'orders', 'outlets'])
+  expect([...around(shop, 'customers', 2)].sort()).toEqual(['customers', 'order_items', 'orders', 'outlets'])
+  expect(mostLinked(shop)).toBe('orders')
+})
 
 test('a table stands right of every table it points to', () => {
   const r = ranks(shop)
