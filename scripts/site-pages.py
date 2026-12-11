@@ -99,7 +99,7 @@ def guess_note():
     return p('Every guess is only a default. When one is wrong, <code>universal-admin init</code> writes a config file from your database, one line per column, and a line in it changes the guess. <a class="a text-primary-1" href="' + GH + '#the-app">Every setting</a> is in the README.', "text-body-2 text-secondary margin-bottom-16")
 
 
-GUIDES = [('/rails/', 'Rails'), ('/laravel/', 'Laravel'), ('/django/', 'Django'), ('/deploy/', 'Deploy'), ('/adminer/', 'Coming from Adminer'), ('/security/', 'How logins stay safe')]
+GUIDES = [('/rails/', 'Rails'), ('/laravel/', 'Laravel'), ('/django/', 'Django'), ('/deploy/', 'Deploy'), ('/adminer/', 'Coming from Adminer'), ('/dbeaver/', 'Coming from DBeaver'), ('/security/', 'How logins stay safe')]
 LINK = 'class="a a-color-reset text-secondary hover-text-primary"'
 ITEM = 'class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface"'
 SHEET_ITEM = 'class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface"'
@@ -142,7 +142,7 @@ def footer():
   <!-- Written by scripts/site-pages.py: the same footer on every page. -->
   <div class="container-1320 flex flex-wrap flex-items-center flex-justify-between flex-gap-x-16 flex-gap-y-4 padding-x-24 padding-x-16-sm padding-y-20 text-body-3 text-muted">
     <span>Universal Admin · MIT license · Built with Go, Vue and <a class="a text-secondary" href="https://alloyhtml.com">Alloy CSS</a></span>
-    <span><a class="a text-secondary" href="/adminer/">Coming from Adminer</a> · <a class="a text-secondary" href="/security/">How logins stay safe</a> · <a class="a text-secondary" href="{GH}/issues/new?template=bug.yml">Report a problem</a> · <a class="a text-secondary" href="mailto:support@universaladmin.dev">support@universaladmin.dev</a></span>
+    <span><a class="a text-secondary" href="/adminer/">Coming from Adminer</a> · <a class="a text-secondary" href="/dbeaver/">Coming from DBeaver</a> · <a class="a text-secondary" href="/security/">How logins stay safe</a> · <a class="a text-secondary" href="{GH}/issues/new?template=bug.yml">Report a problem</a> · <a class="a text-secondary" href="mailto:support@universaladmin.dev">support@universaladmin.dev</a></span>
   </div>
 </footer>'''
 
@@ -229,9 +229,10 @@ def framework_cards(heading_level='h3'):
 def more_cards():
     rows = [('/deploy/', 'Run it on a server', 'systemd, Docker, Compose, Kamal, and HTTPS in front.'),
             ('/adminer/', 'Coming from Adminer', 'Where each familiar thing lives, and when Adminer is still the better tool.'),
+            ('/dbeaver/', 'Coming from DBeaver', 'A tool for you and an admin for your team: where things live, and what each is better at.'),
             ('/security/', 'How logins stay safe', 'Database accounts, the database checks the password, and what it refuses.')]
     out = ''.join(f'''
-      <a href="{h}" class="a a-color-reset width-1-3 width-100-md margin-bottom-16 block"><span class="block bg-raised border border-subtle rounded-12 padding-20 height-100 hover-bg-surface"><span class="block text-body-1 font-weight-700 text-primary margin-bottom-4">{t}</span><span class="block text-body-2 text-secondary">{d}</span></span></a>''' for h, t, d in rows)
+      <a href="{h}" class="a a-color-reset width-50 width-100-md margin-bottom-16 block"><span class="block bg-raised border border-subtle rounded-12 padding-20 height-100 hover-bg-surface"><span class="block text-body-1 font-weight-700 text-primary margin-bottom-4">{t}</span><span class="block text-body-2 text-secondary">{d}</span></span></a>''' for h, t, d in rows)
     return '<div class="flex flex-wrap flex-gutter-16">' + out + '\n    </div>'
 
 PAGES = {}
@@ -439,6 +440,37 @@ PAGES["adminer"] = page(
     ]),
 )
 
+PAGES["dbeaver"] = page(
+    "dbeaver",
+    "Coming from DBeaver · Universal Admin",
+    "DBeaver is a database tool for you; Universal Admin is an admin for your team. Where each familiar thing lives, what it adds for the people around you, and when DBeaver is the better tool.",
+    "Coming from DBeaver",
+    "DBeaver is a full database workbench for one person at a desk, and a very good one. Universal Admin does a different job: it gives the people around you, like support, ops or a manager, a safe way into the same data, in a browser, each with their own login. Many teams will use both.",
+    "\n  ".join([
+        h2("Where the familiar things are"),
+        table([
+            ("A connection per database", "One program per address (SQLite, MySQL, MariaDB, PostgreSQL or SQL Server); or no address, and the login asks for the type and server; or a list of servers in the config to pick from"),
+            ("The data editor", "Lists with search (also across linked names), sorting, and filters that count the rows behind each choice; double-click a cell to change it"),
+            ("A foreign key's value", "The linked row's name, picked by typing it, with its key beside it so two rows with the same name can't be mixed up"),
+            ("The SQL editor", "The query page, in tabs, suggesting table and column names; read-only unless the config allows changes"),
+            ("The ER diagram", "The Diagram page: every table you can see, a line for each link"),
+            ("Export to CSV or Excel", "Download a list, as filtered, or a query's result as Excel or CSV"),
+        ], head=("In DBeaver", "In Universal Admin")),
+        h2("What it adds for your team"),
+        table([
+            ("Who uses it", "A web page for the whole team, each person logging in with their own database account and its rights"),
+            ("What they see", "Names instead of ids, secrets such as password hashes hidden, timestamps filled in, all without setting anything up"),
+            ("Where", "Any browser, phones included; nothing to install on their computers"),
+            ("AI tools", "Claude, Cursor and others can read the database through it, read-only, with hidden columns kept hidden"),
+            ("What you run", "One small program, or nothing at all for a SQLite file, which opens right in the browser"),
+        ], head=("", "Universal Admin")),
+        h2("When DBeaver is the better tool"),
+        p("Universal Admin works on the rows. It doesn't change a database's structure (creating or altering tables and indexes), make full dumps, compare schemas or move data between databases, and it speaks five engines where DBeaver reaches many more. For that work, keep DBeaver close; both read the same database without getting in each other's way."),
+        h2("Try it on a file you have"),
+        p('Drop a SQLite file on <a class="a text-primary-1" href="/try/">the try page</a> and it opens in your browser, nothing uploaded. For MySQL, PostgreSQL and SQL Server, <a class="a text-primary-1" href="/#start">download it</a>: it starts with one command.'),
+    ]),
+)
+
 PAGES["security"] = page(
     "security",
     "How logins stay safe · Universal Admin",
@@ -485,7 +517,7 @@ print('wrote site/index.html (header)')
 PAGES["guides"] = page(
     "guides",
     "Guides · Universal Admin",
-    "What Universal Admin makes of a Rails, Laravel or Django database, each with a sample to open in your browser; running it on a server; coming from Adminer; how logins stay safe.",
+    "What Universal Admin makes of a Rails, Laravel or Django database, each with a sample to open in your browser; running it on a server; coming from Adminer or DBeaver; how logins stay safe.",
     "Guides",
     "What Universal Admin makes of your framework's database, each with a sample shaped like a real app that opens right in your browser. Then running it for your team.",
     "\n  ".join([
