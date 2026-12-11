@@ -5,7 +5,7 @@ Each release's notes. The release workflow publishes a version's section as its 
 ## Unreleased
 
 - Download as SQL: a table (its list's menu) or the whole database (the Setup page) as a .sql file that makes it again in an empty database of the same kind, structure and every row. Only where the query page is on, since it reads every column the same way.
-- A Diagram page (in the sidebar): every table as a box of its columns, a line for each link, tables others point to on the left. Pointing at a table lights up its links, its name opens it, big databases start with keys and links only, and it zooms.
+- A Diagram page (in the sidebar): every table as a box of its columns, a line for each link, tables others point to on the left. Pointing at a table lights up its links, its name opens it, big databases start with keys and links only, and it zooms. With more than 30 tables it starts on the most-linked table and the tables it links with, one or two steps out: clicking a table moves there, its arrow opens it, and Show all draws everything.
 
 ## 1.5.1
 

@@ -9,6 +9,40 @@ export function refsOf(table, names) {
   return [...out]
 }
 
+// neighbours maps each table to the tables it links with, either way.
+export function neighbours(tables) {
+  const names = new Set(tables.map((t) => t.name))
+  const out = new Map(tables.map((t) => [t.name, new Set()]))
+  for (const t of tables) {
+    for (const r of refsOf(t, names)) {
+      out.get(t.name).add(r)
+      out.get(r).add(t.name)
+    }
+  }
+  return out
+}
+
+// around is a table and the tables within depth links of it, either way.
+export function around(tables, focus, depth = 1) {
+  const next = neighbours(tables)
+  const seen = new Set([focus])
+  let edge = [focus]
+  for (let i = 0; i < depth; i++) {
+    const further = []
+    for (const n of edge) for (const m of next.get(n) || []) if (!seen.has(m)) seen.add(m) && further.push(m)
+    edge = further
+  }
+  return seen
+}
+
+// mostLinked is the table with the most links, a good first focus.
+export function mostLinked(tables) {
+  let best = tables[0]?.name || ''
+  let most = -1
+  for (const [name, set] of neighbours(tables)) if (set.size > most) [best, most] = [name, set.size]
+  return best
+}
+
 // ranks gives each table its column in the diagram: 0 for a table that
 // points nowhere, otherwise one right of the furthest table it points to.
 // Then a table moves right to stand just before the nearest table pointing
