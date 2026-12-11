@@ -1,7 +1,10 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { api, save } from '../api.js'
-import { state, toast } from '../state.js'
+import { state, toast, loadSchema } from '../state.js'
+import { newTable, goodName } from '../structure.js'
+import SidePanel from '../components/SidePanel.vue'
 import { optionLabel, rowsWords, bytesWords, driverName } from '../format.js'
 import Icon from '../components/Icon.vue'
 import PageHeader from '../components/PageHeader.vue'
@@ -32,6 +35,32 @@ async function downloadSQL() {
     toast(e.message, 'error')
   } finally {
     dumping.value = false
+  }
+}
+
+// A new table, where changes are allowed: a name, a key that counts up,
+// and the timestamps the admin fills in; columns come on its structure page.
+const router = useRouter()
+const tablePanel = ref(null)
+const newName = ref('')
+const stamps = ref(true)
+const newProblem = computed(() => goodName(newName.value) || (setup.value?.tables.some((t) => t.name === newName.value) ? 'There is a table with that name already.' : ''))
+const newSQL = computed(() => newTable(setup.value?.database.driver || 'sqlite', newName.value || 'new_table', { timestamps: stamps.value }))
+const creating = ref(false)
+const createError = ref('')
+async function createTable() {
+  if (newProblem.value || creating.value) return
+  creating.value = true
+  createError.value = ''
+  try {
+    await api.query(newSQL.value, true)
+    await loadSchema()
+    tablePanel.value.close()
+    router.push(`/t/${newName.value}/structure`)
+  } catch (e) {
+    createError.value = e.message
+  } finally {
+    creating.value = false
   }
 }
 
@@ -181,6 +210,9 @@ async function copyYAML() {
     <PageHeader title="Setup">
       How this admin is set up, from your config file and your database. To change it, edit <code>config.yaml</code> and restart.
       <template v-if="state.session?.query !== 'off'" #actions>
+        <button v-if="state.session?.query === 'write'" type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" @click="newName = ''; createError = ''; tablePanel.open()">
+          <Icon name="plus" :size="14" /> New table
+        </button>
         <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" :disabled="dumping" title="Every table and row, as SQL that makes the database again" @click="downloadSQL">
           <Icon name="download" :size="14" /> {{ dumping ? 'Preparing...' : 'Download as SQL' }}
         </button>
@@ -430,5 +462,20 @@ async function copyYAML() {
         </div>
       </template>
     </template>
+    <SidePanel ref="tablePanel" title="New table" @submit="createTable">
+      <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Name</span><input v-model="newName" class="field" autocapitalize="off" spellcheck="false" placeholder="e.g. delivery_notes" autofocus></label>
+      <label class="flex flex-items-center flex-gap-8 text-body-2 text-primary"><input v-model="stamps" type="checkbox"> With created_at and updated_at</label>
+      <p class="text-body-3 text-muted">It starts with a key that counts up by itself. Add its columns on the next page.</p>
+      <div>
+        <span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">This runs</span>
+        <pre class="bg-surface border border-subtle rounded-8 padding-12 text-body-3" style="white-space: pre-wrap; overflow-wrap: anywhere">{{ newSQL }}</pre>
+      </div>
+      <p v-if="newName && newProblem" class="error-message">{{ newProblem }}</p>
+      <p v-if="createError" class="error-message">{{ createError }}</p>
+      <template #actions>
+        <button type="submit" class="button bg-primary-1 border-primary-1 text-white hover-bg-primary-2 font-weight-600 padding-x-20" :disabled="!!newProblem || creating">{{ creating ? 'Making it...' : 'Make the table' }}</button>
+        <button type="button" class="button bg-raised border-subtle text-primary hover-bg-surface padding-x-20" @click="tablePanel.close()">Cancel</button>
+      </template>
+    </SidePanel>
   </div>
 </template>

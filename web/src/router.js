@@ -12,6 +12,7 @@ import Query from './pages/Query.vue'
 import People from './pages/People.vue'
 import AI from './pages/AI.vue'
 import Diagram from './pages/Diagram.vue'
+import Structure from './pages/Structure.vue'
 
 // Clean paths (/t/customers): the server answers any page path with the app.
 // The base comes from <base href>, which the server sets from base_path, so
@@ -26,6 +27,7 @@ export const router = createRouter({
     { path: '/', component: Home, meta: { page: true } },
     { path: '/login', component: Login, meta: { bare: true } },
     { path: '/t/:table', component: TableList },
+    { path: '/t/:table/structure', component: Structure, meta: { page: true }, props: true },
     { path: '/t/:table/new', component: Record, meta: { page: true }, props: (r) => ({ table: r.params.table, id: null }) },
     { path: '/t/:table/r/:id', component: Record, meta: { page: true }, props: (r) => ({ table: r.params.table, id: r.params.id }) },
     { path: '/v/:view', component: ViewList },

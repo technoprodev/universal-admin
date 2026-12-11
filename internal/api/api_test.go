@@ -724,6 +724,40 @@ func TestOpenASQLiteFileAtLogin(t *testing.T) {
 	}
 }
 
+// A table made or dropped on the query page shows on every page at once,
+// with nobody logging in and with logins alike.
+func TestStructureChangesShowAtOnce(t *testing.T) {
+	check := func(t *testing.T, c *client, prefix string) {
+		t.Helper()
+		if r := c.do("POST", prefix+"/api/query", `{"sql": "CREATE TABLE notes (id INTEGER PRIMARY KEY, body VARCHAR(200))", "allow_changes": true}`); r.Status != 200 {
+			t.Fatalf("create: %+v", r)
+		}
+		if r := c.do("GET", prefix+"/api/schema", ""); !strings.Contains(","+tableNames(r)+",", ",notes,") {
+			t.Errorf("the new table isn't there: %s", tableNames(r))
+		}
+		if r := c.do("POST", prefix+"/api/query", `{"sql": "DROP TABLE notes", "allow_changes": true}`); r.Status != 200 {
+			t.Fatalf("drop: %+v", r)
+		}
+		if r := c.do("GET", prefix+"/api/schema", ""); strings.Contains(","+tableNames(r)+",", ",notes,") {
+			t.Errorf("the dropped table is still there: %s", tableNames(r))
+		}
+	}
+	t.Run("no login", func(t *testing.T) { check(t, serve(t, "query: write\n"), "") })
+	for _, e := range loginEngines(t) {
+		t.Run(e.Name, func(t *testing.T) {
+			// The engine's own superuser may make tables; the config lets it in.
+			c := serveLogins(t, e, "query: write\nallow_superuser: true\n")
+			u, _ := url.Parse(e.URL)
+			pass, _ := u.User.Password()
+			body, _ := json.Marshal(map[string]string{"username": u.User.Username(), "password": pass})
+			if r := c.do("POST", "/api/login", string(body)); r.Status != 200 {
+				t.Fatalf("login: %+v", r)
+			}
+			check(t, c, "")
+		})
+	}
+}
+
 func TestCountsAndGroupedViews(t *testing.T) {
 	c := serveSettings(t, "views:\n  by_city: {table: orders, group_by: outlets.city, columns: [count, sum(total)]}\n")
 	r := c.do("POST", "/api/tables/customers/counts", `{}`)

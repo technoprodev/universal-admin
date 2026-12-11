@@ -2,6 +2,11 @@
 
 Each release's notes. The release workflow publishes a version's section as its notes on GitHub, so each version gets a `## <version>` heading.
 
+## Unreleased
+
+- A Structure page for each table (its list's menu): columns, types and indexes; with query: write, add, rename and delete columns and indexes, rename or delete the table, and make new tables from the Setup page. Each change shows the SQL it runs, in the database's own words, and runs with the account's own rights.
+- A table made, changed or dropped on the query page shows on every page at once, no restart needed.
+
 ## 1.6.0
 
 - Download as SQL: a table (its list's menu) or the whole database (the Setup page) as a .sql file that makes it again in an empty database of the same kind, structure and every row. Only where the query page is on, since it reads every column the same way.
