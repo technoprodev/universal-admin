@@ -180,6 +180,14 @@ async function logout() {
             <Icon name="terminal" :size="16" /> Query
           </router-link>
           <router-link
+            to="/diagram"
+            :aria-current="route.path === '/diagram' ? 'page' : null"
+            :class="route.path === '/diagram' ? 'bg-primary-light-1 text-primary-1 font-weight-600' : 'text-secondary hover-bg-surface'"
+            class="a a-color-reset flex flex-items-center flex-gap-8 padding-y-4 padding-x-8 rounded-4 text-body-2"
+          >
+            <Icon name="diagram" :size="16" /> Diagram
+          </router-link>
+          <router-link
             to="/ai"
             :aria-current="route.path === '/ai' ? 'page' : null"
             :class="route.path === '/ai' ? 'bg-primary-light-1 text-primary-1 font-weight-600' : 'text-secondary hover-bg-surface'"

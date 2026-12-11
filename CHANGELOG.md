@@ -2,6 +2,10 @@
 
 Each release's notes. The release workflow publishes a version's section as its notes on GitHub, so each version gets a `## <version>` heading.
 
+## Unreleased
+
+- A Diagram page (in the sidebar): every table as a box of its columns, a line for each link, tables others point to on the left. Pointing at a table lights up its links, its name opens it, big databases start with keys and links only, and it zooms.
+
 ## 1.5.1
 
 - Picking a linked row shows each row's key beside its name, in the list and in the field once picked, so two rows with the same name (two customers called Aisha Rahman) can be told apart before saving. Typing a key finds its row.
