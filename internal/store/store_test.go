@@ -379,6 +379,11 @@ func TestOptions(t *testing.T) {
 		if len(opts) != 1 || opts[0].Label != "Downtown" {
 			t.Errorf("search: %+v", opts)
 		}
+		// Two rows may share a name, so the exact key finds its row too.
+		opts, _, _ = s.Options(ctx, "customers", "outlet_id", "3", nil, 0)
+		if len(opts) != 1 || opts[0].Label != "Harbor" {
+			t.Errorf("search by key: %+v", opts)
+		}
 		opts, _, _ = s.Options(ctx, "customers", "outlet_id", "", []any{"3", "1", "x"}, 0)
 		if len(opts) != 2 || opts[0].Label != "Downtown" || opts[1].Label != "Harbor" {
 			t.Errorf("by ids: %+v", opts)

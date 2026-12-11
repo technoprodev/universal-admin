@@ -2,6 +2,10 @@
 
 Each release's notes. The release workflow publishes a version's section as its notes on GitHub, so each version gets a `## <version>` heading.
 
+## 1.5.1
+
+- Picking a linked row shows each row's key beside its name, in the list and in the field once picked, so two rows with the same name (two customers called Aisha Rahman) can be told apart before saving. Typing a key finds its row.
+
 ## 1.5.0
 
 - `servers:` in the config lists the servers people pick from at login, of any types (PostgreSQL, MySQL, SQL Server), by name. Only those can be reached, so it can be opened to the network; `--db` picks one and skips the list.

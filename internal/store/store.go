@@ -918,7 +918,9 @@ func (s *Store) Options(ctx context.Context, table, column, search string, ids [
 		q.Write(" WHERE ", s.db.Quote(r.Key), " IN (").ArgList(keys).Write(")")
 	case strings.TrimSpace(search) != "":
 		like := "%" + db.EscapeLike(strings.TrimSpace(search)) + "%"
+		// The name, or the exact key: two rows may share a name.
 		q.Write(" WHERE ", s.asText(s.db.Quote(r.Display)), " ", s.db.Like(), " ").Arg(like).Write(s.db.LikeEscapeClause())
+		q.Write(" OR ", s.asText(s.db.Quote(r.Key)), " = ").Arg(strings.TrimSpace(search))
 	}
 	q.Write(s.db.Page(" ORDER BY "+s.db.Quote(r.Display)+", "+s.db.Quote(r.Key), limit+1, 0))
 	rows, err := s.db.SQL.QueryContext(ctx, q.SQL(), q.Args...)
