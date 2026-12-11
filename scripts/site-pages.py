@@ -122,7 +122,7 @@ def header(sections=()):
     <nav class="flex flex-items-center flex-gap-20 margin-left-auto text-body-2 hidden-sm" aria-label="Site">
       <a href="/guides/" {LINK}>Guides</a>
       <a href="/deploy/" {LINK}>Deploy</a>
-      <a href="{GH}" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12">GitHub</a>
+      <a href="{GH}" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 flex flex-items-center flex-gap-4"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg> GitHub <span data-stars hidden class="text-muted font-weight-500"></span></a>
     </nav>
     <a href="/try/" {TRY} style="white-space: nowrap" data-try><span class="hidden-sm">Try it live</span><span class="hidden-sm-greater">Try it</span></a>
     <!-- On a phone the links above are hidden: this button opens them as a sheet (Alloy's popover menu). -->
@@ -165,6 +165,19 @@ ANALYTICS = """<!-- analytics:start -->
     })
     addEventListener('play', (e) => { const v = e.target.dataset && e.target.dataset.umamiVideo; if (v && e.target.currentTime < 1) track('Play video', { video: v }) }, true)
     addEventListener('ended', (e) => { const v = e.target.dataset && e.target.dataset.umamiVideo; if (v) track('Video watched', { video: v }) }, true)
+    // The repo's stars beside each GitHub link marked data-stars, once there
+    // are some; asked of GitHub once per visit.
+    addEventListener('DOMContentLoaded', async () => {
+      const spots = document.querySelectorAll('[data-stars]')
+      if (!spots.length) return
+      let n
+      try { n = Number(sessionStorage.getItem('ua-stars')) } catch {}
+      if (!n) {
+        try { n = (await (await fetch('https://api.github.com/repos/technoprodev/universal-admin')).json()).stargazers_count } catch {}
+        try { if (n) sessionStorage.setItem('ua-stars', n) } catch {}
+      }
+      if (n > 0) spots.forEach((s) => { s.textContent = n.toLocaleString(); s.hidden = false })
+    })
   </script>
   <!-- analytics:end -->"""
 

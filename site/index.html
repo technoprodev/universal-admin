@@ -91,6 +91,19 @@
     })
     addEventListener('play', (e) => { const v = e.target.dataset && e.target.dataset.umamiVideo; if (v && e.target.currentTime < 1) track('Play video', { video: v }) }, true)
     addEventListener('ended', (e) => { const v = e.target.dataset && e.target.dataset.umamiVideo; if (v) track('Video watched', { video: v }) }, true)
+    // The repo's stars beside each GitHub link marked data-stars, once there
+    // are some; asked of GitHub once per visit.
+    addEventListener('DOMContentLoaded', async () => {
+      const spots = document.querySelectorAll('[data-stars]')
+      if (!spots.length) return
+      let n
+      try { n = Number(sessionStorage.getItem('ua-stars')) } catch {}
+      if (!n) {
+        try { n = (await (await fetch('https://api.github.com/repos/technoprodev/universal-admin')).json()).stargazers_count } catch {}
+        try { if (n) sessionStorage.setItem('ua-stars', n) } catch {}
+      }
+      if (n > 0) spots.forEach((s) => { s.textContent = n.toLocaleString(); s.hidden = false })
+    })
   </script>
   <!-- analytics:end -->
 </head>
@@ -106,7 +119,7 @@
     <nav class="flex flex-items-center flex-gap-20 margin-left-auto text-body-2 hidden-sm" aria-label="Site">
       <a href="/guides/" class="a a-color-reset text-secondary hover-text-primary">Guides</a>
       <a href="/deploy/" class="a a-color-reset text-secondary hover-text-primary">Deploy</a>
-      <a href="https://github.com/technoprodev/universal-admin" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12">GitHub</a>
+      <a href="https://github.com/technoprodev/universal-admin" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 flex flex-items-center flex-gap-4"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg> GitHub <span data-stars hidden class="text-muted font-weight-500"></span></a>
     </nav>
     <a href="/try/" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 padding-x-12 margin-left-auto-sm" style="white-space: nowrap" data-try><span class="hidden-sm">Try it live</span><span class="hidden-sm-greater">Try it</span></a>
     <!-- On a phone the links above are hidden: this button opens them as a sheet (Alloy's popover menu). -->
@@ -133,6 +146,7 @@
       <div class="flex flex-justify-center flex-gap-8 flex-wrap margin-bottom-24">
         <a href="#start" class="button bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 padding-x-20">Get started</a>
         <a href="try/" class="button bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-20">Try it on your SQLite file</a>
+        <a href="https://github.com/technoprodev/universal-admin" class="button bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-20 flex flex-items-center flex-gap-8"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg> Star on GitHub <span data-stars hidden class="text-muted font-weight-500"></span></a>
       </div>
     </div>
     <img src="images/list.png" width="1280" height="760" alt="Universal Admin showing a list of tasks: project and assignee by name, state, hours and dates, with search, a sort menu, filters and a Columns menu" class="rounded-8 border border-subtle shadow-3">
