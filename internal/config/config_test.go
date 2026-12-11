@@ -166,10 +166,10 @@ func TestServers(t *testing.T) {
 	}
 	for text, want := range map[string]string{
 		"servers: {a: 'postgres://db'}\nconnect: 'postgres://db'\n": "use one",
-		"servers: {a: 'postgres://ana@db'}\n":                        "holds an account",
-		"servers: {a: 'postgres://db/shop'}\n":                       "names a database",
-		"servers: {a: 'postgres://'}\n":                              "names no server",
-		"servers: {a: 'sqlite:./a.db'}\n":                            "SQLite",
+		"servers: {a: 'postgres://ana@db'}\n":                       "holds an account",
+		"servers: {a: 'postgres://db/shop'}\n":                      "names a database",
+		"servers: {a: 'postgres://'}\n":                             "names no server",
+		"servers: {a: 'sqlite:./a.db'}\n":                           "SQLite",
 	} {
 		if _, err := Parse([]byte(text)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%q: %v", text, err)
