@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest'
-import { readSort, writeSort, readFilters, activeFilters, optionLabel, shortText, singular, rowsWords, bytesWords, parseCSV } from './format.js'
+import { readSort, writeSort, readFilters, activeFilters, optionLabel, shortText, singular, rowsWords, bytesWords, parseCSV, polyTable } from './format.js'
 import { statusColumn, roleColumn } from './test/fixtures.js'
 
 describe('list state in the URL', () => {
@@ -61,4 +61,20 @@ test('CSV as spreadsheets write it', () => {
     ['Say "hi"', 'two\nlines'],
   ])
   expect(parseCSV('a,b\n1,')).toEqual([['a', 'b'], ['1', '']])
+})
+
+test('a polymorphic type names its table: Rails and Laravel class names, plurals, namespaces', () => {
+  const tables = ['reviews', 'order_items', 'people', 'categories', 'boxes', 'users', 'admin_reports', 'posts'].map((name) => ({ name, label: name }))
+  const t = (type) => polyTable(type, tables)?.name ?? null
+  expect(t('Review')).toBe('reviews')
+  expect(t('OrderItem')).toBe('order_items')
+  expect(t('Person')).toBe('people')
+  expect(t('Category')).toBe('categories')
+  expect(t('Box')).toBe('boxes')
+  expect(t('Admin::User')).toBe('users') // Rails: a module's model keeps its own table
+  expect(t('Admin::Report')).toBe('admin_reports') // unless the module prefixes it
+  expect(t('App\\Models\\Post')).toBe('posts') // Laravel
+  expect(t('post')).toBe('posts') // a Laravel morph map alias
+  expect(t('Nothing')).toBe(null)
+  expect(t(null)).toBe(null)
 })

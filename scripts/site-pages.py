@@ -257,7 +257,7 @@ PAGES["rails"] = page(
             ("<code>created_at</code>, <code>updated_at</code>", "Filled in on save, shown read-only"),
             ("<code>products_count</code> from counter_cache", "Read-only: your app keeps that count"),
             ("<code>schema_migrations</code>, <code>ar_internal_metadata</code>", "Hidden"),
-            ("<code>commentable_type</code> and <code>commentable_id</code> (polymorphic)", "Shown as plain values for now, not as a link"),
+            ("<code>commentable_type</code> and <code>commentable_id</code> (polymorphic)", "The id reads \"Review #10\" and opens that row; the type says which table"),
         ]),
         p("Rails enums stored as integers show as numbers until you name them, in one line of the config:"),
         code("""

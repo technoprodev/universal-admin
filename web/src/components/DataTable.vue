@@ -181,7 +181,7 @@ async function save(row, c, value, leaving) {
             :data-num="numeric(c) ? '' : null"
           >
             <CellEditor v-if="isEditing(row, c)" :id="'cell-' + c.key" :table="table" :column="c" :value="row.values[c.key]" :error="editing.error" @save="(v, leaving) => save(row, c, v, leaving)" @cancel="close()" />
-            <CellValue v-else :col="c" :value="row.values[c.key]" :label="row.labels?.[c.key]" link />
+            <CellValue v-else :col="c" :value="row.values[c.key]" :label="row.labels?.[c.key]" :row="row.values" link />
           </td>
         </tr>
       </tbody>

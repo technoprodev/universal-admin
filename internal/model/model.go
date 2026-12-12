@@ -64,19 +64,23 @@ type Table struct {
 type Column struct {
 	// HiddenByDefault marks, in dev mode, a column the guesses would hide
 	// (password_digest).
-	HiddenByDefault bool             `json:"hidden_by_default,omitempty"`
-	Name            string           `json:"name"`
-	Label           string           `json:"label"`
-	Type            string           `json:"type"`
-	Widget          string           `json:"widget"`
-	Filter          string           `json:"filter"`
-	Required        bool             `json:"required"`
-	Readonly        bool             `json:"readonly"`
-	Nullable        bool             `json:"nullable"`
-	Unique          bool             `json:"unique,omitempty"`  // a single-column unique index covers it: no two rows share a value
-	Comment         string           `json:"comment,omitempty"` // the database's own note, shown as help
-	Options         []config.Option  `json:"options,omitempty"`
-	Relation        *config.Relation `json:"relation,omitempty"`
+	HiddenByDefault bool `json:"hidden_by_default,omitempty"`
+	// Polymorphic names the *_type column beside a polymorphic *_id
+	// (commentable_type for commentable_id): its value says which table
+	// the id is in.
+	Polymorphic string           `json:"polymorphic,omitempty"`
+	Name        string           `json:"name"`
+	Label       string           `json:"label"`
+	Type        string           `json:"type"`
+	Widget      string           `json:"widget"`
+	Filter      string           `json:"filter"`
+	Required    bool             `json:"required"`
+	Readonly    bool             `json:"readonly"`
+	Nullable    bool             `json:"nullable"`
+	Unique      bool             `json:"unique,omitempty"`  // a single-column unique index covers it: no two rows share a value
+	Comment     string           `json:"comment,omitempty"` // the database's own note, shown as help
+	Options     []config.Option  `json:"options,omitempty"`
+	Relation    *config.Relation `json:"relation,omitempty"`
 	// Auto is "created" or "updated" for a timestamp the server fills on
 	// save; such a column is readonly in forms.
 	Auto string `json:"auto,omitempty"`
@@ -382,14 +386,15 @@ func (r *resolver) column(where string, dt *dbschema.Table, dc *dbschema.Column,
 		cc = &config.Column{}
 	}
 	c := &Column{
-		Name:     dc.Name,
-		Label:    cc.Label,
-		Type:     cc.Type,
-		Nullable: dc.Nullable,
-		Unique:   uniqueColumn(dt, dc.Name),
-		Comment:  dc.Comment,
-		Readonly: dc.AutoIncrement || (dc.Name == pk && dc.HasDefault),
-		Required: !dc.Nullable && !dc.HasDefault && !dc.AutoIncrement,
+		Polymorphic: polymorphicType(dt, dc.Name),
+		Name:        dc.Name,
+		Label:       cc.Label,
+		Type:        cc.Type,
+		Nullable:    dc.Nullable,
+		Unique:      uniqueColumn(dt, dc.Name),
+		Comment:     dc.Comment,
+		Readonly:    dc.AutoIncrement || (dc.Name == pk && dc.HasDefault),
+		Required:    !dc.Nullable && !dc.HasDefault && !dc.AutoIncrement,
 	}
 	guess := func(setting string) { c.Guessed = append(c.Guessed, setting) }
 

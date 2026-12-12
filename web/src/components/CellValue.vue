@@ -1,5 +1,7 @@
 <script setup>
-import { optionLabel, shortText } from '../format.js'
+import { computed } from 'vue'
+import { state } from '../state.js'
+import { optionLabel, shortText, polyTable, singular } from '../format.js'
 import { imageURL, bgImage } from '../meaning.js'
 import Icon from './Icon.vue'
 import TimeValue from './TimeValue.vue'
@@ -8,12 +10,19 @@ import { withFrom } from '../back.js'
 // One value in a list cell, or a read-only field. col is a model column (or
 // a view column with the same fields); label is the relation's display
 // text, when there is one; full shows long text whole; empty is what
-// nothing reads as.
-defineProps({ col: Object, value: null, label: String, link: Boolean, full: Boolean, empty: { type: String, default: '—' } })
+// nothing reads as; row is the row's values, for a polymorphic *_id.
+const props = defineProps({ col: Object, value: null, label: String, link: Boolean, full: Boolean, empty: { type: String, default: '—' }, row: Object })
+// A polymorphic *_id: its *_type in the same row names the table, so it
+// reads "Review #10" and opens that row.
+const target = computed(() => (props.col.polymorphic && props.row ? polyTable(props.row[props.col.polymorphic], state.schema?.tables || []) : null))
 </script>
 
 <template>
   <span v-if="value === null || value === undefined" class="text-muted">{{ empty }}</span>
+  <template v-else-if="target">
+    <router-link v-if="link" :to="withFrom(`/t/${target.name}/r/${encodeURIComponent(value)}`, $route?.fullPath)" class="a text-primary-1" @click.stop>{{ singular(target.label) }} #{{ value }}</router-link>
+    <span v-else>{{ singular(target.label) }} #{{ value }}</span>
+  </template>
   <template v-else-if="col.type === 'relation'">
     <router-link v-if="link && col.relation" :to="withFrom(`/t/${col.relation.table}/r/${encodeURIComponent(value)}`, $route?.fullPath)" class="a text-primary-1" @click.stop>{{ label ?? value }}</router-link>
     <span v-else>{{ label ?? value }}</span>
