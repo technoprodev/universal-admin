@@ -4,6 +4,11 @@ Each release's notes. The release workflow publishes a version's section as its 
 
 ## Unreleased
 
+- The Structure page lists columns like its indexes, the name over its type and notes, with Rename, Change type and Delete in each one's menu, so they're in reach on a phone; it has a Back link to the table's list.
+- Side panels (Add a column, New table and the like) put Cancel first and the main action last, put the cursor in the first field, and say what's missing when the button is pressed too early instead of greying it out.
+- Use with AI: one Select all checkbox, and each Copy is a small icon in its box's corner.
+- Done, copied, saved and true show in the app's blue instead of green; on the Setup page, a value from your config is blue and one worked out from a name is in italics.
+- Back never goes round in a loop: a link to a page already behind you (a customer, its order, the order's customer) goes back to it, and its Back carries on from there. A polymorphic field's Open link keeps the way back too.
 - The query page's Excel and CSV downloads sit beside a result that has rows, in one Download menu, and download the statement that made it.
 - On a phone, a tap on the dimmed area beside an open menu only closes it; it used to also open whatever was underneath (a table, a row).
 - Load a .sql file, on the Setup page: a Download as SQL file (or any plain script) runs as a whole on one connection, so it loads back as it was; it asks first, needs query: write, and every page shows the result at once.
