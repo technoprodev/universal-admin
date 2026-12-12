@@ -1,4 +1,4 @@
-// Command universal-admin serves an admin panel for a database.
+// Command universal-admin serves a web-based database tool.
 //
 //	universal-admin                         use ./config.yaml
 //	universal-admin --db sqlite:./app.db    no config file needed
@@ -67,7 +67,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	verbose := fs.Bool("verbose", false, "log every request")
 	dev := fs.Bool("dev", false, "dev mode, for your own machine: show everything the guesses hide, allow every change, let superusers in")
 	fs.Usage = func() {
-		fmt.Fprint(stderr, `Universal Admin: an admin panel for your database.
+		fmt.Fprint(stderr, `Universal Admin: a web-based database tool, in one file.
 
 Usage:
   universal-admin [flags]          serve the admin

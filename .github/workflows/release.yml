@@ -93,7 +93,7 @@ jobs:
             ghcr.io/technoprodev/universal-admin:latest
           labels: |
             org.opencontainers.image.title=Universal Admin
-            org.opencontainers.image.description=An admin panel for your database, in one file
+            org.opencontainers.image.description=A web-based database tool, in one file
             org.opencontainers.image.source=https://github.com/technoprodev/universal-admin
             org.opencontainers.image.url=https://universaladmin.dev
             org.opencontainers.image.licenses=MIT
