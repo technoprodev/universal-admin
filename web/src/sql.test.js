@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { statements, statementAt, schemaForAI, suggest } from './sql.js'
+import { statements, statementAt, schemaForAI, suggest, writeFor } from './sql.js'
 
 const texts = (script) => statements(script).map((s) => s.text)
 
@@ -121,4 +121,18 @@ test('the schema for an AI names the engine, each visible column, links, choices
       '  status enum, one of: paid, refunded, -- set by the till\n' +
       '  unique together: outlet_id, number\n',
   )
+})
+
+test("a ready statement for a table, in its database's SQL", () => {
+  const orders = { name: 'orders', primary_key: 'id', columns: [
+    { name: 'id', type: 'int', readonly: true },
+    { name: 'customer_id', type: 'relation' },
+    { name: 'note', type: 'text', nullable: true },
+    { name: 'paid', type: 'bool' },
+  ] }
+  expect(writeFor('select', orders, 'postgres')).toBe('SELECT "id", "customer_id", "note", "paid"\nFROM "orders"\nORDER BY "id" DESC\nLIMIT 100;')
+  expect(writeFor('select', orders, 'sqlserver')).toBe('SELECT TOP 100 [id], [customer_id], [note], [paid]\nFROM [orders]\nORDER BY [id] DESC;')
+  expect(writeFor('insert', orders, 'mysql')).toBe('INSERT INTO `orders` (`customer_id`, `note`, `paid`)\nVALUES (\n  0, -- customer_id\n  NULL, -- note\n  0 -- paid\n);')
+  expect(writeFor('update', orders, 'postgres')).toBe('UPDATE "orders" SET\n  "customer_id" = 0,\n  "note" = NULL,\n  "paid" = FALSE\nWHERE "id" = 0;')
+  expect(writeFor('delete', orders, 'sqlite')).toBe('DELETE FROM "orders"\nWHERE "id" = 0;')
 })

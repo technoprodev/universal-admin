@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"path/filepath"
 	"sync"
 	"time"
@@ -35,10 +36,13 @@ func (e *BadServerError) Error() string { return e.Err.Error() }
 type Workspace struct {
 	Account  string // the database account; "" when nobody logs in
 	Database string
-	DB       *db.DB
-	Store    *store.Store
-	Setup    *model.Setup
-	used     time.Time
+	// address is where the database is, with the account's password: for a
+	// full backup, which runs the database's own tool as that account.
+	address string
+	DB      *db.DB
+	Store   *store.Store
+	Setup   *model.Setup
+	used    time.Time
 }
 
 // Choice is a database people may pick.
@@ -310,7 +314,8 @@ func (m *Manager) For(ctx context.Context, l config.Login, database string) (*Wo
 
 func (m *Manager) build(ctx context.Context, l config.Login, database string) (*Workspace, error) {
 	login := m.cfg.LoginRequired()
-	conn, err := db.Open(ctx, m.cfg.URLFor(l, database))
+	address := m.cfg.URLFor(l, database)
+	conn, err := db.Open(ctx, address)
 	if err != nil {
 		switch {
 		case db.IsNoDatabase(err):
@@ -357,6 +362,7 @@ func (m *Manager) build(ctx context.Context, l config.Login, database string) (*
 	mdl.Processes = m.cfg.ProcessesOn() && conn.Driver != "sqlite"
 	setup := model.Explain(m.cfg, database, schema, mdl, l.Username)
 	setup.Database.Driver, setup.Database.Version, setup.Database.Server = conn.Driver, conn.Version(ctx), m.cfg.ServerFor(l)
+	setup.Database.Backup = conn.BackupTool(ctx)
 	if conn.Driver != "sqlite" {
 		setup.Database.Account = setup.Login.Account
 	} else {
@@ -374,6 +380,7 @@ func (m *Manager) build(ctx context.Context, l config.Login, database string) (*
 		setup.ViewSQL[v.Name] = st.ViewSQL(v)
 	}
 	return &Workspace{
+		address:  address,
 		Account:  l.Username,
 		Database: database,
 		DB:       conn,
@@ -429,4 +436,10 @@ func (m *Manager) Close() {
 		w.DB.Close()
 		delete(m.open, key)
 	}
+}
+
+// Backup writes a full backup of the workspace's database with its own
+// tool, as the workspace's account (see db.Backup).
+func (w *Workspace) Backup(ctx context.Context, out io.Writer) error {
+	return w.DB.Backup(ctx, w.address, out)
 }

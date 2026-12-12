@@ -11,6 +11,8 @@
 //	POST   /api/tables/{table}/xlsx              {sort, search, filters}: every row, as an Excel file
 //	POST   /api/tables/{table}/sql               the table and every row, as SQL that makes it again
 //	POST   /api/sql                              every table and row, as SQL that makes the database again
+//	GET    /api/routines                         the database's triggers, procedures and functions, to read
+//	POST   /api/backup                           a full backup with the database's own tool (pg_dump, mysqldump), or SQLite's file
 //	POST   /api/tables/{table}/rows              create
 //	GET    /api/tables/{table}/rows/{id}
 //	PATCH  /api/tables/{table}/rows/{id}         change some columns
@@ -94,6 +96,10 @@ func New(cfg *config.Config, accounts *workspace.Manager, web http.Handler, secr
 	open("GET /api/databases", s.databases)
 	guarded("GET /api/schema", s.schema)
 	guarded("GET /api/setup", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, ws(r).Setup) })
+	guarded("GET /api/routines", func(w http.ResponseWriter, r *http.Request) {
+		list, err := ws(r).DB.Routines(r.Context())
+		s.respond(w, http.StatusOK, map[string]any{"routines": list}, err)
+	})
 	guarded("GET /api/stats", func(w http.ResponseWriter, r *http.Request) {
 		st, err := ws(r).Store.Stats(r.Context())
 		s.respond(w, http.StatusOK, map[string]any{"tables": st}, err)
@@ -103,6 +109,7 @@ func New(cfg *config.Config, accounts *workspace.Manager, web http.Handler, secr
 	guarded("POST /api/tables/{table}/xlsx", s.listDownload("xlsx"))
 	guarded("POST /api/tables/{table}/sql", s.sqlDownload(true))
 	guarded("POST /api/sql", s.sqlDownload(false))
+	guarded("POST /api/backup", s.backup)
 	guarded("POST /api/tables/{table}/rows", s.create)
 	guarded("GET /api/tables/{table}/rows/{id}", s.get)
 	guarded("GET /api/tables/{table}/rows/{id}/related", s.relatedCounts)
@@ -821,6 +828,34 @@ func (s *Server) sqlDownload(oneTable bool) http.HandlerFunc {
 	}
 }
 
+// backup sends a full backup made by the database's own tool, where one is
+// installed (Setup says which), or a copy of a SQLite file. Like a SQL
+// download it reads everything, so it's there only where the query page is.
+func (s *Server) backup(w http.ResponseWriter, r *http.Request) {
+	if s.cfg.QueryMode() == "off" {
+		writeError(w, http.StatusForbidden, "Backups come with the query page, which is off here.", nil)
+		return
+	}
+	work := ws(r)
+	name := work.Database
+	if name == "" {
+		name = "database"
+	}
+	out := &lazyDownload{w: w, name: name + ".sql", format: "sql"}
+	if work.Setup.Database.Backup == "file" {
+		out.name, out.format = name+".db", "sqlite"
+	}
+	err := work.Backup(r.Context(), out)
+	if err == nil {
+		return
+	}
+	if out.started {
+		s.log.Error("backup", "err", err)
+		return
+	}
+	writeError(w, http.StatusBadRequest, err.Error(), nil)
+}
+
 // lazyDownload sets the download's headers on the first write, so an error
 // that comes before any row can still be sent as JSON.
 type lazyDownload struct {
@@ -831,9 +866,10 @@ type lazyDownload struct {
 }
 
 var downloadType = map[string]string{
-	"csv":  "text/csv; charset=utf-8",
-	"xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-	"sql":  "application/sql; charset=utf-8",
+	"csv":    "text/csv; charset=utf-8",
+	"xlsx":   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+	"sql":    "application/sql; charset=utf-8",
+	"sqlite": "application/vnd.sqlite3",
 }
 
 // sheet is where the rows go, in the download's format; title names an

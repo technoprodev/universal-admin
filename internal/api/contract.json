@@ -41,7 +41,8 @@
             "label",
             "version",
             "server",
-            "account"
+            "account",
+            "backup"
           ],
           "properties": {
             "driver": {
@@ -70,6 +71,16 @@
             "account": {
               "type": "string",
               "description": "The account the admin reads the database with; empty for SQLite."
+            },
+            "backup": {
+              "enum": [
+                "",
+                "pg_dump",
+                "mysqldump",
+                "mariadb-dump",
+                "file"
+              ],
+              "description": "How a full backup is made here; empty when no tool is installed."
             }
           }
         },
@@ -1773,6 +1784,49 @@
       "properties": {
         "stopped": {
           "const": true
+        }
+      }
+    },
+    "routines": {
+      "description": "GET /api/routines",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "routines"
+      ],
+      "properties": {
+        "routines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "name",
+              "table",
+              "definition"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "trigger",
+                  "procedure",
+                  "function"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "table": {
+                "type": "string",
+                "description": "A trigger's table; empty otherwise."
+              },
+              "definition": {
+                "type": "string",
+                "description": "In the database's own words."
+              }
+            }
+          }
         }
       }
     }

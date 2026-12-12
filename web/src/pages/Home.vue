@@ -84,7 +84,7 @@ const tableLabel = (name) => byName(name)?.label || name
         <!-- The database's own name: its label is the page's title already. -->
         <span v-if="setup !== false" class="grow-1 min-width-0 text-primary text-ellipsis" :class="{ skeleton: !setup }">{{ setup ? [[driverName[setup.database.driver], setup.database.version].filter(Boolean).join(' '), setup.database.name].join(' · ') : 'PostgreSQL 16 · shop' }}</span>
         <span v-else class="grow-1 min-width-0 text-primary text-ellipsis">{{ state.session.database?.label }}</span>
-        <router-link to="/setup" class="a shrink-0">View setup</router-link>
+        <router-link to="/setup" class="a shrink-0">Setup</router-link>
       </div>
       <div v-if="setup !== false" class="flex flex-items-center flex-gap-8 padding-y-12 border-top border-subtle">
         <Icon name="user" :size="16" class="text-muted shrink-0" />

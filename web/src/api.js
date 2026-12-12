@@ -47,6 +47,7 @@ export const api = {
   session: () => call('GET', 'session'),
   login: (body) => call('POST', 'login', body),
   databases: () => call('GET', 'databases'),
+  routines: () => call('GET', 'routines'),
   people: () => call('GET', 'people'),
   createAccount: (body) => call('POST', 'people', body),
   changeAccount: (name, body) => call('PATCH', `people/${e(name)}`, body),
@@ -85,6 +86,8 @@ export const api = {
   listFile: (table, params, format) => file(`tables/${e(table)}/${format}`, params), // format: csv or xlsx
   // sqlFile fetches a table, or with none the whole database, as SQL that makes it again with every row.
   sqlFile: (table) => file(table ? `tables/${e(table)}/sql` : 'sql', {}),
+  // backupFile fetches a full backup made by the database's own tool, or a SQLite file's copy.
+  backupFile: () => file('backup', {}),
 }
 
 // file posts a request whose answer is a file (a Blob); errors still come as JSON.

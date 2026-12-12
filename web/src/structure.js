@@ -33,6 +33,43 @@ export function renameColumn(driver, table, from, to) {
   return `ALTER TABLE ${quote(driver, table)} RENAME COLUMN ${quote(driver, from)} TO ${quote(driver, to)};`
 }
 
+// changeType changes a column's type. keep is what MySQL's MODIFY would
+// otherwise drop: { nullable, dflt (as SQL), extra (AUTO_INCREMENT),
+// comment }. SQLite can't change a type in place; null for it.
+export function changeType(driver, table, name, type, keep = {}) {
+  const t = quote(driver, table)
+  const c = quote(driver, name)
+  const nullability = keep.nullable === false ? ' NOT NULL' : ' NULL'
+  switch (driver) {
+    case 'postgres':
+      return `ALTER TABLE ${t} ALTER COLUMN ${c} TYPE ${type} USING ${c}::${type};`
+    case 'sqlserver':
+      return `ALTER TABLE ${t} ALTER COLUMN ${c} ${type}${nullability};`
+    case 'mysql': {
+      let sql = `ALTER TABLE ${t} MODIFY COLUMN ${c} ${type}${nullability}`
+      if (keep.dflt) sql += ` DEFAULT ${keep.dflt}`
+      if (keep.extra) sql += ` ${keep.extra}`
+      if (keep.comment) sql += ` COMMENT '${keep.comment.replaceAll("'", "''")}'`
+      return sql + ';'
+    }
+  }
+  return null
+}
+
+// mysqlKeep reads what MySQL's MODIFY must restate from a column's row in
+// information_schema.COLUMNS: its default (an expression stays one, a value
+// is quoted), AUTO_INCREMENT and its comment.
+export function mysqlKeep(row, nullable) {
+  const keep = { nullable }
+  const d = row.COLUMN_DEFAULT ?? row.column_default
+  const extra = String(row.EXTRA ?? row.extra ?? '')
+  if (d !== null && d !== undefined) keep.dflt = /DEFAULT_GENERATED/i.test(extra) || /^-?\d+(\.\d+)?$/.test(String(d)) ? String(d) : "'" + String(d).replaceAll("'", "''") + "'"
+  if (/auto_increment/i.test(extra)) keep.extra = 'AUTO_INCREMENT'
+  const comment = row.COLUMN_COMMENT ?? row.column_comment
+  if (comment) keep.comment = String(comment)
+  return keep
+}
+
 export function dropColumn(driver, table, name) {
   const t = quote(driver, table)
   if (driver === 'sqlserver') {

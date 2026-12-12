@@ -1,8 +1,9 @@
 <script setup>
-import { computed, reactive, ref, watch, nextTick } from 'vue'
+import { computed, reactive, ref, watch, nextTick, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { api, save } from '../api.js'
 import { state, toast } from '../state.js'
-import { statements, statementAt, suggest } from '../sql.js'
+import { statements, statementAt, suggest, writeFor } from '../sql.js'
 import PageHeader from '../components/PageHeader.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import Icon from '../components/Icon.vue'
@@ -54,7 +55,42 @@ const script = computed({ get: () => tab.value.script, set: (v) => (tab.value.sc
 const blank = () => ({ result: null, error: '', ran: '', explained: false, running: false })
 const outcomes = reactive(Object.fromEntries(tabs.value.map((t) => [t.id, blank()])))
 const o = computed(() => outcomes[tab.value.id])
-const history = ref(JSON.parse(load(HISTORY, '[]')))
+// History: the last 100 runs, newest first, each { sql, at, ms, rows,
+// changed, error }; entries from before were plain strings.
+function loadHistory() {
+  try {
+    const v = JSON.parse(load(HISTORY, '[]'))
+    return Array.isArray(v) ? v.map((h) => (typeof h === 'string' ? { sql: h } : h)).filter((h) => h && typeof h.sql === 'string') : []
+  } catch {
+    return []
+  }
+}
+const history = ref(loadHistory())
+const historyFilter = ref('')
+const shownHistory = computed(() => {
+  const f = historyFilter.value.trim().toLowerCase()
+  return f ? history.value.filter((h) => h.sql.toLowerCase().includes(f)) : history.value
+})
+function ago(at) {
+  if (!at) return ''
+  const s = Math.round((Date.now() - at) / 1000)
+  if (s < 60) return 'just now'
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`
+  return new Date(at).toLocaleDateString()
+}
+function outcome(h) {
+  if (h.error) return 'error'
+  const parts = []
+  if (h.rows !== undefined) parts.push(`${h.rows.toLocaleString()} ${h.rows === 1 ? 'row' : 'rows'}`)
+  if (h.changed !== undefined) parts.push(`${h.changed.toLocaleString()} changed`)
+  if (h.ms !== undefined) parts.push(`${h.ms.toLocaleString()} ms`)
+  return parts.join(' · ')
+}
+
+// The database's own SQL dialect, for the statements written for a table.
+const driver = ref('sqlite')
+api.setup().then((s) => (driver.value = s.database.driver), () => {})
 const editor = ref(null)
 const confirm = ref(null)
 
@@ -197,17 +233,17 @@ function endRename(keep) {
   renaming.value = null
 }
 
-function remember(sql) {
-  history.value = [sql, ...history.value.filter((h) => h !== sql)].slice(0, 20)
+function remember(sql, how = {}) {
+  history.value = [{ sql, at: Date.now(), ...how }, ...history.value.filter((h) => h.sql !== sql)].slice(0, 100)
   store(HISTORY, JSON.stringify(history.value))
 }
 
-// Clearing the recent queries asks nothing: the toast offers Undo.
+// Clearing the history asks nothing: the toast offers Undo.
 function clearHistory() {
   const before = history.value
   history.value = []
   store(HISTORY, '[]')
-  toast('Cleared the recent queries.', 'info', {
+  toast('Cleared the history.', 'info', {
     label: 'Undo',
     run: () => {
       history.value = before
@@ -225,7 +261,8 @@ async function run(sql, allowChanges = false, explain = false, out = o.value) {
   out.explained = explain
   try {
     out.result = await api.query(sql, allowChanges, explain)
-    if (!explain) remember(sql)
+    const r = out.result
+    if (!explain) remember(sql, { ms: r.took_ms, ...(r.changed != null ? { changed: r.changed } : { rows: r.rows?.length ?? 0 }) })
     return true
   } catch (e) {
     if (e.needsConfirm && !allowChanges) {
@@ -235,6 +272,7 @@ async function run(sql, allowChanges = false, explain = false, out = o.value) {
     }
     out.result = null
     out.error = e.message
+    if (!explain) remember(sql, { error: e.message })
     return false
   } finally {
     out.running = false
@@ -365,6 +403,42 @@ async function download(format) {
   }
 }
 
+// A statement written for a table goes at the end of the script, to read
+// through, finish (the values, the WHERE) and run.
+const writeTable = ref('')
+const writeMenu = ref(null)
+async function writeStatement(kind) {
+  const t = state.schema?.tables.find((x) => x.name === writeTable.value)
+  if (!t) return
+  writeMenu.value?.hidePopover()
+  await addText(writeFor(kind, t, driver.value))
+}
+async function addText(text) {
+  script.value = script.value.trim() ? script.value.replace(/\s*$/, '') + '\n\n' + text + '\n' : text + '\n'
+  await nextTick()
+  const el = editor.value
+  el?.focus()
+  if (el) el.selectionStart = el.selectionEnd = script.value.length - 1
+}
+
+// /query?table=orders (a table's menu): a new tab with its SELECT.
+const route = useRoute()
+const router = useRouter()
+onMounted(async () => {
+  const name = route.query.table
+  if (typeof name !== 'string') return
+  const t = state.schema?.tables.find((x) => x.name === name)
+  router.replace({ query: {} })
+  if (!t) return
+  await api.setup().then((s) => (driver.value = s.database.driver), () => {})
+  const id = newId()
+  tabs.value.push({ id, name: t.label, script: writeFor('select', t, driver.value) + '\n' })
+  outcomes[id] = blank()
+  openId.value = id
+  await nextTick()
+  runCurrent()
+})
+
 async function useAgain(sql) {
   script.value = script.value.replace(/\s*$/, '') + '\n\n' + sql + ';\n'
   await nextTick()
@@ -457,6 +531,19 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
         <Icon name="upload" :size="14" /> Open .sql file
       </button>
       <input ref="fileInput" type="file" accept=".sql,.txt,text/plain" hidden @change="openFile">
+      <button type="button" popovertarget="write-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12" title="A ready SELECT, INSERT, UPDATE or DELETE for a table">
+        <Icon name="edit" :size="14" /> Write for a table
+      </button>
+      <div id="write-menu" ref="writeMenu" popover class="menu padding-12 bg-raised border border-subtle rounded-8 shadow-3" style="min-width: 260px">
+        <label class="block text-body-3 font-weight-600 text-primary margin-bottom-4" for="write-table">Table</label>
+        <select id="write-table" v-model="writeTable" class="field field-sm margin-bottom-12">
+          <option value="" disabled>Pick a table</option>
+          <option v-for="t in state.schema?.tables || []" :key="t.name" :value="t.name">{{ t.label }}</option>
+        </select>
+        <div class="flex flex-wrap flex-gap-4">
+          <button v-for="k in ['select', 'insert', 'update', 'delete']" :key="k" type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" :disabled="!writeTable" @click="writeStatement(k)">{{ k.toUpperCase() }}</button>
+        </div>
+      </div>
       <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12" @click="download('xlsx')">
         <Icon name="download" :size="14" /> Download Excel
       </button>
@@ -488,21 +575,25 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
 
     <details v-if="history.length" class="bg-raised border border-subtle rounded-8">
       <summary class="flex flex-items-center flex-gap-8 padding-x-16 padding-y-12 cursor-pointer">
-        <span class="grow-1 text-body-2 font-weight-600 text-primary">Recent queries</span>
-        <button type="button" class="a text-body-3 font-weight-600" aria-label="Clear recent queries" @click.prevent="clearHistory">Clear</button>
+        <span class="grow-1 text-body-2 font-weight-600 text-primary">History</span>
+        <button type="button" class="a text-body-3 font-weight-600" aria-label="Clear the history" @click.prevent="clearHistory">Clear</button>
         <span class="text-body-3 text-muted">{{ history.length }}</span>
         <Icon name="down" :size="16" class="rotate-when-open text-muted" />
       </summary>
       <div class="border-top border-subtle padding-8">
+        <input v-model="historyFilter" type="search" class="field field-sm margin-bottom-8" placeholder="Find in the history" aria-label="Find in the history">
         <button
-          v-for="h in history"
-          :key="h"
+          v-for="h in shownHistory"
+          :key="h.sql"
           type="button"
-          class="block width-100 text-left bg-transparent border-none padding-x-8 padding-y-4 rounded-4 cursor-pointer text-body-3 text-secondary hover-bg-surface text-nowrap text-ellipsis"
-          data-mono
-          :title="'Add to the script: ' + h"
-          @click="useAgain(h)"
-        >{{ firstLine(h) }}</button>
+          class="flex flex-items-center flex-gap-12 width-100 text-left bg-transparent border-none padding-x-8 padding-y-4 rounded-4 cursor-pointer text-body-3 hover-bg-surface"
+          :title="'Add to the script: ' + h.sql"
+          @click="useAgain(h.sql)"
+        >
+          <span class="grow-1 min-width-0 text-secondary text-nowrap text-ellipsis" data-mono>{{ firstLine(h.sql) }}</span>
+          <span class="shrink-0 text-nowrap" :class="h.error ? 'text-red-dark-1' : 'text-muted'" :title="h.error || ''">{{ [ago(h.at), outcome(h)].filter(Boolean).join(' · ') }}</span>
+        </button>
+        <p v-if="!shownHistory.length" class="text-body-3 text-muted padding-x-8 padding-y-4">Nothing matches.</p>
       </div>
     </details>
 
