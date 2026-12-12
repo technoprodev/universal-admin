@@ -4,6 +4,11 @@ Each release's notes. The release workflow publishes a version's section as its 
 
 ## Unreleased
 
+- Load a .sql file, on the Setup page: a Download as SQL file (or any plain script) runs as a whole on one connection, so it loads back as it was; it asks first, needs query: write, and every page shows the result at once.
+- The Diagram's Tables picker: all tables, or the ones you tick (several at once), plus "Just these", "+1 step" or "+2 steps", and Reset back to the start view.
+- A table's menu is in a clearer order (working with the table, then files in and out, then emptying it, set apart), and page buttons wrap on a phone instead of running off the screen.
+- The sidebar's foot: who's logged in with Log out, then one line with the version and the Dev mode mark; the version now shows straight after logging in.
+- A refused structure change says why: it takes the table owner's rights; and in the side panel the error shows once.
 - Write for a table, on the query page: a ready SELECT, INSERT, UPDATE or DELETE for the table you pick, in the database's own SQL; each table's menu has Query this table.
 - The query history keeps the last 100 runs, each with when, how long and what came back (rows, rows changed, or the error), and can be searched.
 - The Structure page changes a column's type (PostgreSQL, MySQL keeping its default and comment, SQL Server; SQLite can't in place) and lists the table's triggers. The Setup page lists procedures, functions and triggers.

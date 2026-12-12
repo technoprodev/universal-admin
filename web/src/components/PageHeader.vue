@@ -12,7 +12,7 @@ defineProps({ title: String })
         <slot />
       </p>
     </div>
-    <div v-if="$slots.actions" class="flex flex-items-center flex-gap-8 shrink-0">
+    <div v-if="$slots.actions" class="flex flex-items-center flex-wrap flex-gap-8 min-width-0">
       <slot name="actions" />
     </div>
   </div>

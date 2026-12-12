@@ -8,25 +8,47 @@ import PageHeader from '../components/PageHeader.vue'
 // Every table you can see, as a box of its columns, with a line for each
 // link from a column to the row it points to. Tables others point to stand
 // on the left. Hovering a table lights up its links; its name opens it.
-// A big database (over 30 tables) starts focused on one table and the
-// tables it links with: clicking one moves there, its arrow opens it.
+// The Tables picker says what's drawn: all tables, or the picked ones and
+// the tables within one or two links of them. A big database (over 30
+// tables) starts on its most-linked table and one step out; clicking a
+// table's name moves the pick there, its arrow opens it; Reset goes back.
 const HEAD = 36 // a box's title row, in px
 const ROW = 24 // each column's row
 
 const allTables = computed(() => state.schema?.tables || [])
 const big = computed(() => allTables.value.length > 30)
-const everything = ref(false)
-const focusing = computed(() => big.value && !everything.value)
-const picked = ref('')
-const focus = computed(() => picked.value || mostLinked(allTables.value))
+// picked holds the chosen tables; empty means all. steps is how far out
+// from them to draw: 0, 1 or 2 links.
+const picked = ref(new Set())
 const steps = ref(1)
+const start = () => {
+  picked.value = big.value ? new Set([mostLinked(allTables.value)]) : new Set()
+  steps.value = 1
+}
+watch(allTables, start, { immediate: true })
+const atStart = computed(() => steps.value === 1 && (big.value ? picked.value.size === 1 && picked.value.has(mostLinked(allTables.value)) : picked.value.size === 0))
+const focusing = computed(() => picked.value.size > 0)
 const tables = computed(() => {
   if (!focusing.value) return allTables.value
-  const keep = around(allTables.value, focus.value, steps.value)
+  const keep = new Set()
+  for (const name of picked.value) for (const n of around(allTables.value, name, steps.value)) keep.add(n)
   return allTables.value.filter((t) => keep.has(t.name))
 })
-const sortedTables = computed(() => [...allTables.value].sort((a, b) => a.label.localeCompare(b.label)))
-const focusLabel = computed(() => allTables.value.find((t) => t.name === focus.value)?.label || focus.value)
+const labelOf = (name) => allTables.value.find((t) => t.name === name)?.label || name
+const pickedWords = computed(() => (picked.value.size === 1 ? labelOf([...picked.value][0]) : `${picked.value.size} tables`))
+const pickerText = computed(() => (focusing.value ? pickedWords.value : `All ${allTables.value.length} tables`))
+// The picker's list: a search, All tables, then each table to tick.
+const pickerFilter = ref('')
+const pickerList = computed(() => {
+  const f = pickerFilter.value.trim().toLowerCase()
+  return [...allTables.value].sort((a, b) => a.label.localeCompare(b.label)).filter((t) => !f || t.label.toLowerCase().includes(f) || t.name.includes(f))
+})
+function toggle(name) {
+  const next = new Set(picked.value)
+  next.has(name) ? next.delete(name) : next.add(name)
+  picked.value = next
+}
+const only = (name) => (picked.value = new Set([name]))
 const columnCount = computed(() => tables.value.reduce((n, t) => n + t.columns.length, 0))
 // Big databases start with only keys and links, so the picture stays
 // readable; one click shows every column.
@@ -109,20 +131,22 @@ watch(ready, (r) => r && fit())
 <template>
   <div>
     <PageHeader title="Diagram">
-      <template v-if="focusing">{{ focusLabel }} and the {{ tables.length - 1 }} {{ tables.length === 2 ? 'table' : 'tables' }} it links with{{ steps > 1 ? ', two steps out' : '' }}. Click a table to move there; its arrow opens it.</template>
-      <template v-else>{{ tables.length }} {{ tables.length === 1 ? 'table' : 'tables' }} and the links between them. Point at a table to follow its links; its name opens it.</template>
+      <template v-if="focusing">{{ pickedWords }}{{ steps ? ` and the tables within ${steps === 1 ? 'one link' : 'two links'}` : ' only' }}: {{ tables.length }} of {{ allTables.length }} tables. Click a table's name to move there; its arrow opens it.</template>
+      <template v-else>All {{ tables.length }} {{ tables.length === 1 ? 'table' : 'tables' }} and the links between them. Point at a table to follow its links; its name opens it.</template>
       <template #actions>
-        <template v-if="big">
-          <select v-if="focusing" v-model="picked" class="field field-sm" style="width: auto; max-width: 220px" aria-label="Table to focus on">
-            <option value="" disabled>{{ focusLabel }}</option>
-            <option v-for="t in sortedTables" :key="t.name" :value="t.name">{{ t.label }}</option>
-          </select>
-          <div v-if="focusing" class="flex flex-items-center border border-subtle rounded-8 overflow-hidden" role="group" aria-label="How far">
-            <button type="button" class="button button-sm border-none rounded-0 padding-x-12" :class="steps === 1 ? 'bg-primary-light-1 text-primary-1 font-weight-600' : 'bg-raised text-secondary'" :aria-pressed="steps === 1" @click="steps = 1">One step</button>
-            <button type="button" class="button button-sm border-none rounded-0 padding-x-12" :class="steps === 2 ? 'bg-primary-light-1 text-primary-1 font-weight-600' : 'bg-raised text-secondary'" :aria-pressed="steps === 2" @click="steps = 2">Two steps</button>
-          </div>
-          <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" @click="everything = !everything">{{ everything ? 'Focus on one table' : `Show all ${allTables.length}` }}</button>
-        </template>
+        <button type="button" popovertarget="diagram-tables" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12" style="max-width: 240px" :aria-label="'Tables: ' + pickerText">
+          <Icon name="filter" :size="14" class="shrink-0" /><span class="text-nowrap text-ellipsis">{{ pickerText }}</span><Icon name="down" :size="14" class="shrink-0 text-muted" />
+        </button>
+        <div id="diagram-tables" popover class="menu padding-8 bg-raised border border-subtle rounded-8 shadow-3" style="width: 280px; max-height: 70vh; overflow-y: auto">
+          <input v-model="pickerFilter" type="search" class="field field-sm margin-bottom-8" placeholder="Find a table" aria-label="Find a table">
+          <label class="flex flex-items-center flex-gap-8 padding-x-8 padding-y-4 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface"><input type="radio" :checked="!focusing" @change="picked = new Set()"> All tables</label>
+          <div class="border-top border-subtle margin-y-4"></div>
+          <label v-for="t in pickerList" :key="t.name" class="flex flex-items-center flex-gap-8 padding-x-8 padding-y-4 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface"><input type="checkbox" :checked="picked.has(t.name)" @change="toggle(t.name)"> <span class="text-nowrap text-ellipsis">{{ t.label }}</span></label>
+        </div>
+        <div v-if="focusing" class="flex flex-items-center border border-subtle rounded-8 overflow-hidden" role="group" aria-label="How far">
+          <button v-for="[n, word] in [[0, 'Just these'], [1, '+1 step'], [2, '+2 steps']]" :key="n" type="button" class="button button-sm border-none rounded-0 padding-x-12" :class="steps === n ? 'bg-primary-light-1 text-primary-1 font-weight-600' : 'bg-raised text-secondary'" :aria-pressed="steps === n" @click="steps = n">{{ word }}</button>
+        </div>
+        <button v-if="!atStart" type="button" class="button button-sm bg-transparent border-transparent text-primary-1 padding-x-8" @click="start">Reset</button>
         <div class="flex flex-items-center border border-subtle rounded-8 overflow-hidden" role="group" aria-label="Columns">
           <button type="button" class="button button-sm border-none rounded-0 padding-x-12" :class="allColumns ? 'bg-primary-light-1 text-primary-1 font-weight-600' : 'bg-raised text-secondary'" :aria-pressed="allColumns" @click="pickedAll = true">All columns</button>
           <button type="button" class="button button-sm border-none rounded-0 padding-x-12" :class="!allColumns ? 'bg-primary-light-1 text-primary-1 font-weight-600' : 'bg-raised text-secondary'" :aria-pressed="!allColumns" @click="pickedAll = false">Keys and links</button>
@@ -155,8 +179,8 @@ watch(ready, (r) => r && fit())
             @mouseenter="hover = t.name"
             @mouseleave="hover = ''"
           >
-            <div v-if="focusing" class="flex flex-items-center border-bottom border-subtle" :class="t.name === focus ? 'bg-primary-light-1' : 'bg-surface'" :style="{ height: HEAD + 'px' }">
-              <button type="button" class="grow-1 min-width-0 flex flex-items-center flex-gap-8 padding-x-12 height-100 bg-transparent border-none cursor-pointer text-left hover-text-primary-1" :title="'Focus on ' + t.label" @click="picked = t.name">
+            <div v-if="focusing" class="flex flex-items-center border-bottom border-subtle" :class="picked.has(t.name) ? 'bg-primary-light-1' : 'bg-surface'" :style="{ height: HEAD + 'px' }">
+              <button type="button" class="grow-1 min-width-0 flex flex-items-center flex-gap-8 padding-x-12 height-100 bg-transparent border-none cursor-pointer text-left hover-text-primary-1" :title="'Move to ' + t.label" @click="only(t.name)">
                 <Icon name="table" :size="14" class="shrink-0 text-muted" />
                 <span class="font-weight-600 text-body-2 text-primary text-nowrap text-ellipsis">{{ t.label }}</span>
                 <span v-if="t.label.toLowerCase() !== t.name.replace(/_/g, ' ')" class="text-body-4 text-muted text-nowrap" data-mono>{{ t.name }}</span>

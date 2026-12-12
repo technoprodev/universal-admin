@@ -48,8 +48,12 @@ async function run(statement, done) {
     done?.()
     return true
   } catch (e) {
-    panelError.value = e.message
-    toast(e.message, 'error')
+    // Most databases let only a table's owner change its structure: say so,
+    // since "not allowed" alone reads like a missing right to the rows.
+    const msg = e.status === 403 ? e.message + ". Changing a table's structure takes its owner's rights (or a superuser's)." : e.message
+    // In the side panel the error shows right there; a delete has no panel.
+    if (panel.value?.isOpen()) panelError.value = msg
+    else toast(msg, 'error')
     return false
   } finally {
     busy.value = false
@@ -246,7 +250,7 @@ async function dropTable() {
       <p v-if="nameProblem && form.name" class="error-message">{{ nameProblem }}</p>
       <p v-if="panelError" class="error-message">{{ panelError }}</p>
       <template #actions>
-        <button type="submit" class="button bg-primary-1 border-primary-1 text-white hover-bg-primary-2 font-weight-600 padding-x-20" :disabled="!ready || busy">{{ busy ? 'Running...' : 'Run it' }}</button>
+        <button type="submit" class="button bg-primary-1 border-primary-1 text-white hover-bg-primary-2 font-weight-600 padding-x-20" :disabled="!ready || busy">{{ busy ? 'Running...' : 'Run' }}</button>
         <button type="button" class="button bg-raised border-subtle text-primary hover-bg-surface padding-x-20" @click="panel.close()">Cancel</button>
       </template>
     </SidePanel>

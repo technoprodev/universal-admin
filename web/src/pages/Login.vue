@@ -41,6 +41,8 @@ async function submit() {
     if (asks.value.includes('username') && !file.value) body.username = username.value
     const res = await api.login(body)
     state.session.user = res.user
+    // What's only told once logged in (the version, for the sidebar).
+    Object.assign(state.session, await api.session().catch(() => ({})))
     // A SQLite file is its one database: straight in, no picker.
     if (file.value) return window.location.assign(databaseHref(server.value.split(/[\\/]/).pop().replace(/\.[^.]*$/, '')))
     if (picking()) return router.replace('/')

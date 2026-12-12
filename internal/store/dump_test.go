@@ -82,28 +82,17 @@ func TestDumpLoadsBack(t *testing.T) {
 				t.Fatalf("no rows:\n%s", dump.String())
 			}
 
-			target := emptyDatabase(t, e)
-			// One connection, as a real import runs: some settings (SQL
-			// Server's IDENTITY_INSERT) hold for a session.
+			// The file loads the way Setup's "Load a .sql file" loads it: as a
+			// whole, on one connection.
+			target, address := emptyDatabase(t, e)
+			if err := target.Load(ctx, address, dump.String()); err != nil {
+				t.Fatalf("loading: %v", err)
+			}
 			conn, err := target.SQL.Conn(ctx)
 			if err != nil {
 				t.Fatal(err)
 			}
 			defer conn.Close()
-			for _, stmt := range strings.Split(dump.String(), ";\n") {
-				var lines []string
-				for _, l := range strings.Split(stmt, "\n") {
-					if !strings.HasPrefix(strings.TrimSpace(l), "--") {
-						lines = append(lines, l)
-					}
-				}
-				if stmt = strings.TrimSpace(strings.Join(lines, "\n")); stmt == "" {
-					continue
-				}
-				if _, err := conn.ExecContext(ctx, stmt); err != nil {
-					t.Fatalf("loading: %v\n%s", err, stmt)
-				}
-			}
 			var n int
 			if err := conn.QueryRowContext(ctx, "SELECT COUNT(*) FROM jakarta_outlets").Scan(&n); err != nil || n != 2 {
 				t.Errorf("the view, loaded: %d rows, %v", n, err)
@@ -153,16 +142,17 @@ func quoted(s *store.Store, name string) string {
 }
 
 // emptyDatabase is a fresh database next to the engine's test one (a new
-// file for SQLite).
-func emptyDatabase(t *testing.T, e testdb.Engine) *db.DB {
+// file for SQLite), and its address.
+func emptyDatabase(t *testing.T, e testdb.Engine) (*db.DB, string) {
 	t.Helper()
 	if e.Name == "sqlite" {
-		d, err := db.Open(ctx, "sqlite:"+filepath.Join(t.TempDir(), "loaded.db"))
+		address := "sqlite:" + filepath.Join(t.TempDir(), "loaded.db")
+		d, err := db.Open(ctx, address)
 		if err != nil {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { d.Close() })
-		return d
+		return d, address
 	}
 	admin, err := db.Open(ctx, e.URL)
 	if err != nil {
@@ -189,5 +179,5 @@ func emptyDatabase(t *testing.T, e testdb.Engine) *db.DB {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { d.Close() })
-	return d
+	return d, u.String()
 }
