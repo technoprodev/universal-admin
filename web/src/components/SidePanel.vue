@@ -8,7 +8,7 @@ import Icon from './Icon.vue'
 defineProps({ title: String })
 const emit = defineEmits(['submit'])
 const el = ref(null)
-defineExpose({ open: () => el.value.showModal(), close: () => el.value.open && el.value.close() })
+defineExpose({ open: () => el.value.showModal(), close: () => el.value.open && el.value.close(), isOpen: () => !!el.value?.open })
 </script>
 
 <template>

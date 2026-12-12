@@ -12,6 +12,7 @@
 //	POST   /api/tables/{table}/sql               the table and every row, as SQL that makes it again
 //	POST   /api/sql                              every table and row, as SQL that makes the database again
 //	GET    /api/routines                         the database's triggers, procedures and functions, to read
+//	POST   /api/load                             {sql}: runs a SQL file (e.g. a Download as SQL file) on one connection
 //	POST   /api/backup                           a full backup with the database's own tool (pg_dump, mysqldump), or SQLite's file
 //	POST   /api/tables/{table}/rows              create
 //	GET    /api/tables/{table}/rows/{id}
@@ -66,6 +67,9 @@ import (
 
 const maxBody = 1 << 20
 
+// maxLoadBody is the largest SQL file Load takes (as JSON).
+const maxLoadBody = 64 << 20
+
 // maxFileBody is the limit for a file upload: the largest file, in base64.
 const maxFileBody = store.MaxFile/3*4 + 1<<10
 
@@ -110,6 +114,7 @@ func New(cfg *config.Config, accounts *workspace.Manager, web http.Handler, secr
 	guarded("POST /api/tables/{table}/sql", s.sqlDownload(true))
 	guarded("POST /api/sql", s.sqlDownload(false))
 	guarded("POST /api/backup", s.backup)
+	guarded("POST /api/load", s.load)
 	guarded("POST /api/tables/{table}/rows", s.create)
 	guarded("GET /api/tables/{table}/rows/{id}", s.get)
 	guarded("GET /api/tables/{table}/rows/{id}/related", s.relatedCounts)
@@ -186,6 +191,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		limit := int64(maxBody)
 		if strings.Contains(r.URL.Path, "/files/") || strings.HasSuffix(r.URL.Path, "/import") {
 			limit = maxFileBody
+		}
+		if strings.HasSuffix(r.URL.Path, "/api/load") {
+			limit = maxLoadBody
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, limit)
 	}
@@ -826,6 +834,31 @@ func (s *Server) sqlDownload(oneTable bool) http.HandlerFunc {
 		}
 		s.respond(w, http.StatusOK, nil, err)
 	}
+}
+
+// load runs a SQL file on the database, on one connection and in order, as
+// the account: a Download as SQL file loads back as it was. It changes data
+// and structure, so it needs query: write; every page then shows the result.
+func (s *Server) load(w http.ResponseWriter, r *http.Request) {
+	if s.cfg.QueryMode() != "write" {
+		writeError(w, http.StatusForbidden, "Loading a SQL file changes the database, so it needs query: write in the config.", nil)
+		return
+	}
+	var body struct {
+		SQL string `json:"sql"`
+	}
+	if !s.decode(w, r, &body) {
+		return
+	}
+	work := ws(r)
+	err := work.Load(r.Context(), body.SQL)
+	if rerr := s.accounts.Refresh(r.Context(), work.Database); rerr != nil {
+		s.log.Error("rereading the database", "err", rerr)
+	}
+	if err == nil {
+		s.log.Info("loaded a SQL file", "account", work.Account, "bytes", len(body.SQL))
+	}
+	s.respond(w, http.StatusOK, map[string]any{"loaded": true}, err)
 }
 
 // backup sends a full backup made by the database's own tool, where one is

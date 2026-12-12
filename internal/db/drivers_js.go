@@ -35,3 +35,5 @@ const sqlserverIndexes = ""
 func (d *DB) BackupTool(context.Context) string { return "" }
 
 func (d *DB) Backup(context.Context, string, io.Writer) error { return errBrowserOnlySQLite }
+
+func openMultiStatement(string) (*sql.DB, error) { return nil, errBrowserOnlySQLite }

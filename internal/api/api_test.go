@@ -769,6 +769,28 @@ func TestDevMode(t *testing.T) {
 	}
 }
 
+// A .sql file loads as a whole where changes are allowed, and every page
+// shows what it made at once; read-only, it's refused.
+func TestLoadASQLFile(t *testing.T) {
+	script := `{"sql": "CREATE TABLE notes (id INTEGER PRIMARY KEY, body VARCHAR(50));\nINSERT INTO notes (id, body) VALUES (1, 'a;b'), (2, 'c');\n"}`
+	if r := serve(t, "").do("POST", "/api/load", script); r.Status != 403 {
+		t.Errorf("read-only: %+v", r)
+	}
+	c := serve(t, "query: write\n")
+	if r := c.do("POST", "/api/load", script); r.Status != 200 {
+		t.Fatalf("load: %+v", r)
+	}
+	if r := c.do("GET", "/api/schema", ""); !strings.Contains(","+tableNames(r)+",", ",notes,") {
+		t.Errorf("the loaded table isn't there: %s", tableNames(r))
+	}
+	if r := c.do("POST", "/api/tables/notes/list", `{}`); r.Body["total"] != 2.0 {
+		t.Errorf("its rows: %+v", r.Body)
+	}
+	if r := c.do("POST", "/api/load", `{"sql": "INSERT INTO nowhere VALUES (1);"}`); r.Status < 400 {
+		t.Errorf("a broken file says so: %+v", r)
+	}
+}
+
 func TestCountsAndGroupedViews(t *testing.T) {
 	c := serveSettings(t, "views:\n  by_city: {table: orders, group_by: outlets.city, columns: [count, sum(total)]}\n")
 	r := c.do("POST", "/api/tables/customers/counts", `{}`)

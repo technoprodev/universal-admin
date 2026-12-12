@@ -356,27 +356,31 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
         <!-- Less frequent actions on the whole table. -->
         <button type="button" popovertarget="table-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-0 flex flex-items-center flex-justify-center shrink-0" style="width: var(--control-h)" aria-label="More actions"><Icon name="more" :size="16" /></button>
         <div id="table-menu" ref="tableMenu" popover class="menu menu-end padding-4 bg-raised border border-subtle rounded-8 shadow-3">
-          <button type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="downloadFile('xlsx')">
-            <Icon name="download" :size="16" /> {{ chips.length || search ? 'Download these rows (Excel)' : 'Download all rows (Excel)' }}
-          </button>
-          <button type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="downloadFile('csv')">
-            <Icon name="download" :size="16" /> {{ chips.length || search ? 'Download these rows (CSV)' : 'Download all rows (CSV)' }}
-          </button>
           <router-link v-if="state.session?.query !== 'off'" :to="{ path: '/query', query: { table: t.name } }" class="a a-color-reset flex flex-items-center flex-gap-8 width-100 padding-x-12 padding-y-8 rounded-4 text-body-2 text-primary hover-bg-surface text-nowrap" @click="tableMenu.hidePopover()">
             <Icon name="terminal" :size="16" /> Query this table
           </router-link>
           <router-link :to="`/t/${t.name}/structure`" class="a a-color-reset flex flex-items-center flex-gap-8 width-100 padding-x-12 padding-y-8 rounded-4 text-body-2 text-primary hover-bg-surface text-nowrap" @click="tableMenu.hidePopover()">
             <Icon name="columns" :size="16" /> {{ state.session?.query === 'write' ? 'Change the structure' : 'See the structure' }}
           </router-link>
+          <div class="border-top border-subtle margin-y-4" role="separator"></div>
+          <button type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="downloadFile('xlsx')">
+            <Icon name="download" :size="16" /> {{ chips.length || search ? 'Download these rows (Excel)' : 'Download all rows (Excel)' }}
+          </button>
+          <button type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="downloadFile('csv')">
+            <Icon name="download" :size="16" /> {{ chips.length || search ? 'Download these rows (CSV)' : 'Download all rows (CSV)' }}
+          </button>
           <button v-if="state.session?.query !== 'off'" type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="downloadSQL">
             <Icon name="download" :size="16" /> Download the table as SQL
           </button>
           <button v-if="t.import" type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="tableMenu.hidePopover(); importPanel.open()">
             <Icon name="upload" :size="16" /> Import rows from CSV
           </button>
-          <button v-if="t.empty" type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-red-dark-1 hover-bg-surface text-nowrap" @click="emptyTable">
-            <Icon name="trash" :size="16" /> Empty the table
-          </button>
+          <template v-if="t.empty">
+            <div class="border-top border-subtle margin-y-4" role="separator"></div>
+            <button type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-red-dark-1 hover-bg-surface text-nowrap" @click="emptyTable">
+              <Icon name="trash" :size="16" /> Empty the table
+            </button>
+          </template>
         </div>
       </div>
     </div>

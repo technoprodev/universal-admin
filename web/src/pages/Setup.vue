@@ -5,6 +5,7 @@ import { api, save } from '../api.js'
 import { state, toast, loadSchema } from '../state.js'
 import { newTable, goodName } from '../structure.js'
 import SidePanel from '../components/SidePanel.vue'
+import ConfirmDialog from '../components/ConfirmDialog.vue'
 import { optionLabel, rowsWords, bytesWords, driverName } from '../format.js'
 import Icon from '../components/Icon.vue'
 import PageHeader from '../components/PageHeader.vue'
@@ -39,6 +40,31 @@ async function fullBackup() {
     toast(e.message, 'error')
   } finally {
     backingUp.value = false
+  }
+}
+// Loading a .sql file (a Download as SQL file, or a plain script): it asks
+// first, then runs the whole file as one, and every page shows the result.
+const loadInput = ref(null)
+const loading = ref(false)
+const loadConfirm = ref(null)
+async function loadFile(e) {
+  const f = e.target.files?.[0]
+  e.target.value = ''
+  if (!f) return
+  if (f.size > 60 * 1024 * 1024) return toast('That file is over 60 MB: load it with the database\'s own tools (psql, mysql, sqlcmd).', 'error')
+  const size = f.size < 1024 * 1024 ? `${Math.max(1, Math.round(f.size / 1024))} KB` : `${(f.size / 1024 / 1024).toFixed(1)} MB`
+  const ok = await loadConfirm.value.ask(`Load ${f.name}?`, `It runs every statement in it (${size}) on ${setup.value?.database.name || 'this database'}, with your account's rights. Files from Download as SQL load back as they were. Backups made by pg_dump or mysqldump need psql or mysql instead.`, 'Load it', false)
+  if (!ok) return
+  loading.value = true
+  try {
+    await api.load(await f.text())
+    await loadSchema()
+    setup.value = await api.setup()
+    toast(`Loaded ${f.name}.`, 'done')
+  } catch (err) {
+    toast(err.message, 'error')
+  } finally {
+    loading.value = false
   }
 }
 async function downloadSQL() {
@@ -231,6 +257,10 @@ async function copyYAML() {
     <PageHeader title="Setup">
       How this admin is set up, from your config file and your database. To change it, edit <code>config.yaml</code> and restart.
       <template v-if="state.session?.query !== 'off'" #actions>
+        <button v-if="state.session?.query === 'write'" type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" :disabled="loading" title="Run a .sql file, such as one from Download as SQL" @click="loadInput.click()">
+          <Icon name="upload" :size="14" /> {{ loading ? 'Loading...' : 'Load a .sql file' }}
+        </button>
+        <input ref="loadInput" type="file" accept=".sql,.txt,text/plain,application/sql" hidden @change="loadFile">
         <button v-if="state.session?.query === 'write'" type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" @click="newName = ''; createError = ''; tablePanel.open()">
           <Icon name="plus" :size="14" /> New table
         </button>
@@ -501,6 +531,7 @@ async function copyYAML() {
       </div>
     </details>
 
+    <ConfirmDialog ref="loadConfirm" />
     <SidePanel ref="tablePanel" title="New table" @submit="createTable">
       <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Name</span><input v-model="newName" class="field" autocapitalize="off" spellcheck="false" placeholder="e.g. delivery_notes" autofocus></label>
       <label class="flex flex-items-center flex-gap-8 text-body-2 text-primary"><input v-model="stamps" type="checkbox"> With created_at and updated_at</label>

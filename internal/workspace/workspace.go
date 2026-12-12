@@ -443,3 +443,9 @@ func (m *Manager) Close() {
 func (w *Workspace) Backup(ctx context.Context, out io.Writer) error {
 	return w.DB.Backup(ctx, w.address, out)
 }
+
+// Load runs a SQL script on the workspace's database, as its account (see
+// db.Load).
+func (w *Workspace) Load(ctx context.Context, script string) error {
+	return w.DB.Load(ctx, w.address, script)
+}

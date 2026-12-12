@@ -7,6 +7,7 @@ package db
 // drivers_js.go.
 
 import (
+	"database/sql"
 	"errors"
 	"fmt"
 	"net/url"
@@ -33,6 +34,26 @@ func mysqlError(err error) (uint16, bool) {
 		return my.Number, true
 	}
 	return 0, false
+}
+
+// openMultiStatement opens one MySQL connection that runs a whole script
+// in one call, for Load.
+func openMultiStatement(address string) (*sql.DB, error) {
+	dsn, err := mysqlDSN(address)
+	if err != nil {
+		return nil, err
+	}
+	c, err := mysql.ParseDSN(dsn)
+	if err != nil {
+		return nil, err
+	}
+	c.MultiStatements = true
+	conn, err := sql.Open("mysql", c.FormatDSN())
+	if err != nil {
+		return nil, err
+	}
+	conn.SetMaxOpenConns(1)
+	return conn, nil
 }
 
 // mysqlDSN turns mysql://user:pass@host:port/db?param=x into the driver's

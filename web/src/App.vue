@@ -213,16 +213,21 @@ async function logout() {
           >
             <Icon name="setup" :size="16" /> Setup
           </router-link>
-          <div v-if="state.session?.user" class="flex flex-items-center flex-gap-8 padding-x-8 padding-y-4">
-            <span class="grow-1 text-body-3 text-muted text-nowrap text-ellipsis">{{ state.session.user }}</span>
-            <button type="button" class="inline-flex flex-items-center flex-gap-4 bg-transparent border-none padding-0 cursor-pointer text-body-3 text-secondary hover-text-primary" @click="logout">
+          <!-- Who's logged in, with Log out beside it. -->
+          <div v-if="state.session?.user" class="flex flex-items-center flex-gap-8 padding-x-8 padding-y-4 margin-top-4 border-top border-subtle">
+            <Icon name="user" :size="14" class="text-muted shrink-0" />
+            <span class="grow-1 min-width-0 text-body-3 text-secondary text-nowrap text-ellipsis">{{ state.session.user }}</span>
+            <button type="button" class="inline-flex flex-items-center flex-gap-4 bg-transparent border-none padding-0 cursor-pointer text-body-3 text-secondary hover-text-primary shrink-0" @click="logout">
               <Icon name="logout" :size="14" /> Log out
             </button>
           </div>
-          <!-- Dev mode shows and changes everything: never mistaken for the team's view. -->
-          <span v-if="state.session?.dev" class="block margin-x-8 margin-bottom-4 padding-x-8 padding-y-2 rounded-4 bg-amber-light-1 text-amber-dark-1 text-body-4 font-weight-600" title="Everything the guesses hide is shown, every change is allowed, and only this machine can open it">Dev mode</span>
-          <!-- What it runs on, and which version, for whoever reports a problem. -->
-          <a href="https://universaladmin.dev/" target="_blank" rel="noopener" class="a a-color-reset block padding-x-8 padding-y-2 text-body-4 text-muted hover-text-primary">{{ ['Universal Admin', state.session?.version].filter(Boolean).join(' ') }}</a>
+          <!-- One line at the very bottom: what it runs on and its version (for
+               whoever reports a problem), and dev mode, never mistaken for the
+               team's view. -->
+          <div class="flex flex-items-center flex-gap-8 padding-x-8 padding-y-2">
+            <a href="https://universaladmin.dev/" target="_blank" rel="noopener" class="a a-color-reset grow-1 min-width-0 text-body-4 text-muted hover-text-primary text-nowrap text-ellipsis">{{ ['Universal Admin', state.session?.version].filter(Boolean).join(' ') }}</a>
+            <span v-if="state.session?.dev" class="shrink-0 padding-x-8 padding-y-2 rounded-4 bg-amber-light-1 text-amber-dark-1 text-body-4 font-weight-600" title="Everything the guesses hide is shown, every change is allowed, and only this machine can open it">Dev mode</span>
+          </div>
         </div>
       </div>
     </aside>

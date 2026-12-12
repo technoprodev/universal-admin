@@ -48,6 +48,7 @@ export const api = {
   login: (body) => call('POST', 'login', body),
   databases: () => call('GET', 'databases'),
   routines: () => call('GET', 'routines'),
+  load: (sql) => call('POST', 'load', { sql }),
   people: () => call('GET', 'people'),
   createAccount: (body) => call('POST', 'people', body),
   changeAccount: (name, body) => call('PATCH', `people/${e(name)}`, body),
