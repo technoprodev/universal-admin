@@ -90,6 +90,7 @@ const creating = ref(false)
 const createError = ref('')
 const triedCreate = ref(false)
 const newNameInput = ref(null)
+const newShown = computed(() => !!newProblem.value && (triedCreate.value || !!newName.value))
 async function createTable() {
   if (creating.value) return
   triedCreate.value = true
@@ -537,14 +538,16 @@ async function copyYAML() {
 
     <ConfirmDialog ref="loadConfirm" />
     <SidePanel ref="tablePanel" title="New table" @submit="createTable">
-      <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Name</span><input ref="newNameInput" v-model="newName" class="field" autocapitalize="off" spellcheck="false" placeholder="e.g. delivery_notes" autofocus></label>
+      <div>
+        <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Name</span><input ref="newNameInput" v-model="newName" class="field" autocapitalize="off" spellcheck="false" placeholder="e.g. delivery_notes" :aria-invalid="newShown ? 'true' : null" autofocus></label>
+        <span v-if="newShown" class="error-message block margin-top-4">{{ newProblem }}</span>
+      </div>
       <label class="flex flex-items-center flex-gap-8 text-body-2 text-primary"><input v-model="stamps" type="checkbox"> With created_at and updated_at</label>
       <p class="text-body-3 text-muted">It starts with a key that counts up by itself. Add its columns on the next page.</p>
       <div>
         <span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">This runs</span>
         <pre class="bg-surface border border-subtle rounded-8 padding-12 text-body-3" style="white-space: pre-wrap; overflow-wrap: anywhere">{{ newSQL }}</pre>
       </div>
-      <p v-if="newProblem && (newName || triedCreate)" class="error-message">{{ newProblem }}</p>
       <p v-if="createError" class="error-message">{{ createError }}</p>
       <template #actions>
         <button type="button" class="button grow-1 bg-raised border-subtle text-primary hover-bg-surface" @click="tablePanel.close()">Cancel</button>
