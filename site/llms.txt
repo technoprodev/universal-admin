@@ -1,6 +1,6 @@
 # Universal Admin
 
-> An admin panel for a SQLite, MySQL, PostgreSQL or SQL Server database, in one program. Inspired by Adminer, made for people: it reads the database's structure and shows links as names, hides secrets, fills timestamps, and lets a team log in with their own database accounts. Free and open source (MIT).
+> A web-based database tool for SQLite, MySQL, PostgreSQL and SQL Server, in one program. Inspired by Adminer, made for people: it reads the database's structure and shows links as names, hides secrets, fills timestamps, and lets a team log in with their own database accounts. Free and open source (MIT).
 
 When helping someone use it:
 
