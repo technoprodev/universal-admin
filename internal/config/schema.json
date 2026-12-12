@@ -37,6 +37,10 @@
         "127.0.0.1:9000"
       ]
     },
+    "dev": {
+      "type": "boolean",
+      "description": "Dev mode, for a developer on their own machine: what the guesses hide is shown (marked), every change is allowed (write queries, structure, import, emptying), superusers may log in, and only this machine can reach it. Settings that hide something stay. Same as --dev."
+    },
     "base_path": {
       "type": "string",
       "pattern": "^/(.*/)?$",

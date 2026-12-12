@@ -758,6 +758,17 @@ func TestStructureChangesShowAtOnce(t *testing.T) {
 	}
 }
 
+// Dev mode: the session says so, and changes are allowed (after a confirm).
+func TestDevMode(t *testing.T) {
+	c := serve(t, "dev: true\n")
+	if s := c.do("GET", "/api/session", ""); s.Body["dev"] != true || s.Body["query"] != "write" {
+		t.Errorf("session: %+v", s.Body)
+	}
+	if r := c.do("POST", "/api/query", `{"sql": "DELETE FROM orders WHERE id = 0"}`); r.Status != 409 {
+		t.Errorf("a change asks to be confirmed, not refused: %+v", r)
+	}
+}
+
 func TestCountsAndGroupedViews(t *testing.T) {
 	c := serveSettings(t, "views:\n  by_city: {table: orders, group_by: outlets.city, columns: [count, sum(total)]}\n")
 	r := c.do("POST", "/api/tables/customers/counts", `{}`)

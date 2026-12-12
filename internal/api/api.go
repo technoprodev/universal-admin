@@ -320,6 +320,7 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) {
 		"picks":          s.cfg.PicksDatabase(),
 		"database":       database,
 		"root":           s.root(),
+		"dev":            s.cfg.Dev,
 	}
 	if user != nil || !s.accounts.LoginRequired() {
 		out["version"] = Version

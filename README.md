@@ -125,6 +125,14 @@ On SQL Server, an account is a login with a user of the same name in the databas
 
 With several databases, each one's pages live under its own path (`/shop/t/customers`), so links name the database and two tabs can show two databases.
 
+### Dev mode
+
+For a developer on their own machine, `--dev` (or `dev: true` in the config) turns everything on at once: tables and columns the guesses hide (`schema_migrations`, `password_digest`) are shown, marked "hidden by default"; write queries, running queries, the Structure page, CSV import and emptying work on every table; superuser accounts may log in. Like no-login mode, it answers only this machine. Whatever your config hides stays hidden.
+
+```sh
+./universal-admin --dev --db postgres://me:secret@localhost/app_development
+```
+
 In a config file, `${NAME}` is replaced with an environment variable, so a password can stay out of the file: `connect: postgres://admin:${DB_PASSWORD}@db/shop`.
 
 Everything is optional except `connect`. Whatever is left out is read from the database at start, so a config only needs what you want different. Settings for a database go under its name in `databases`, even when there is only one (for SQLite, the name is the file's, without `.db`). `universal-admin init` writes a config with a line per column, so you edit instead of typing from nothing:

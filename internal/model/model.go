@@ -45,6 +45,9 @@ type Table struct {
 	// customer_id, tag_id): people reach it through those, so the sidebar
 	// tucks it away.
 	Linking bool `json:"linking"`
+	// HiddenByDefault marks, in dev mode, a table the guesses would hide
+	// (schema_migrations).
+	HiddenByDefault bool `json:"hidden_by_default,omitempty"`
 	// NameFrom names a row that has no name of its own by what it links
 	// ("Kiki Santoso · Brand book 2026" for project_members): the links'
 	// names, in this order. Empty when the row has a name (Display).
@@ -59,18 +62,21 @@ type Table struct {
 }
 
 type Column struct {
-	Name     string           `json:"name"`
-	Label    string           `json:"label"`
-	Type     string           `json:"type"`
-	Widget   string           `json:"widget"`
-	Filter   string           `json:"filter"`
-	Required bool             `json:"required"`
-	Readonly bool             `json:"readonly"`
-	Nullable bool             `json:"nullable"`
-	Unique   bool             `json:"unique,omitempty"`  // a single-column unique index covers it: no two rows share a value
-	Comment  string           `json:"comment,omitempty"` // the database's own note, shown as help
-	Options  []config.Option  `json:"options,omitempty"`
-	Relation *config.Relation `json:"relation,omitempty"`
+	// HiddenByDefault marks, in dev mode, a column the guesses would hide
+	// (password_digest).
+	HiddenByDefault bool             `json:"hidden_by_default,omitempty"`
+	Name            string           `json:"name"`
+	Label           string           `json:"label"`
+	Type            string           `json:"type"`
+	Widget          string           `json:"widget"`
+	Filter          string           `json:"filter"`
+	Required        bool             `json:"required"`
+	Readonly        bool             `json:"readonly"`
+	Nullable        bool             `json:"nullable"`
+	Unique          bool             `json:"unique,omitempty"`  // a single-column unique index covers it: no two rows share a value
+	Comment         string           `json:"comment,omitempty"` // the database's own note, shown as help
+	Options         []config.Option  `json:"options,omitempty"`
+	Relation        *config.Relation `json:"relation,omitempty"`
 	// Auto is "created" or "updated" for a timestamp the server fills on
 	// save; such a column is readonly in forms.
 	Auto string `json:"auto,omitempty"`
@@ -209,6 +215,9 @@ func (r *resolver) run() *Model {
 		}
 		t.Linking = linkingTable(t)
 		t.NameFrom = nameFrom(t)
+		if tc, _ := r.cfg.Tables.Get(t.Name); r.cfg.ShowAll && (tc == nil || tc.Hidden == nil) && frameworkTable(r.s, t.Name) != "" {
+			t.HiddenByDefault = true
+		}
 	}
 	for _, name := range r.cfg.Views.Keys {
 		if v := r.view(m, name, r.cfg.Views.Values[name]); v != nil {
@@ -233,7 +242,7 @@ func (r *resolver) tableOrder() []string {
 		switch {
 		case tc != nil && tc.Hidden != nil && *tc.Hidden:
 			r.hidden[name] = "config"
-		case (tc == nil || tc.Hidden == nil) && frameworkTable(r.s, name) != "":
+		case (tc == nil || tc.Hidden == nil) && frameworkTable(r.s, name) != "" && !r.cfg.ShowAll:
 			r.hidden[name] = "guess"
 		default:
 			out = append(out, name)
@@ -244,7 +253,7 @@ func (r *resolver) tableOrder() []string {
 		case listed[t.Name]:
 		case r.cfg.OnlyListed:
 			r.hidden[t.Name] = "only_listed"
-		case frameworkTable(r.s, t.Name) != "":
+		case frameworkTable(r.s, t.Name) != "" && !r.cfg.ShowAll:
 			r.hidden[t.Name] = "guess"
 		default:
 			out = append(out, t.Name)
@@ -289,11 +298,12 @@ func (r *resolver) table(dt *dbschema.Table) *Table {
 		case cc != nil && cc.Hidden != nil && *cc.Hidden:
 			t.HiddenColumns[dc.Name] = "config"
 			continue
-		case (cc == nil || cc.Hidden == nil) && secretColumn(dc.Name, dc.Kind) && dc.Name != t.PrimaryKey:
+		case (cc == nil || cc.Hidden == nil) && secretColumn(dc.Name, dc.Kind) && dc.Name != t.PrimaryKey && !r.cfg.ShowAll:
 			t.HiddenColumns[dc.Name] = "guess"
 			continue
 		}
 		if c := r.column(where+".columns."+dc.Name, dt, dc, cc, t.PrimaryKey); c != nil {
+			c.HiddenByDefault = r.cfg.ShowAll && (cc == nil || cc.Hidden == nil) && secretColumn(dc.Name, dc.Kind) && dc.Name != t.PrimaryKey
 			t.Columns = append(t.Columns, c)
 		}
 	}
@@ -327,12 +337,12 @@ func (r *resolver) table(dt *dbschema.Table) *Table {
 
 	t.Permissions = permissions(tc.Permissions)
 	// Emptying needs no key: it deletes every row, not one.
-	t.Empty = tc.Empty && t.Permissions.Delete
+	t.Empty = (tc.Empty || r.cfg.ShowAll) && t.Permissions.Delete
 	if t.PrimaryKey == "" {
 		// Without a single key a row can't be addressed, so it can't be edited.
 		t.Permissions.Update, t.Permissions.Delete = false, false
 	}
-	t.Import = tc.Import && t.Permissions.Create
+	t.Import = (tc.Import || r.cfg.ShowAll) && t.Permissions.Create
 
 	for _, name := range r.names(where+".bulk_edit", t, tc.BulkEdit) {
 		c := t.Column(name)

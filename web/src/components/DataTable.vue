@@ -148,9 +148,10 @@ async function save(row, c, value, leaving) {
               @click="sortBy(c.key)"
             >
               {{ c.label }}
+              <Icon v-if="c.hidden_by_default" name="eye-off" :size="12" class="text-muted shrink-0" title="Hidden by default: dev mode shows it" aria-label="hidden by default" />
               <Icon v-if="sort?.column === c.key" :name="sort.desc ? 'down' : 'up'" :size="12" />
             </button>
-            <span v-else>{{ c.label }}</span>
+            <span v-else class="inline-flex flex-items-center flex-gap-4">{{ c.label }} <Icon v-if="c.hidden_by_default" name="eye-off" :size="12" class="text-muted shrink-0" title="Hidden by default: dev mode shows it" aria-label="hidden by default" /></span>
           </th>
         </tr>
       </thead>
