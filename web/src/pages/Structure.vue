@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api.js'
 import { state, toast, loadSchema } from '../state.js'
@@ -67,11 +67,14 @@ async function run(statement, done) {
 const panel = ref(null)
 const kind = ref('')
 const form = ref({})
-function open(k, values = {}) {
+// The panel opens after its fields are drawn, so the name field (marked
+// autofocus) is there for the dialog to put the cursor in, as on other forms.
+async function open(k, values = {}) {
   kind.value = k
   panelError.value = ''
   tried.value = false
   form.value = { name: '', type: sql.types[driver.value][0], custom: '', nullable: true, dflt: '', columns: [], unique: false, ...values }
+  await nextTick()
   panel.value.open()
 }
 const titles = { column: 'Add a column', rename: 'Rename the column', index: 'Add an index', table: 'Rename the table', type: 'Change the type' }
@@ -114,10 +117,11 @@ const statement = computed(() => {
 // record form: pressing it early shows this instead of doing nothing.
 const problem = computed(() => nameProblem.value || (kind.value === 'index' && !form.value.columns.length ? 'Pick at least one column.' : ''))
 const tried = ref(false)
+const nameInput = ref(null)
 async function submit() {
   if (busy.value) return
   tried.value = true
-  if (problem.value) return
+  if (problem.value) return nameInput.value?.focus()
   const renamed = kind.value === 'table' ? form.value.name : ''
   await run(statement.value, () => {
     panel.value.close()
@@ -221,7 +225,7 @@ async function dropTable() {
 
     <SidePanel ref="panel" :title="titles[kind]" @submit="submit">
       <template v-if="kind === 'column'">
-        <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Name</span><input v-model="form.name" class="field" autocapitalize="off" spellcheck="false" placeholder="e.g. delivery_note" autofocus></label>
+        <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Name</span><input ref="nameInput" v-model="form.name" class="field" autocapitalize="off" spellcheck="false" placeholder="e.g. delivery_note" autofocus></label>
         <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Type</span>
           <select v-model="form.type" class="field">
             <option v-for="ty in sql.types[driver]" :key="ty" :value="ty">{{ ty }}</option>
@@ -234,7 +238,7 @@ async function dropTable() {
         <p v-if="!form.nullable && !form.dflt" class="text-body-3 text-muted">A column that can't be empty needs a default when the table already has rows.</p>
       </template>
       <template v-else-if="kind === 'rename' || kind === 'table'">
-        <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">New name</span><input v-model="form.name" class="field" autocapitalize="off" spellcheck="false" autofocus></label>
+        <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">New name</span><input ref="nameInput" v-model="form.name" class="field" autocapitalize="off" spellcheck="false" autofocus></label>
         <p class="text-body-3 text-muted">Code and queries that use the old name stop working until they're changed too.</p>
       </template>
       <template v-else-if="kind === 'type'">
