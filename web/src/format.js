@@ -119,3 +119,29 @@ export function parseCSV(text) {
   if (row.length > 1 || row[0] !== '') rows.push(row)
   return rows
 }
+
+// polyTable finds the table a polymorphic *_type value points into. Rails
+// and Laravel store a class name ("Review", "Admin::User",
+// "App\\Models\\Post"): its snake_case plural is the table, matched against
+// the tables there really are.
+const irregular = { person: 'people', child: 'children', man: 'men', woman: 'women', mouse: 'mice', foot: 'feet', tooth: 'teeth' }
+function plural(s) {
+  const last = s.split('_').at(-1)
+  if (irregular[last]) return s.slice(0, -last.length) + irregular[last]
+  if (/[^aeiou]y$/.test(s)) return s.slice(0, -1) + 'ies'
+  if (/(s|x|z|ch|sh)$/.test(s)) return s + 'es'
+  return s + 's'
+}
+const snake = (s) => s.replace(/([A-Z]+)([A-Z][a-z])/g, '$1_$2').replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase()
+export function polyTable(type, tables) {
+  if (type === null || type === undefined || type === '') return null
+  const parts = String(type).split(/::|\\/).filter(Boolean)
+  if (!parts.length) return null
+  const base = snake(parts.at(-1))
+  const full = parts.map(snake).join('_')
+  for (const name of [plural(full), plural(base), full, base]) {
+    const t = tables.find((x) => x.name === name)
+    if (t) return t
+  }
+  return null
+}

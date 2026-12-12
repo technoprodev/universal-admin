@@ -278,3 +278,18 @@ func TestDevModeShowsWhatGuessesHide(t *testing.T) {
 		t.Errorf("import and emptying on: %v %v", users.Import, users.Empty)
 	}
 }
+
+// A polymorphic *_id knows the *_type beside it, which names its table.
+func TestPolymorphicColumnsKnowTheirType(t *testing.T) {
+	m, err := Resolve(dbOf(parse(t, "")), railsy())
+	if err != nil {
+		t.Fatal(err)
+	}
+	notes := m.Table("notes")
+	if c := notes.Column("notable_id"); c == nil || c.Polymorphic != "notable_type" {
+		t.Errorf("notable_id: %+v", c)
+	}
+	if c := notes.Column("category_id"); c == nil || c.Polymorphic != "" {
+		t.Errorf("category_id isn't polymorphic: %+v", c)
+	}
+}

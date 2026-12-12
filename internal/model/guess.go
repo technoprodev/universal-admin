@@ -94,6 +94,14 @@ func autoColumn(name string, kind dbschema.Kind) string {
 	return ""
 }
 
+// polymorphicType is the *_type column beside a polymorphic *_id, or "".
+func polymorphicType(dt *dbschema.Table, column string) string {
+	if prefix, ok := strings.CutSuffix(column, "_id"); ok && prefix != "" && dt.Column(prefix+"_type") != nil {
+		return prefix + "_type"
+	}
+	return ""
+}
+
 // polymorphic is a *_id with a *_type beside it (Rails polymorphic): it
 // points at rows of different tables, so it can't be one link.
 func polymorphic(dt *dbschema.Table, column string) bool {

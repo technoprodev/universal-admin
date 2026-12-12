@@ -2,14 +2,14 @@
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
 import { api } from '../api.js'
-import { table, toast, rememberLabel, recordTitles } from '../state.js'
+import { state, table, toast, rememberLabel, recordTitles } from '../state.js'
 import { withFrom, trail, keepTrail, backTo } from '../back.js'
 import FieldInput from '../components/FieldInput.vue'
 import FileField from '../components/FileField.vue'
 import RelatedList from '../components/RelatedList.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import Icon from '../components/Icon.vue'
-import { singular } from '../format.js'
+import { singular, polyTable } from '../format.js'
 import PageHeader from '../components/PageHeader.vue'
 import NotFound from './NotFound.vue'
 import CellValue from '../components/CellValue.vue'
@@ -22,6 +22,10 @@ const route = useRoute()
 const router = useRouter()
 const t = computed(() => table(props.table))
 const creating = computed(() => props.id === null)
+
+// pointsAt is the table a polymorphic *_id's row is in, named by the
+// *_type beside it, while the form holds both; null otherwise.
+const pointsAt = (c) => (c.polymorphic && form[c.name] != null && form[c.name] !== '' ? polyTable(form[c.polymorphic], state.schema?.tables || []) : null)
 
 const row = ref(null)
 const form = reactive({})
@@ -334,6 +338,7 @@ onBeforeRouteLeave(() => {
                 <!-- Stored in UTC, so typed in UTC. -->
                 <span v-if="c.widget === 'datetime' && editable && !c.readonly" class="text-body-4 font-weight-500 text-muted"> · UTC</span>
               </label>
+              <router-link v-if="pointsAt(c)" :to="`/t/${pointsAt(c).name}/r/${encodeURIComponent(form[c.name])}`" class="a text-body-3 text-primary-1 text-nowrap">Open {{ singular(pointsAt(c).label) }} #{{ form[c.name] }}</router-link>
               <button v-if="canGenerate(c)" type="button" class="bg-transparent border-none padding-0 cursor-pointer text-body-3 font-weight-600 text-primary-1 hover-text-primary" @click="generate(c)">Generate</button>
             </div>
             <FileField v-if="c.widget === 'file'" :id="'in-' + c.name" :table="t.name" :column="editable ? c : { ...c, readonly: true }" :row-id="creating ? null : row.id" :model-value="form[c.name]" @changed="(v) => { form[c.name] = v; original[c.name] = v }" />

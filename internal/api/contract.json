@@ -946,6 +946,10 @@
         "hidden_by_default": {
           "type": "boolean",
           "description": "Dev mode: a column the guesses would hide."
+        },
+        "polymorphic": {
+          "type": "string",
+          "description": "The *_type column beside a polymorphic *_id; its value names the class, and so the table, the id points into."
         }
       }
     },

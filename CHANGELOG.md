@@ -4,6 +4,7 @@ Each release's notes. The release workflow publishes a version's section as its 
 
 ## Unreleased
 
+- Polymorphic links (Rails' `commentable_type` + `commentable_id`, Laravel's morphs): the id reads "Review #10" and opens that row, and its form field links there too. The class name in the type column is matched to the table it lives in.
 - Dev mode (`--dev`, or `dev: true`): for a developer on their own machine, everything the guesses hide is shown (marked "hidden by default"), every change is allowed (write queries, structure, import, emptying), superusers may log in, and only this machine can reach it. A "Dev mode" mark sits in the sidebar.
 - Download as SQL reads every table at one moment (PostgreSQL, MySQL, SQLite; SQL Server where snapshot reads are allowed, otherwise the file says it read table by table), and the whole-database file makes the views again too.
 
