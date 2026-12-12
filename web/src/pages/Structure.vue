@@ -250,8 +250,8 @@ async function dropTable() {
       <p v-if="nameProblem && form.name" class="error-message">{{ nameProblem }}</p>
       <p v-if="panelError" class="error-message">{{ panelError }}</p>
       <template #actions>
-        <button type="submit" class="button bg-primary-1 border-primary-1 text-white hover-bg-primary-2 font-weight-600 padding-x-20" :disabled="!ready || busy">{{ busy ? 'Running...' : 'Run' }}</button>
-        <button type="button" class="button bg-raised border-subtle text-primary hover-bg-surface padding-x-20" @click="panel.close()">Cancel</button>
+        <button type="button" class="button grow-1 bg-raised border-subtle text-primary hover-bg-surface" @click="panel.close()">Cancel</button>
+        <button type="submit" class="button grow-1 bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600" :disabled="!ready || busy">{{ busy ? 'Running...' : 'Run' }}</button>
       </template>
     </SidePanel>
     <ConfirmDialog ref="confirm" />

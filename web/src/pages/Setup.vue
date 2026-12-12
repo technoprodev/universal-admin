@@ -543,8 +543,8 @@ async function copyYAML() {
       <p v-if="newName && newProblem" class="error-message">{{ newProblem }}</p>
       <p v-if="createError" class="error-message">{{ createError }}</p>
       <template #actions>
-        <button type="submit" class="button bg-primary-1 border-primary-1 text-white hover-bg-primary-2 font-weight-600 padding-x-20" :disabled="!!newProblem || creating">{{ creating ? 'Making it...' : 'Make the table' }}</button>
-        <button type="button" class="button bg-raised border-subtle text-primary hover-bg-surface padding-x-20" @click="tablePanel.close()">Cancel</button>
+        <button type="button" class="button grow-1 bg-raised border-subtle text-primary hover-bg-surface" @click="tablePanel.close()">Cancel</button>
+        <button type="submit" class="button grow-1 bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600" :disabled="!!newProblem || creating">{{ creating ? 'Making it...' : 'Make the table' }}</button>
       </template>
     </SidePanel>
   </div>

@@ -26,6 +26,8 @@ function toggle(name) {
   picked.value = next
 }
 const pickAll = (on) => (picked.value = new Set(on ? tables.value.map((t) => t.name) : []))
+const allPicked = computed(() => tables.value.length > 0 && picked.value.size === tables.value.length)
+const somePicked = computed(() => picked.value.size > 0 && !allPicked.value)
 
 const text = computed(() => schemaForAI({ tables: tables.value.filter((t) => picked.value.has(t.name)) }, setup.value?.database || {}))
 async function copy(value, what) {
@@ -61,37 +63,41 @@ const desktopJSON = computed(() =>
       <p class="text-body-2 text-secondary margin-bottom-16">The tables and columns you pick, with their kinds, links and choices, to paste into ChatGPT, Claude or any assistant so it writes SQL for this database. It gets the names only, no access. Hidden columns are left out.</p>
       <div class="flex flex-items-center flex-wrap flex-gap-8 margin-bottom-12">
         <input v-model="filter" type="search" class="field field-sm" style="max-width: 260px" placeholder="Find a table" aria-label="Find a table">
-        <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" @click="pickAll(true)">All</button>
-        <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" @click="pickAll(false)">None</button>
         <span class="text-body-3 text-muted">{{ picked.size }} of {{ tables.length }} tables</span>
       </div>
+      <!-- One box for all: ticked when every table is, a dash when only some are. -->
+      <label class="flex flex-items-center flex-gap-8 text-body-2 font-weight-600 text-primary cursor-pointer margin-bottom-8">
+        <input type="checkbox" :checked="allPicked" :indeterminate="somePicked" @change="pickAll($event.target.checked)"> Select all
+      </label>
       <div class="flex flex-wrap flex-gap-x-16 flex-gap-y-4 margin-bottom-16 overflow-y-auto" style="max-height: 180px">
         <label v-for="t in listed" :key="t.name" class="flex flex-items-center flex-gap-8 text-body-2 text-primary cursor-pointer" style="min-width: 180px">
           <input type="checkbox" :checked="picked.has(t.name)" @change="toggle(t.name)">
           <span data-mono>{{ t.name }}</span>
         </label>
       </div>
-      <pre class="bg-surface border border-subtle rounded-8 padding-16 text-body-3 margin-bottom-12 overflow-auto" style="max-height: 280px; white-space: pre-wrap" aria-label="What gets copied">{{ text }}</pre>
-      <button type="button" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" :disabled="!picked.size" @click="copy(text, `${picked.size} ${picked.size === 1 ? 'table' : 'tables'} for your AI`)">
-        <Icon name="copy" :size="14" /> Copy
-      </button>
+      <!-- Copy sits in the box's corner, as on code blocks elsewhere. -->
+      <div class="relative">
+        <pre class="bg-surface border border-subtle rounded-8 padding-16 text-body-3 overflow-auto" style="max-height: 280px; white-space: pre-wrap; padding-right: 48px" aria-label="What gets copied">{{ text }}</pre>
+        <button type="button" class="absolute inline-flex flex-items-center flex-justify-center size-32px rounded-4 bg-raised border border-subtle text-secondary hover-text-primary cursor-pointer" style="top: 8px; right: 8px" aria-label="Copy" title="Copy" :disabled="!picked.size" @click="copy(text, `${picked.size} ${picked.size === 1 ? 'table' : 'tables'} for your AI`)"><Icon name="copy" :size="16" /></button>
+      </div>
     </section>
 
     <section class="bg-raised border border-subtle rounded-8 padding-24 padding-16-sm">
       <h2 class="text-body-1 font-weight-700 text-primary margin-bottom-4">Connect Claude, Cursor and other AI tools</h2>
       <p class="text-body-2 text-secondary margin-bottom-16">Tools that speak MCP read the database themselves through Universal Admin: they list tables, search rows with links by name, and run SELECTs. They never change anything. They read as the account in the address, so its rights decide what they see: use an account made for the AI, with only view rights<template v-if="state.schema?.people"> (<router-link to="/people" class="a">Manage people</router-link> makes one)</template>.</p>
       <template v-if="address">
-        <!-- Each block's Copy sits on its heading's row, so the code gets the full width. -->
-        <div class="flex flex-items-center flex-justify-between flex-gap-8 margin-bottom-8">
-          <p class="text-body-2 font-weight-600 text-primary">Claude Code</p>
-          <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12 shrink-0" @click="copy(claudeCode, 'the command')"><Icon name="copy" :size="14" /> Copy</button>
+        <!-- Each block's Copy is a small icon in its corner: the code keeps
+             nearly the full width, the heading stays a heading. -->
+        <p class="text-body-2 font-weight-600 text-primary margin-bottom-8">Claude Code</p>
+        <div class="relative margin-bottom-16">
+          <pre class="bg-surface border border-subtle rounded-8 padding-12 text-body-3 overflow-auto" style="white-space: pre-wrap; overflow-wrap: anywhere; padding-right: 48px">{{ claudeCode }}</pre>
+          <button type="button" class="absolute inline-flex flex-items-center flex-justify-center size-32px rounded-4 bg-raised border border-subtle text-secondary hover-text-primary cursor-pointer" style="top: 8px; right: 8px" aria-label="Copy" title="Copy" @click="copy(claudeCode, 'the command')"><Icon name="copy" :size="16" /></button>
         </div>
-        <pre class="bg-surface border border-subtle rounded-8 padding-12 text-body-3 overflow-auto margin-bottom-16" style="white-space: pre-wrap; overflow-wrap: anywhere">{{ claudeCode }}</pre>
-        <div class="flex flex-items-center flex-justify-between flex-gap-8 margin-bottom-8">
-          <p class="text-body-2 font-weight-600 text-primary min-width-0">Claude Desktop, Cursor and others: their MCP settings file</p>
-          <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12 shrink-0" @click="copy(desktopJSON, 'the settings')"><Icon name="copy" :size="14" /> Copy</button>
+        <p class="text-body-2 font-weight-600 text-primary margin-bottom-8">Claude Desktop, Cursor and others: their MCP settings file</p>
+        <div class="relative margin-bottom-12">
+          <pre class="bg-surface border border-subtle rounded-8 padding-12 text-body-3 overflow-auto" style="padding-right: 48px">{{ desktopJSON }}</pre>
+          <button type="button" class="absolute inline-flex flex-items-center flex-justify-center size-32px rounded-4 bg-raised border border-subtle text-secondary hover-text-primary cursor-pointer" style="top: 8px; right: 8px" aria-label="Copy" title="Copy" @click="copy(desktopJSON, 'the settings')"><Icon name="copy" :size="16" /></button>
         </div>
-        <pre class="bg-surface border border-subtle rounded-8 padding-12 text-body-3 overflow-auto margin-bottom-12">{{ desktopJSON }}</pre>
         <p class="text-body-3 text-muted">Put in the path to the program and the account's password. Hidden columns are hidden from lists, not from SQL: to keep the AI from a column, take the account's right to it away.</p>
       </template>
     </section>
