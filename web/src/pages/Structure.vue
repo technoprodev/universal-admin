@@ -118,6 +118,7 @@ const statement = computed(() => {
 const problem = computed(() => nameProblem.value || (kind.value === 'index' && !form.value.columns.length ? 'Pick at least one column.' : ''))
 const tried = ref(false)
 const nameInput = ref(null)
+const nameShown = computed(() => !!nameProblem.value && (tried.value || !!form.value.name))
 async function submit() {
   if (busy.value) return
   tried.value = true
@@ -231,7 +232,10 @@ async function dropTable() {
 
     <SidePanel ref="panel" :title="titles[kind]" @submit="submit">
       <template v-if="kind === 'column'">
-        <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Name</span><input ref="nameInput" v-model="form.name" class="field" autocapitalize="off" spellcheck="false" placeholder="e.g. delivery_note" autofocus></label>
+        <div>
+          <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Name</span><input ref="nameInput" v-model="form.name" class="field" autocapitalize="off" spellcheck="false" :aria-invalid="nameShown ? 'true' : null" placeholder="e.g. delivery_note" autofocus></label>
+          <span v-if="nameShown" class="error-message block margin-top-4">{{ nameProblem }}</span>
+        </div>
         <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Type</span>
           <select v-model="form.type" class="field">
             <option v-for="ty in sql.types[driver]" :key="ty" :value="ty">{{ ty }}</option>
@@ -244,7 +248,10 @@ async function dropTable() {
         <p v-if="!form.nullable && !form.dflt" class="text-body-3 text-muted">A column that can't be empty needs a default when the table already has rows.</p>
       </template>
       <template v-else-if="kind === 'rename' || kind === 'table'">
-        <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">New name</span><input ref="nameInput" v-model="form.name" class="field" autocapitalize="off" spellcheck="false" autofocus></label>
+        <div>
+          <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">New name</span><input ref="nameInput" v-model="form.name" class="field" autocapitalize="off" spellcheck="false" :aria-invalid="nameShown ? 'true' : null" autofocus></label>
+          <span v-if="nameShown" class="error-message block margin-top-4">{{ nameProblem }}</span>
+        </div>
         <p class="text-body-3 text-muted">Code and queries that use the old name stop working until they're changed too.</p>
       </template>
       <template v-else-if="kind === 'type'">
@@ -263,13 +270,13 @@ async function dropTable() {
         <div class="flex flex-column flex-gap-4">
           <label v-for="c in t?.columns || []" :key="c.name" class="flex flex-items-center flex-gap-8 text-body-2 text-primary"><input type="checkbox" :checked="form.columns.includes(c.name)" @change="toggleColumn(c.name)"> <span data-mono>{{ c.name }}</span><span v-if="form.columns.includes(c.name)" class="text-body-4 text-muted">{{ form.columns.indexOf(c.name) + 1 }}</span></label>
         </div>
+        <span v-if="tried && !form.columns.length" class="error-message">Pick at least one column.</span>
         <label class="flex flex-items-center flex-gap-8 text-body-2 text-primary"><input v-model="form.unique" type="checkbox"> Unique: refuse two rows with the same values</label>
       </template>
       <div>
         <span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">This runs</span>
         <pre class="bg-surface border border-subtle rounded-8 padding-12 text-body-3" style="white-space: pre-wrap; overflow-wrap: anywhere">{{ statement }}</pre>
       </div>
-      <p v-if="problem && (tried || form.name)" class="error-message">{{ problem }}</p>
       <p v-if="panelError" class="error-message">{{ panelError }}</p>
       <template #actions>
         <button type="button" class="button grow-1 bg-raised border-subtle text-primary hover-bg-surface" @click="panel.close()">Cancel</button>
