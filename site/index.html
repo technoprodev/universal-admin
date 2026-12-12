@@ -172,6 +172,31 @@
     </video>
     <p class="text-body-3 text-muted text-center margin-top-12">Music: "Wallpaper" by Kevin MacLeod (incompetech.com), licensed under <a class="a text-secondary" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
   </section>
+  <section id="two-ways" class="container-1320 padding-x-24 padding-x-16-sm padding-bottom-60">
+    <h2 class="h4 font-weight-700 text-primary text-center margin-bottom-8">For you, or for your whole team</h2>
+    <p class="text-body-1 text-secondary text-center margin-bottom-32" style="max-width: 720px; margin-left: auto; margin-right: auto">The same file, two ways to run it.</p>
+    <div class="flex flex-wrap flex-gutter-16">
+      <div class="width-50 width-100-md margin-bottom-16">
+        <div class="bg-raised border border-subtle rounded-12 padding-24 padding-20-sm height-100">
+          <span class="inline-flex flex-items-center height-24px padding-x-8 rounded-4 text-body-3 font-weight-600 bg-primary-light-1 text-primary-1 margin-bottom-12">For you</span>
+          <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-8">A database tool on your machine</h3>
+          <p class="text-body-2 text-secondary margin-bottom-16">Start it with <code>--dev</code> and everything is there: every table and column, the diagram, structure changes, SQL with suggestions and history, downloads and backups. Only your own computer can open it.</p>
+          <div class="relative">
+<pre class="bg-inverse text-inverse rounded-8 padding-20" style="padding-right: 96px; white-space: pre-wrap; overflow-wrap: anywhere"><code>./universal-admin --dev --db postgres://me:secret@localhost/app</code></pre>
+<button type="button" data-copy="dev command" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 absolute" style="top: 12px; right: 12px">Copy</button>
+</div>
+        </div>
+      </div>
+      <div class="width-50 width-100-md margin-bottom-16">
+        <div class="bg-raised border border-subtle rounded-12 padding-24 padding-20-sm height-100">
+          <span class="inline-flex flex-items-center height-24px padding-x-8 rounded-4 text-body-3 font-weight-600 bg-primary-light-1 text-primary-1 margin-bottom-12">For your team</span>
+          <h3 class="text-body-1 font-weight-700 text-primary margin-bottom-8">Clear enough to hand to anyone</h3>
+          <p class="text-body-2 text-secondary margin-bottom-16">Run it on a server and everyone logs in with their own database account. Links read as names, secrets stay hidden, timestamps fill themselves, and each account's rights decide what that person can see and change.</p>
+          <a class="a text-primary-1 text-body-2 font-weight-600" href="/deploy/">Run it on a server</a>
+        </div>
+      </div>
+    </div>
+  </section>
   <section id="why" class="bg-raised border-top border-bottom border-subtle padding-y-60">
     <div class="container-960 padding-x-24 padding-x-16-sm" style="max-width: 720px">
       <h2 class="h4 font-weight-700 text-primary text-center margin-bottom-8">Inspired by Adminer, made for people.</h2>
@@ -192,6 +217,7 @@
 
   <section id="features" class="container-1320 padding-x-24 padding-x-16-sm padding-y-60">
     <h2 class="h4 font-weight-700 text-primary text-center margin-bottom-32">What you get</h2>
+    <h3 class="text-body-1 font-weight-700 text-secondary margin-bottom-16">Browse and edit</h3>
     <!-- Each point is its picture, a title and one line; web/scripts/site-shots.mjs takes the pictures. -->
     <div class="flex flex-wrap flex-gutter-16">
       <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
@@ -223,12 +249,27 @@
         <figcaption><span class="block text-body-1 font-weight-700 text-primary">Your database's accounts</span><span class="text-body-2 text-secondary">Its rights decide who sees what.</span></figcaption>
       </figure>
       <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
+        <img src="images/search.png" width="1280" height="800" alt="The home page's search box with 'mobile' typed, and matches from several tables, each under its table's name" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
+        <figcaption><span class="block text-body-1 font-weight-700 text-primary">Search everything</span><span class="text-body-2 text-secondary">One box, every table, by name.</span></figcaption>
+      </figure>
+    </div>
+    <h3 class="text-body-1 font-weight-700 text-secondary margin-top-16 margin-bottom-16">A database tool</h3>
+    <div class="flex flex-wrap flex-gutter-16">
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
+        <img src="images/diagram.png" width="900" height="563" alt="The diagram: every table as a box of its columns, with a line for each link" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
+        <figcaption><span class="block text-body-1 font-weight-700 text-primary">A diagram of your tables</span><span class="text-body-2 text-secondary">Every link drawn; pick tables and follow them a step or two out.</span></figcaption>
+      </figure>
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
+        <img src="images/structure.png" width="900" height="563" alt="A table's structure page, with Add a column open and the SQL it will run" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
+        <figcaption><span class="block text-body-1 font-weight-700 text-primary">Change the structure</span><span class="text-body-2 text-secondary">Add, rename or retype columns and indexes. Each change shows its SQL first.</span></figcaption>
+      </figure>
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
         <img src="images/query.png" width="1280" height="800" alt="The query page: two tabs, a query and its result" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
         <figcaption><span class="block text-body-1 font-weight-700 text-primary">SQL in tabs</span><span class="text-body-2 text-secondary">Table and column names suggested as you type. Read-only unless you allow changes.</span></figcaption>
       </figure>
       <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
-        <img src="images/search.png" width="1280" height="800" alt="The home page's search box with 'mobile' typed, and matches from several tables, each under its table's name" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
-        <figcaption><span class="block text-body-1 font-weight-700 text-primary">Search everything</span><span class="text-body-2 text-secondary">One box, every table, by name.</span></figcaption>
+        <img src="images/backup.png" width="960" height="600" alt="The Setup page's buttons: Load a .sql file, New table, Download as SQL, Full backup (pg_dump)" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
+        <figcaption><span class="block text-body-1 font-weight-700 text-primary">SQL in and out, and backups</span><span class="text-body-2 text-secondary">A table or the whole database as SQL, loaded back in one go, or a full backup with pg_dump.</span></figcaption>
       </figure>
     </div>
   </section>
@@ -325,35 +366,6 @@
     <!-- frameworks:end -->
     <p class="text-body-2 text-secondary text-center"><a class="a text-primary-1" href="guides/">All guides</a>, with running it on a server and coming from Adminer.</p>
   </section>
-  <section id="config" class="container-1320 padding-x-24 padding-x-16-sm padding-y-60">
-    <div class="flex flex-wrap flex-items-center flex-gutter-32">
-      <div class="width-40 width-100-md margin-bottom-24">
-        <h2 class="h4 font-weight-700 text-primary margin-bottom-8">A config you edit, not write</h2>
-        <p class="text-body-1 text-secondary margin-bottom-16">You don't need one at all. When you want one, <code>init</code> writes it from your database: one line per column, with what the database says beside it. Change a label, hide a column, name a status's choices.</p>
-        <p class="text-body-2 text-secondary">Editors like VS Code check the file and complete settings as you type, and AI tools given the same schema write valid configs.</p>
-      </div>
-      <div class="width-60 width-100-md margin-bottom-24">
-<div class="relative margin-bottom-16">
-<pre class="bg-inverse text-inverse rounded-8 padding-20" style="padding-right: 96px; white-space: pre-wrap; overflow-wrap: anywhere"><code>./universal-admin init --db postgres://ana:secret@localhost/shop</code></pre>
-<button type="button" data-copy="init command" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 absolute" style="top: 12px; right: 12px">Copy</button>
-</div>
-<p class="text-body-2 text-secondary margin-bottom-8">You get <code>config.yaml</code>:</p>
-<pre class="bg-inverse text-inverse rounded-8 padding-20"><code>connect: postgres://ana:secret@localhost/shop
-databases:
-  shop:
-    tables:
-      users:
-        label: Users
-        list_columns: [id, email, created_at, first_name, last_name, phone_number]
-        columns:
-          email: {label: Email} # string, required
-          password_digest: {hidden: true} # looks like a secret, hidden by guess
-          company_id: {label: Company} # int, link to companies, shows name
-          status: {label: Status, type: enum, options: [active, banned]}
-          created_at: {label: Created at} # datetime, filled in on create</code></pre>
-      </div>
-    </div>
-  </section>
 
   <section id="start" class="bg-raised border-top border-subtle padding-y-60">
     <div class="container-960 padding-x-24 padding-x-16-sm">
@@ -429,6 +441,35 @@ go build ./cmd/universal-admin</code></pre>
       </div>
 
       <p class="text-body-2 text-secondary text-center">Running it on a server for your team: <a class="a text-primary-1" href="deploy/">Deploy</a>. Every setting, the guesses and how to undo them: <a class="a text-primary-1" href="https://github.com/technoprodev/universal-admin#readme">the README</a>.</p>
+    </div>
+  </section>
+  <section id="config" class="container-1320 padding-x-24 padding-x-16-sm padding-y-60">
+    <div class="flex flex-wrap flex-items-center flex-gutter-32">
+      <div class="width-40 width-100-md margin-bottom-24">
+        <h2 class="h4 font-weight-700 text-primary margin-bottom-8">A config you edit, not write</h2>
+        <p class="text-body-1 text-secondary margin-bottom-16">You don't need one at all. When you want one, <code>init</code> writes it from your database: one line per column, with what the database says beside it. Change a label, hide a column, name a status's choices.</p>
+        <p class="text-body-2 text-secondary">Editors like VS Code check the file and complete settings as you type, and AI tools given the same schema write valid configs.</p>
+      </div>
+      <div class="width-60 width-100-md margin-bottom-24">
+<div class="relative margin-bottom-16">
+<pre class="bg-inverse text-inverse rounded-8 padding-20" style="padding-right: 96px; white-space: pre-wrap; overflow-wrap: anywhere"><code>./universal-admin init --db postgres://ana:secret@localhost/shop</code></pre>
+<button type="button" data-copy="init command" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 absolute" style="top: 12px; right: 12px">Copy</button>
+</div>
+<p class="text-body-2 text-secondary margin-bottom-8">You get <code>config.yaml</code>:</p>
+<pre class="bg-inverse text-inverse rounded-8 padding-20"><code>connect: postgres://ana:secret@localhost/shop
+databases:
+  shop:
+    tables:
+      users:
+        label: Users
+        list_columns: [id, email, created_at, first_name, last_name, phone_number]
+        columns:
+          email: {label: Email} # string, required
+          password_digest: {hidden: true} # looks like a secret, hidden by guess
+          company_id: {label: Company} # int, link to companies, shows name
+          status: {label: Status, type: enum, options: [active, banned]}
+          created_at: {label: Created at} # datetime, filled in on create</code></pre>
+      </div>
     </div>
   </section>
 </main>

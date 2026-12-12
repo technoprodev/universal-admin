@@ -211,6 +211,43 @@ const shots = {
     await close()
   },
 
+  // The diagram: every table and the links between them.
+  async diagram() {
+    const { page, root, close } = await open()
+    await page.goto(root + 'diagram')
+    await page.waitForSelector('main [title^="Open "]')
+    await settle(page)
+    // Teams, People and Projects with the lines between them.
+    const b = await box(page, 'main [title="Open Teams"]')
+    await crop(page, 'diagram', b.x - 24, b.y - 24, 900)
+    await close()
+  },
+
+  // A table's structure, with Add a column open and the SQL it will run.
+  async structure() {
+    const { page, root, close } = await open()
+    await page.goto(root + 't/tasks/structure')
+    await page.getByRole('button', { name: 'Add a column' }).click()
+    await page.locator('dialog[data-panel][open] input').first().fill('due_note')
+    await settle(page)
+    // The panel and the columns beside it.
+    const b = await box(page, 'dialog[data-panel][open]')
+    await crop(page, 'structure', b.x + b.width - 900, 0, 900)
+    await close()
+  },
+
+  // The Setup page's buttons: load a file, a new table, and the downloads,
+  // with the full backup made by pg_dump (it must be installed for this).
+  async backup() {
+    const { page, root, close } = await open()
+    await page.goto(root + 'setup')
+    await page.getByRole('button', { name: 'Download as SQL' }).waitFor()
+    await settle(page)
+    const b = await box(page, 'main h1')
+    await crop(page, 'backup', b.x - 24, b.y - 24, 960)
+    await close()
+  },
+
   // The share picture (card.png, 1200 x 630) for links posted anywhere: made
   // from scripts/card.html and the list.png above, so it needs no tour and
   // follows list.png when that is retaken.
