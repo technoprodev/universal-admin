@@ -2,6 +2,10 @@
 
 Each release's notes. The release workflow publishes a version's section as its notes on GitHub, so each version gets a `## <version>` heading.
 
+## Unreleased
+
+- The link picker shows each row's key as "#12", as search results do, so it doesn't read like a count.
+
 ## 1.7.0
 
 - A Structure page for each table (its list's menu): columns, types and indexes; with query: write, add, rename and delete columns and indexes, rename or delete the table, and make new tables from the Setup page. Each change shows the SQL it runs, in the database's own words, and runs with the account's own rights.
