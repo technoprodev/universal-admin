@@ -163,6 +163,11 @@ ANALYTICS = """<!-- analytics:start -->
       else if (url.host.endsWith('github.com') && url.pathname.includes('/releases/download/')) track('Download', { file: url.pathname.split('/').pop() })
       else if (url.host.endsWith('github.com')) track('GitHub', { from })
     })
+    // A tap outside an open menu sheet only closes it: its click would
+    // otherwise land on the link behind.
+    let swallowUntil = 0
+    addEventListener('pointerdown', (e) => { swallowUntil = [...document.querySelectorAll('[popover]')].some((p) => p.matches(':popover-open') && !p.contains(e.target)) && !e.target.closest('[popovertarget]') ? Date.now() + 700 : 0 }, true)
+    addEventListener('click', (e) => { if (Date.now() < swallowUntil) { swallowUntil = 0; e.preventDefault(); e.stopPropagation() } }, true)
     addEventListener('play', (e) => { const v = e.target.dataset && e.target.dataset.umamiVideo; if (v && e.target.currentTime < 1) track('Play video', { video: v }) }, true)
     addEventListener('ended', (e) => { const v = e.target.dataset && e.target.dataset.umamiVideo; if (v) track('Video watched', { video: v }) }, true)
     // The repo's stars beside each GitHub link marked data-stars, once there
