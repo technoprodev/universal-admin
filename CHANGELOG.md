@@ -2,7 +2,7 @@
 
 Each release's notes. The release workflow publishes a version's section as its notes on GitHub, so each version gets a `## <version>` heading.
 
-## Unreleased
+## 1.7.1
 
 - A disabled button's border fades with its fill (the Run it button in Add an index kept a full-colour border): built on Alloy CSS 1.5.2.
 - The link picker shows each row's key as "#12", as search results do, so it doesn't read like a count.
