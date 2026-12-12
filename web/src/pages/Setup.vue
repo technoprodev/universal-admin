@@ -88,8 +88,11 @@ const newProblem = computed(() => goodName(newName.value) || (setup.value?.table
 const newSQL = computed(() => newTable(setup.value?.database.driver || 'sqlite', newName.value || 'new_table', { timestamps: stamps.value }))
 const creating = ref(false)
 const createError = ref('')
+const triedCreate = ref(false)
 async function createTable() {
-  if (newProblem.value || creating.value) return
+  if (creating.value) return
+  triedCreate.value = true
+  if (newProblem.value) return
   creating.value = true
   createError.value = ''
   try {
@@ -261,7 +264,7 @@ async function copyYAML() {
           <Icon name="upload" :size="14" /> {{ loading ? 'Loading...' : 'Load a .sql file' }}
         </button>
         <input ref="loadInput" type="file" accept=".sql,.txt,text/plain,application/sql" hidden @change="loadFile">
-        <button v-if="state.session?.query === 'write'" type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" @click="newName = ''; createError = ''; tablePanel.open()">
+        <button v-if="state.session?.query === 'write'" type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" @click="newName = ''; createError = ''; triedCreate = false; tablePanel.open()">
           <Icon name="plus" :size="14" /> New table
         </button>
         <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" :disabled="dumping" title="Every table and row, as SQL that makes the database again" @click="downloadSQL">
@@ -540,11 +543,11 @@ async function copyYAML() {
         <span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">This runs</span>
         <pre class="bg-surface border border-subtle rounded-8 padding-12 text-body-3" style="white-space: pre-wrap; overflow-wrap: anywhere">{{ newSQL }}</pre>
       </div>
-      <p v-if="newName && newProblem" class="error-message">{{ newProblem }}</p>
+      <p v-if="newProblem && (newName || triedCreate)" class="error-message">{{ newProblem }}</p>
       <p v-if="createError" class="error-message">{{ createError }}</p>
       <template #actions>
         <button type="button" class="button grow-1 bg-raised border-subtle text-primary hover-bg-surface" @click="tablePanel.close()">Cancel</button>
-        <button type="submit" class="button grow-1 bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600" :disabled="!!newProblem || creating">{{ creating ? 'Making it...' : 'Make the table' }}</button>
+        <button type="submit" class="button grow-1 bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600" :disabled="creating">{{ creating ? 'Making it...' : 'Make the table' }}</button>
       </template>
     </SidePanel>
   </div>

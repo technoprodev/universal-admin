@@ -70,6 +70,7 @@ const form = ref({})
 function open(k, values = {}) {
   kind.value = k
   panelError.value = ''
+  tried.value = false
   form.value = { name: '', type: sql.types[driver.value][0], custom: '', nullable: true, dflt: '', columns: [], unique: false, ...values }
   panel.value.open()
 }
@@ -109,9 +110,14 @@ const statement = computed(() => {
   }
   return ''
 })
-const ready = computed(() => !nameProblem.value && (kind.value !== 'index' || form.value.columns.length > 0))
+// What stops the change, in words. The button stays enabled, as on the
+// record form: pressing it early shows this instead of doing nothing.
+const problem = computed(() => nameProblem.value || (kind.value === 'index' && !form.value.columns.length ? 'Pick at least one column.' : ''))
+const tried = ref(false)
 async function submit() {
-  if (!ready.value || busy.value) return
+  if (busy.value) return
+  tried.value = true
+  if (problem.value) return
   const renamed = kind.value === 'table' ? form.value.name : ''
   await run(statement.value, () => {
     panel.value.close()
@@ -253,11 +259,11 @@ async function dropTable() {
         <span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">This runs</span>
         <pre class="bg-surface border border-subtle rounded-8 padding-12 text-body-3" style="white-space: pre-wrap; overflow-wrap: anywhere">{{ statement }}</pre>
       </div>
-      <p v-if="nameProblem && form.name" class="error-message">{{ nameProblem }}</p>
+      <p v-if="problem && (tried || form.name)" class="error-message">{{ problem }}</p>
       <p v-if="panelError" class="error-message">{{ panelError }}</p>
       <template #actions>
         <button type="button" class="button grow-1 bg-raised border-subtle text-primary hover-bg-surface" @click="panel.close()">Cancel</button>
-        <button type="submit" class="button grow-1 bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600" :disabled="!ready || busy">{{ busy ? 'Running...' : 'Run' }}</button>
+        <button type="submit" class="button grow-1 bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600" :disabled="busy">{{ busy ? 'Running...' : 'Run' }}</button>
       </template>
     </SidePanel>
     <ConfirmDialog ref="confirm" />
