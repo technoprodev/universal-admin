@@ -4,13 +4,14 @@ Each release's notes. The release workflow publishes a version's section as its 
 
 ## Unreleased
 
+- The query page's Excel and CSV downloads sit beside a result that has rows, in one Download menu, and download the statement that made it.
 - On a phone, a tap on the dimmed area beside an open menu only closes it; it used to also open whatever was underneath (a table, a row).
 - Load a .sql file, on the Setup page: a Download as SQL file (or any plain script) runs as a whole on one connection, so it loads back as it was; it asks first, needs query: write, and every page shows the result at once.
 - The Diagram's Tables picker: all tables, or the ones you tick (several at once), plus "Just these", "+1 step" or "+2 steps", and Reset back to the start view.
 - A table's menu is in a clearer order (working with the table, then files in and out, then emptying it, set apart), and page buttons wrap on a phone instead of running off the screen.
 - The sidebar's foot is one card: a user icon as tall as the two lines beside it, who's logged in (or "No login") with a DEV mark in dev mode, the version below, and Log out as an icon; the version now shows straight after logging in.
 - A refused structure change says why: it takes the table owner's rights; and in the side panel the error shows once.
-- Write for a table, on the query page: a ready SELECT, INSERT, UPDATE or DELETE for the table you pick, in the database's own SQL; each table's menu has Query this table.
+- Generate SQL, on the query page: a ready SELECT, INSERT, UPDATE or DELETE for the table you pick, in the database's own SQL; each table's menu has Query this table.
 - The query history keeps the last 100 runs, each with when, how long and what came back (rows, rows changed, or the error), and can be searched.
 - The Structure page changes a column's type (PostgreSQL, MySQL keeping its default and comment, SQL Server; SQLite can't in place) and lists the table's triggers. The Setup page lists procedures, functions and triggers.
 - Full backup on the Setup page, where pg_dump or mysqldump is installed next to Universal Admin, or the file itself for SQLite.
