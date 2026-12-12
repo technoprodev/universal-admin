@@ -3,6 +3,7 @@ package store
 import (
 	"bufio"
 	"context"
+	"database/sql"
 	"io"
 	"sort"
 	"strings"
@@ -16,7 +17,9 @@ import (
 const dumpBatch = 100
 
 // Dump writes tables as a SQL file that makes them again, with every row,
-// in the same kind of database: names, or every table when names is empty.
+// in the same kind of database: names, or every table (and the views) when
+// names is empty. Every table's rows come from one moment where the
+// database can (see db.Snapshot).
 // It reads like the query page does (every column the account may read,
 // hidden ones too, or the file couldn't be loaded back), so the API offers
 // it only where the query page is on. Tables come in link order, and links
@@ -58,11 +61,29 @@ func (s *Store) Dump(ctx context.Context, names []string, w io.Writer) error {
 		parts = append(parts, part{t, ddl})
 	}
 
+	var views []string
+	if len(names) == 0 {
+		v, err := s.db.ViewsSQL(ctx)
+		if err != nil {
+			skipped = append(skipped, "the views: "+err.Error())
+		}
+		views = v
+	}
+	var read querier = s.db.SQL
+	tx, oneMoment := s.db.Snapshot(ctx)
+	if oneMoment {
+		defer tx.Rollback()
+		read = tx
+	}
+
 	out := bufio.NewWriterSize(w, 64<<10)
 	line := func(parts ...string) { out.WriteString(strings.Join(parts, "") + "\n") }
 	engine := map[string]string{"sqlite": "SQLite", "mysql": "MySQL", "postgres": "PostgreSQL", "sqlserver": "SQL Server"}[s.db.Driver]
 	line("-- Tables and rows from a ", engine, " database, by Universal Admin, ", time.Now().UTC().Format("2006-01-02 15:04 UTC"))
 	line("-- Load it into an empty ", engine, " database.")
+	if !oneMoment {
+		line("-- Read table by table: rows changed meanwhile may not agree across tables.")
+	}
 	for _, sk := range skipped {
 		line("-- Left out: ", sk)
 	}
@@ -86,7 +107,7 @@ func (s *Store) Dump(ctx context.Context, names []string, w io.Writer) error {
 		}
 	}
 	for _, p := range parts {
-		if err := s.dumpRows(ctx, p.t, p.ddl, out); err != nil {
+		if err := s.dumpRows(ctx, read, p.t, p.ddl, out); err != nil {
 			out.Flush()
 			return err
 		}
@@ -101,6 +122,12 @@ func (s *Store) Dump(ctx context.Context, names []string, w io.Writer) error {
 			line(a)
 		}
 	}
+	if len(views) > 0 {
+		line()
+		for _, v := range views {
+			line(v)
+		}
+	}
 	for _, l := range s.db.DumpEnd() {
 		line(l)
 	}
@@ -108,7 +135,12 @@ func (s *Store) Dump(ctx context.Context, names []string, w io.Writer) error {
 }
 
 // dumpRows writes a table's rows as INSERTs, in key order.
-func (s *Store) dumpRows(ctx context.Context, t *dbschema.Table, ddl *db.TableDDL, out *bufio.Writer) error {
+// querier reads rows, from the database or from a transaction.
+type querier interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+}
+
+func (s *Store) dumpRows(ctx context.Context, read querier, t *dbschema.Table, ddl *db.TableDDL, out *bufio.Writer) error {
 	var cols []*dbschema.Column
 	for _, c := range t.Columns {
 		if !ddl.Generated[c.Name] {
@@ -137,7 +169,7 @@ func (s *Store) dumpRows(ctx context.Context, t *dbschema.Table, ddl *db.TableDD
 		order = " ORDER BY " + strings.Join(keys, ", ")
 	}
 	q.Write(order)
-	rows, err := s.db.SQL.QueryContext(ctx, q.SQL(), q.Args...)
+	rows, err := read.QueryContext(ctx, q.SQL(), q.Args...)
 	if err != nil {
 		return s.dbError(err)
 	}

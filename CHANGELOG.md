@@ -2,6 +2,10 @@
 
 Each release's notes. The release workflow publishes a version's section as its notes on GitHub, so each version gets a `## <version>` heading.
 
+## Unreleased
+
+- Download as SQL reads every table at one moment (PostgreSQL, MySQL, SQLite; SQL Server where snapshot reads are allowed, otherwise the file says it read table by table), and the whole-database file makes the views again too.
+
 ## 1.7.1
 
 - A disabled button's border fades with its fill (the Run it button in Add an index kept a full-colour border): built on Alloy CSS 1.5.2.
