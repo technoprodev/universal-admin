@@ -89,10 +89,11 @@ const newSQL = computed(() => newTable(setup.value?.database.driver || 'sqlite',
 const creating = ref(false)
 const createError = ref('')
 const triedCreate = ref(false)
+const newNameInput = ref(null)
 async function createTable() {
   if (creating.value) return
   triedCreate.value = true
-  if (newProblem.value) return
+  if (newProblem.value) return newNameInput.value?.focus()
   creating.value = true
   createError.value = ''
   try {
@@ -536,7 +537,7 @@ async function copyYAML() {
 
     <ConfirmDialog ref="loadConfirm" />
     <SidePanel ref="tablePanel" title="New table" @submit="createTable">
-      <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Name</span><input v-model="newName" class="field" autocapitalize="off" spellcheck="false" placeholder="e.g. delivery_notes" autofocus></label>
+      <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Name</span><input ref="newNameInput" v-model="newName" class="field" autocapitalize="off" spellcheck="false" placeholder="e.g. delivery_notes" autofocus></label>
       <label class="flex flex-items-center flex-gap-8 text-body-2 text-primary"><input v-model="stamps" type="checkbox"> With created_at and updated_at</label>
       <p class="text-body-3 text-muted">It starts with a key that counts up by itself. Add its columns on the next page.</p>
       <div>
