@@ -366,3 +366,18 @@ func TestMarshalKeepsOrder(t *testing.T) {
 		t.Errorf("round trip: %v\n%s", back.DatabaseSettings("a").Tables.Keys, out)
 	}
 }
+
+// Dev mode: every change allowed, superusers in, this machine only.
+func TestDevMode(t *testing.T) {
+	c := &Config{Connect: "postgres://db.internal/shop", Dev: true}
+	if err := c.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if c.QueryMode() != "write" || !c.SuperusersAllowed() || !c.ProcessesOn() || !c.LocalOnly() || c.ListenAddr() != "127.0.0.1:8080" {
+		t.Errorf("dev: query %s, superusers %v, processes %v, local %v, listen %s", c.QueryMode(), c.SuperusersAllowed(), c.ProcessesOn(), c.LocalOnly(), c.ListenAddr())
+	}
+	c.Listen = ":8080"
+	if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "dev mode") {
+		t.Errorf("dev mode open to the network: %v", err)
+	}
+}

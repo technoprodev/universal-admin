@@ -63,7 +63,7 @@ Flags:
 	}
 	defer accounts.Close()
 	ws := accounts.Fixed()
-	if super, err := ws.DB.Superuser(ctx); err == nil && super && !cfg.AllowSuperuser {
+	if super, err := ws.DB.Superuser(ctx); err == nil && super && !cfg.SuperusersAllowed() {
 		return errors.New("that's a superuser account, which an AI shouldn't read through: use an account with only the rights it needs (the People page makes one), or set allow_superuser: true in the config")
 	}
 	fmt.Fprintf(stderr, "Universal Admin %s: AI tools can read %s (%d tables), read-only.\n", version, cfg.DatabaseName(), len(ws.Store.Model.Tables))

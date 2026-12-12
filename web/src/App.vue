@@ -163,6 +163,7 @@ async function logout() {
           >
             <Icon name="table" :size="16" />
             <span class="grow-1 text-nowrap text-ellipsis">{{ t.label }}</span>
+            <Icon v-if="t.hidden_by_default" name="eye-off" :size="12" class="text-muted shrink-0" title="Hidden by default: dev mode shows it" aria-label="hidden by default" />
           </router-link>
           <p v-if="state.schema && !tables.length" class="text-body-3 text-muted padding-x-8 padding-y-8">No tables match.</p>
           <button v-if="linkingCount && !navFilter.trim()" type="button" class="a a-color-reset text-primary-1 padding-x-8 padding-y-8 text-body-3 text-left" @click="showLinking = !showLinking">
@@ -218,6 +219,8 @@ async function logout() {
               <Icon name="logout" :size="14" /> Log out
             </button>
           </div>
+          <!-- Dev mode shows and changes everything: never mistaken for the team's view. -->
+          <span v-if="state.session?.dev" class="block margin-x-8 margin-bottom-4 padding-x-8 padding-y-2 rounded-4 bg-amber-light-1 text-amber-dark-1 text-body-4 font-weight-600" title="Everything the guesses hide is shown, every change is allowed, and only this machine can open it">Dev mode</span>
           <!-- What it runs on, and which version, for whoever reports a problem. -->
           <a href="https://universaladmin.dev/" target="_blank" rel="noopener" class="a a-color-reset block padding-x-8 padding-y-2 text-body-4 text-muted hover-text-primary">{{ ['Universal Admin', state.session?.version].filter(Boolean).join(' ') }}</a>
         </div>

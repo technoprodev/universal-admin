@@ -205,7 +205,7 @@ func (m *Manager) serverConn(ctx context.Context, l config.Login) (*db.DB, error
 }
 
 func (m *Manager) refuseSuperuser(ctx context.Context, conn *db.DB) error {
-	if !m.cfg.LoginRequired() || m.cfg.AllowSuperuser {
+	if !m.cfg.LoginRequired() || m.cfg.SuperusersAllowed() {
 		return nil
 	}
 	super, err := conn.Superuser(ctx)
@@ -338,6 +338,15 @@ func (m *Manager) build(ctx context.Context, l config.Login, database string) (*
 		resolve = model.ResolveFor
 	}
 	settings := m.cfg.DatabaseSettings(database)
+	if m.cfg.Dev {
+		// Dev mode: a copy, so the config itself stays as written.
+		dev := config.Database{}
+		if settings != nil {
+			dev = *settings
+		}
+		dev.ShowAll = true
+		settings = &dev
+	}
 	mdl, err := resolve(settings, schema)
 	if err != nil {
 		return fail(fmt.Errorf("the settings under databases.%s don't match the database:\n%w", database, err))
@@ -345,7 +354,7 @@ func (m *Manager) build(ctx context.Context, l config.Login, database string) (*
 	if manages, err := conn.ManagesAccounts(ctx); err == nil {
 		mdl.People = manages
 	}
-	mdl.Processes = m.cfg.Processes && conn.Driver != "sqlite"
+	mdl.Processes = m.cfg.ProcessesOn() && conn.Driver != "sqlite"
 	setup := model.Explain(m.cfg, database, schema, mdl, l.Username)
 	setup.Database.Driver, setup.Database.Version, setup.Database.Server = conn.Driver, conn.Version(ctx), m.cfg.ServerFor(l)
 	if conn.Driver != "sqlite" {

@@ -251,3 +251,30 @@ func TestTabsAndLinkingTables(t *testing.T) {
 		t.Error("orders have their own data")
 	}
 }
+
+// Dev mode shows what the guesses hide, marked, and turns on import and
+// emptying; what the config hides stays hidden.
+func TestDevModeShowsWhatGuessesHide(t *testing.T) {
+	settings := dbOf(parse(t, "tables:\n  users:\n    columns:\n      last_sign_in_ip: {hidden: true}\n"))
+	settings.ShowAll = true
+	m, err := Resolve(settings, railsy())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sm := m.Table("schema_migrations"); sm == nil || !sm.HiddenByDefault {
+		t.Errorf("schema_migrations: %+v", sm)
+	}
+	users := m.Table("users")
+	if c := users.Column("password_digest"); c == nil || !c.HiddenByDefault {
+		t.Errorf("password_digest: %+v", c)
+	}
+	if c := users.Column("email"); c == nil || c.HiddenByDefault {
+		t.Errorf("email isn't hidden by default: %+v", c)
+	}
+	if users.Column("last_sign_in_ip") != nil {
+		t.Error("the config hid last_sign_in_ip; dev mode keeps it hidden")
+	}
+	if !users.Import || !users.Empty {
+		t.Errorf("import and emptying on: %v %v", users.Import, users.Empty)
+	}
+}

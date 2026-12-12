@@ -524,6 +524,10 @@
               }
             }
           }
+        },
+        "dev": {
+          "type": "boolean",
+          "description": "Dev mode: everything shown and changeable, this machine only."
         }
       }
     },
@@ -818,6 +822,10 @@
         "empty": {
           "type": "boolean",
           "description": "Every row can be deleted at once (config empty: true, and the account may delete rows)."
+        },
+        "hidden_by_default": {
+          "type": "boolean",
+          "description": "Dev mode: a table the guesses would hide."
         }
       }
     },
@@ -934,6 +942,10 @@
         "comment": {
           "type": "string",
           "description": "The database's own note on the column (COMMENT), shown as help under the field."
+        },
+        "hidden_by_default": {
+          "type": "boolean",
+          "description": "Dev mode: a column the guesses would hide."
         }
       }
     },

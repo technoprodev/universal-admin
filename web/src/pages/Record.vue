@@ -330,6 +330,7 @@ onBeforeRouteLeave(() => {
             <div class="flex flex-items-center flex-justify-between flex-gap-8 margin-bottom-4">
               <label :for="'in-' + c.name" class="block text-body-3 font-weight-600 text-primary">
                 {{ c.label }}<span v-if="c.required && !c.readonly" class="text-red-dark-1" aria-hidden="true"> *</span>
+                <span v-if="c.hidden_by_default" class="text-body-4 text-muted font-weight-500"> · hidden by default</span>
                 <!-- Stored in UTC, so typed in UTC. -->
                 <span v-if="c.widget === 'datetime' && editable && !c.readonly" class="text-body-4 font-weight-500 text-muted"> · UTC</span>
               </label>

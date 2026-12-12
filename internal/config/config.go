@@ -45,6 +45,11 @@ type Config struct {
 	// BasePath is the path the admin is reached at, when a proxy serves it
 	// under one (/admin/) and strips it before passing requests on.
 	BasePath string `yaml:"base_path,omitempty"`
+	// Dev is the mode for a developer on their own machine: everything the
+	// guesses hide is shown (marked), every change is allowed (write
+	// queries, structure, import, emptying), superusers may log in, and
+	// only this machine can reach it. What the config hides stays hidden.
+	Dev bool `yaml:"dev,omitempty"`
 	// AllowSuperuser lets superuser accounts (postgres, root) log in.
 	// Off, they are refused: a login page is no place for them.
 	AllowSuperuser bool `yaml:"allow_superuser,omitempty"`
@@ -66,6 +71,10 @@ type Config struct {
 // Database is everything about one database.
 type Database struct {
 	Label string `yaml:"label,omitempty"` // its name in the database picker
+	// ShowAll is dev mode for this database (set by the program, not the
+	// file): what the guesses hide is shown, and import and emptying are
+	// on for every table.
+	ShowAll bool `yaml:"-"`
 	// OnlyListed hides every table not named under Tables.
 	OnlyListed bool            `yaml:"only_listed,omitempty"`
 	Tables     Ordered[*Table] `yaml:"tables,omitempty"`
@@ -355,6 +364,9 @@ var QueryModes = []string{"read", "write", "off"}
 
 // QueryMode is the query page's setting, after the default.
 func (c *Config) QueryMode() string {
+	if c.Dev {
+		return "write"
+	}
 	if c.Query == "" {
 		return "read"
 	}

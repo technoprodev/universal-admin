@@ -65,6 +65,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	dbURL := fs.String("db", "", "database URL, e.g. sqlite:./app.db; overrides the config's connect")
 	listen := fs.String("listen", "", "address to serve on, e.g. 127.0.0.1:8080; overrides the config")
 	verbose := fs.Bool("verbose", false, "log every request")
+	dev := fs.Bool("dev", false, "dev mode, for your own machine: show everything the guesses hide, allow every change, let superusers in")
 	fs.Usage = func() {
 		fmt.Fprint(stderr, `Universal Admin: an admin panel for your database.
 
@@ -90,6 +91,12 @@ Flags:
 	cfg, cfgDir, err := loadConfig(*configPath, *dbURL, *listen)
 	if err != nil {
 		return err
+	}
+	if *dev {
+		cfg.Dev = true
+		if err := cfg.Validate(); err != nil {
+			return err
+		}
 	}
 
 	level := slog.LevelInfo
@@ -125,7 +132,11 @@ Flags:
 	go func() { errc <- srv.ListenAndServe() }()
 
 	api.Version = version
-	fmt.Fprintf(stderr, "Universal Admin %s: %s\nOpen http://%s\n", version, startLine(cfg, accounts), browseAddr(cfg.ListenAddr()))
+	line := startLine(cfg, accounts)
+	if cfg.Dev {
+		line = "dev mode, everything shown and changeable; " + line
+	}
+	fmt.Fprintf(stderr, "Universal Admin %s: %s\nOpen http://%s\n", version, line, browseAddr(cfg.ListenAddr()))
 
 	select {
 	case err := <-errc:

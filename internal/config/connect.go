@@ -229,11 +229,20 @@ func (c *Config) AsksServer() bool {
 // LocalOnly says whether the admin may only be opened on the machine it
 // runs on: when nobody logs in (anyone who opens it is in), and when people
 // type the server (anyone could point it at machines inside the network).
-func (c *Config) LocalOnly() bool { return !c.LoginRequired() || c.AsksServer() }
+func (c *Config) LocalOnly() bool { return c.Dev || !c.LoginRequired() || c.AsksServer() }
+
+// SuperusersAllowed says whether superuser accounts may log in: allowed in
+// the config, or in dev mode, where it's you on your own machine.
+func (c *Config) SuperusersAllowed() bool { return c.AllowSuperuser || c.Dev }
+
+// ProcessesOn says whether the query page lists running queries.
+func (c *Config) ProcessesOn() bool { return c.Processes || c.Dev }
 
 // LocalReason says why the admin is for this machine only, for errors.
 func (c *Config) LocalReason() string {
 	switch {
+	case c.Dev:
+		return "dev mode shows and changes everything, so it's for your own machine: leave out --dev to serve a team"
 	case c.Driver() == "sqlite":
 		return "SQLite has no accounts, so nobody logs in: anyone who opens it is in"
 	case c.AnyServer:
