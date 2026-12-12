@@ -19,7 +19,10 @@ const writable = computed(() => state.session?.query === 'write')
 
 const setup = ref(null)
 const error = ref('')
+// The table's triggers, in the database's own words, to read.
+const triggers = ref([])
 async function load() {
+  api.routines().then((r) => (triggers.value = r.routines.filter((x) => x.kind === 'trigger' && x.table === props.table)), () => {})
   try {
     setup.value = await api.setup()
   } catch (e) {
@@ -63,7 +66,24 @@ function open(k, values = {}) {
   form.value = { name: '', type: sql.types[driver.value][0], custom: '', nullable: true, dflt: '', columns: [], unique: false, ...values }
   panel.value.open()
 }
-const titles = { column: 'Add a column', rename: 'Rename the column', index: 'Add an index', table: 'Rename the table' }
+const titles = { column: 'Add a column', rename: 'Rename the column', index: 'Add an index', table: 'Rename the table', type: 'Change the type' }
+// A column may be empty, as the model knows it.
+const nullable = (name) => !!state.schema?.tables.find((x) => x.name === props.table)?.columns.find((c) => c.name === name)?.nullable
+// Changing a type: MySQL's MODIFY rewrites the whole column, so its default,
+// AUTO_INCREMENT and comment are read first and restated.
+async function openType(c) {
+  open('type', { from: c.name, type: sql.types[driver.value][0], keep: { nullable: nullable(c.name) } })
+  if (driver.value === 'mysql') {
+    try {
+      const esc = (s) => s.replaceAll("'", "''")
+      const r = await api.query(`SELECT COLUMN_DEFAULT, EXTRA, COLUMN_COMMENT FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '${esc(props.table)}' AND COLUMN_NAME = '${esc(c.name)}'`)
+      const row = Object.fromEntries(r.columns.map((name, i) => [name, r.rows[0]?.[i]]))
+      form.value.keep = sql.mysqlKeep(row, nullable(c.name))
+    } catch (e) {
+      panelError.value = "Couldn't read the column's default and comment first: " + e.message
+    }
+  }
+}
 const nameProblem = computed(() => (['column', 'rename', 'table'].includes(kind.value) ? sql.goodName(form.value.name || '') : ''))
 const statement = computed(() => {
   const f = form.value
@@ -77,6 +97,8 @@ const statement = computed(() => {
       return sql.addIndex(driver.value, table, { name: sql.indexName(table, f.columns.length ? f.columns : ['column'], f.unique), columns: f.columns.length ? f.columns : ['column'], unique: f.unique })
     case 'table':
       return sql.renameTable(driver.value, table, f.name || table)
+    case 'type':
+      return sql.changeType(driver.value, table, f.from, f.type === 'other' ? f.custom || 'TEXT' : f.type, f.keep) || String()
   }
   return ''
 })
@@ -126,6 +148,7 @@ async function dropTable() {
       </template>
     </PageHeader>
 
+    <p v-if="writable && driver === 'sqlite'" class="text-body-3 text-muted margin-bottom-12">SQLite can't change a column's type in place; that takes a new table and copying the rows over.</p>
     <p v-if="!writable" class="bg-surface border border-subtle rounded-8 padding-x-16 padding-y-12 text-body-2 text-secondary margin-bottom-16">Changing the structure runs SQL like the query page does, so it needs <code>query: write</code> in the config. You can still look.</p>
     <p v-if="error" class="error-message">{{ error }}</p>
     <p v-else-if="setup && !t" class="text-body-2 text-secondary">There's no table called {{ table }} here, or this account can't see it.</p>
@@ -145,6 +168,7 @@ async function dropTable() {
               <td class="text-secondary text-body-3">{{ [c.name === t.primary_key && 'key', c.required && 'required', c.relation && 'links to ' + c.relation.table, c.hidden && 'hidden'].filter(Boolean).join(' · ') }}</td>
               <td v-if="writable" class="text-right text-nowrap">
                 <button type="button" class="button button-sm bg-transparent border-transparent text-secondary hover-text-primary padding-x-8" @click="open('rename', { from: c.name, name: c.name })">Rename</button>
+                <button v-if="driver !== 'sqlite'" type="button" class="button button-sm bg-transparent border-transparent text-secondary hover-text-primary padding-x-8" @click="openType(c)">Change type</button>
                 <button v-if="c.name !== t.primary_key" type="button" class="button button-sm bg-transparent border-transparent text-red-dark-1 padding-x-8" @click="dropColumn(c)">Delete</button>
               </td>
             </tr>
@@ -168,6 +192,17 @@ async function dropTable() {
       </div>
     </template>
 
+    <template v-if="t && triggers.length">
+      <h2 class="text-body-1 font-weight-700 text-primary margin-top-24 margin-bottom-8">Triggers</h2>
+      <div class="bg-raised border border-subtle rounded-8">
+        <details v-for="(tr, i) in triggers" :key="tr.name" :class="{ 'border-top border-subtle': i }">
+          <summary class="flex flex-items-center flex-gap-8 padding-x-16 padding-y-8 cursor-pointer text-body-2 text-primary"><span class="grow-1" data-mono>{{ tr.name }}</span><Icon name="down" :size="14" class="rotate-when-open text-muted" /></summary>
+          <pre class="bg-surface border-top border-subtle padding-12 text-body-3 overflow-auto" style="white-space: pre-wrap">{{ tr.definition }}</pre>
+        </details>
+      </div>
+      <p class="text-body-3 text-muted margin-top-4">To change one, use the query page: drop it and make it again.</p>
+    </template>
+
     <SidePanel ref="panel" :title="titles[kind]" @submit="submit">
       <template v-if="kind === 'column'">
         <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Name</span><input v-model="form.name" class="field" autocapitalize="off" spellcheck="false" placeholder="e.g. delivery_note" autofocus></label>
@@ -185,6 +220,17 @@ async function dropTable() {
       <template v-else-if="kind === 'rename' || kind === 'table'">
         <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">New name</span><input v-model="form.name" class="field" autocapitalize="off" spellcheck="false" autofocus></label>
         <p class="text-body-3 text-muted">Code and queries that use the old name stop working until they're changed too.</p>
+      </template>
+      <template v-else-if="kind === 'type'">
+        <p class="text-body-2 text-secondary">Column <code>{{ form.from }}</code>, now <code>{{ t?.columns.find((c) => c.name === form.from)?.db_type }}</code>.</p>
+        <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">New type</span>
+          <select v-model="form.type" class="field">
+            <option v-for="ty in sql.types[driver]" :key="ty" :value="ty">{{ ty }}</option>
+            <option value="other">Another type...</option>
+          </select>
+        </label>
+        <input v-if="form.type === 'other'" v-model="form.custom" class="field" placeholder="Any type this database knows" aria-label="Type" data-mono>
+        <p class="text-body-3 text-muted">The database converts every value; if one doesn't fit the new type, nothing changes and it says which.</p>
       </template>
       <template v-else-if="kind === 'index'">
         <span class="block text-body-3 font-weight-600 text-primary">Columns, in order</span>

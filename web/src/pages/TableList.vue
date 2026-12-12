@@ -362,6 +362,9 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
           <button type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="downloadFile('csv')">
             <Icon name="download" :size="16" /> {{ chips.length || search ? 'Download these rows (CSV)' : 'Download all rows (CSV)' }}
           </button>
+          <router-link v-if="state.session?.query !== 'off'" :to="{ path: '/query', query: { table: t.name } }" class="a a-color-reset flex flex-items-center flex-gap-8 width-100 padding-x-12 padding-y-8 rounded-4 text-body-2 text-primary hover-bg-surface text-nowrap" @click="tableMenu.hidePopover()">
+            <Icon name="terminal" :size="16" /> Query this table
+          </router-link>
           <router-link :to="`/t/${t.name}/structure`" class="a a-color-reset flex flex-items-center flex-gap-8 width-100 padding-x-12 padding-y-8 rounded-4 text-body-2 text-primary hover-bg-surface text-nowrap" @click="tableMenu.hidePopover()">
             <Icon name="columns" :size="16" /> {{ state.session?.query === 'write' ? 'Change the structure' : 'See the structure' }}
           </router-link>

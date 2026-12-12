@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"io"
 
 	"github.com/technoprodev/universal-admin/internal/dbschema"
 )
@@ -29,3 +30,8 @@ func sqlserverSchema(context.Context, *sql.DB) (*dbschema.Schema, error) {
 }
 
 const sqlserverIndexes = ""
+
+// BackupTool: in the browser, the try page's Save a copy is the backup.
+func (d *DB) BackupTool(context.Context) string { return "" }
+
+func (d *DB) Backup(context.Context, string, io.Writer) error { return errBrowserOnlySQLite }

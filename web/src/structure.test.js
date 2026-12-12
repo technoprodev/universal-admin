@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { addColumn, renameColumn, dropColumn, addIndex, dropIndex, newTable, renameTable, dropTable, indexName, goodName, quote } from './structure.js'
+import { changeType, mysqlKeep, addColumn, renameColumn, dropColumn, addIndex, dropIndex, newTable, renameTable, dropTable, indexName, goodName, quote } from './structure.js'
 
 test('names are quoted the way each database quotes them', () => {
   expect(quote('postgres', 'a"b')).toBe('"a""b"')
@@ -41,4 +41,14 @@ test('names: letters, digits and underscores', () => {
   expect(goodName('')).not.toBe('')
   expect(goodName('2notes')).not.toBe('')
   expect(goodName('my notes')).not.toBe('')
+})
+
+test('changing a column type keeps what each database would drop', () => {
+  expect(changeType('postgres', 'orders', 'total', 'numeric(14,2)')).toBe('ALTER TABLE "orders" ALTER COLUMN "total" TYPE numeric(14,2) USING "total"::numeric(14,2);')
+  expect(changeType('sqlserver', 'orders', 'total', 'decimal(14,2)', { nullable: false })).toBe('ALTER TABLE [orders] ALTER COLUMN [total] decimal(14,2) NOT NULL;')
+  const keep = mysqlKeep({ COLUMN_DEFAULT: 'draft', EXTRA: '', COLUMN_COMMENT: "it's new" }, false)
+  expect(changeType('mysql', 'orders', 'status', 'VARCHAR(40)', keep)).toBe("ALTER TABLE `orders` MODIFY COLUMN `status` VARCHAR(40) NOT NULL DEFAULT 'draft' COMMENT 'it''s new';")
+  expect(mysqlKeep({ COLUMN_DEFAULT: 'CURRENT_TIMESTAMP', EXTRA: 'DEFAULT_GENERATED' }, true).dflt).toBe('CURRENT_TIMESTAMP')
+  expect(mysqlKeep({ COLUMN_DEFAULT: null, EXTRA: 'auto_increment' }, false).extra).toBe('AUTO_INCREMENT')
+  expect(changeType('sqlite', 'orders', 'total', 'REAL')).toBe(null)
 })

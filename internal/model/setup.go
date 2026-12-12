@@ -61,6 +61,9 @@ type SetupDatabase struct {
 	Version string `json:"version"` // the database's own, "" when it won't say
 	Server  string `json:"server"`  // where it is: host and port, or SQLite's file
 	Account string `json:"account"` // the account the admin reads it with; "" for SQLite
+	// Backup is how a full backup is made here: pg_dump, mysqldump (or
+	// mariadb-dump), file (SQLite), or "" when no tool is installed.
+	Backup string `json:"backup"`
 }
 
 type SetupTable struct {

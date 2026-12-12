@@ -1,3 +1,4 @@
+import { quote } from './structure.js'
 // Splitting a script into statements, for "run the statement the cursor is
 // in". A semicolon ends a statement only outside quotes ('...', "...",
 // `...`), comments (-- and /* */) and Postgres dollar quotes ($$...$$,
@@ -177,4 +178,55 @@ export function schemaForAI(schema, db = {}) {
     lines.push('')
   }
   return lines.join('\n').trimEnd() + '\n'
+}
+
+// writeFor writes a ready statement for a table, in the database's own
+// SQL, to read through and finish before running: kind is select, insert,
+// update or delete. Columns the database fills itself (the key that counts
+// up, read-only ones) are left out of INSERT and UPDATE, and each value has
+// its column's name beside it.
+export function writeFor(kind, table, driver) {
+  const q = (n) => quote(driver, n)
+  const t = q(table.name)
+  const key = table.primary_key
+  const cols = table.columns
+  const editable = cols.filter((c) => !c.readonly && c.name !== key)
+  const sample = (c) => {
+    if (c.nullable) return 'NULL'
+    switch (c.type) {
+      case 'int':
+      case 'decimal':
+      case 'relation':
+        return '0'
+      case 'bool':
+        return driver === 'postgres' ? 'FALSE' : '0'
+      case 'date':
+        return 'CURRENT_DATE'
+      case 'datetime':
+        return 'CURRENT_TIMESTAMP'
+      case 'json':
+        return "'{}'"
+    }
+    return "''"
+  }
+  const where = key ? `WHERE ${q(key)} = 0` : 'WHERE 1 = 0'
+  switch (kind) {
+    case 'select': {
+      const list = cols.map((c) => q(c.name)).join(', ')
+      const order = key ? `\nORDER BY ${q(key)} DESC` : ''
+      if (driver === 'sqlserver') return `SELECT TOP 100 ${list}\nFROM ${t}${order};`
+      return `SELECT ${list}\nFROM ${t}${order}\nLIMIT 100;`
+    }
+    case 'insert': {
+      const values = editable.map((c, i) => `  ${sample(c)}${i < editable.length - 1 ? ',' : ''} -- ${c.name}`)
+      return `INSERT INTO ${t} (${editable.map((c) => q(c.name)).join(', ')})\nVALUES (\n${values.join('\n')}\n);`
+    }
+    case 'update': {
+      const sets = editable.map((c, i) => `  ${q(c.name)} = ${sample(c)}${i < editable.length - 1 ? ',' : ''}`)
+      return `UPDATE ${t} SET\n${sets.join('\n')}\n${where};`
+    }
+    case 'delete':
+      return `DELETE FROM ${t}\n${where};`
+  }
+  return ''
 }

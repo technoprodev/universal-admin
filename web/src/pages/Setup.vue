@@ -27,6 +27,20 @@ const sizeWords = (name) => [rowsWords(stats.value[name]), bytesWords(stats.valu
 // load into an empty database of the same kind. There when the query page
 // is, since it reads every column the same way.
 const dumping = ref(false)
+// A full backup with the database's own tool (pg_dump, mysqldump), when it's
+// installed where Universal Admin runs, or a copy of a SQLite file.
+const backingUp = ref(false)
+async function fullBackup() {
+  backingUp.value = true
+  try {
+    const name = setup.value?.database.name || 'database'
+    save(await api.backupFile(), name + (setup.value?.database.backup === 'file' ? '.db' : '.sql'))
+  } catch (e) {
+    toast(e.message, 'error')
+  } finally {
+    backingUp.value = false
+  }
+}
 async function downloadSQL() {
   dumping.value = true
   try {
@@ -63,6 +77,13 @@ async function createTable() {
     creating.value = false
   }
 }
+
+// The database's own code: procedures and functions (and triggers, which
+// also show on each table's structure page), to read.
+const routines = ref([])
+api.routines().then((r) => (routines.value = r.routines), () => {})
+const code = computed(() => routines.value.filter((r) => r.kind !== 'trigger'))
+const triggerCount = computed(() => routines.value.filter((r) => r.kind === 'trigger').length)
 
 const shown = computed(() => setup.value?.tables.filter((t) => !t.hidden) || [])
 const hidden = computed(() => setup.value?.tables.filter((t) => t.hidden) || [])
@@ -215,6 +236,9 @@ async function copyYAML() {
         </button>
         <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" :disabled="dumping" title="Every table and row, as SQL that makes the database again" @click="downloadSQL">
           <Icon name="download" :size="14" /> {{ dumping ? 'Preparing...' : 'Download as SQL' }}
+        </button>
+        <button v-if="setup?.database.backup" type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" :disabled="backingUp" :title="setup.database.backup === 'file' ? 'A copy of the whole database file' : 'Everything, made by ' + setup.database.backup + ' on this server'" @click="fullBackup">
+          <Icon name="download" :size="14" /> {{ backingUp ? 'Backing up...' : setup.database.backup === 'file' ? 'Download the file' : 'Full backup (' + setup.database.backup + ')' }}
         </button>
       </template>
     </PageHeader>
@@ -462,6 +486,21 @@ async function copyYAML() {
         </div>
       </template>
     </template>
+    <details v-if="code.length || triggerCount" class="bg-raised border border-subtle rounded-8 margin-top-24">
+      <summary class="flex flex-items-center flex-gap-8 padding-x-16 padding-y-12 cursor-pointer">
+        <span class="grow-1 text-body-2 font-weight-600 text-primary">Procedures, functions and triggers</span>
+        <span class="text-body-3 text-muted">{{ code.length + triggerCount }}</span>
+        <Icon name="down" :size="16" class="rotate-when-open text-muted" />
+      </summary>
+      <div class="border-top border-subtle">
+        <details v-for="r in code" :key="r.kind + r.name" class="border-bottom border-subtle">
+          <summary class="flex flex-items-center flex-gap-8 padding-x-16 padding-y-8 cursor-pointer text-body-2"><span class="grow-1 text-primary" data-mono>{{ r.name }}</span><span class="text-body-3 text-muted">{{ r.kind }}</span></summary>
+          <pre class="bg-surface padding-12 text-body-3 overflow-auto" style="white-space: pre-wrap">{{ r.definition }}</pre>
+        </details>
+        <p v-if="triggerCount" class="text-body-3 text-muted padding-x-16 padding-y-8">{{ triggerCount }} {{ triggerCount === 1 ? 'trigger' : 'triggers' }}: each shows on its table's structure page.</p>
+      </div>
+    </details>
+
     <SidePanel ref="tablePanel" title="New table" @submit="createTable">
       <label class="block"><span class="block text-body-3 font-weight-600 text-primary margin-bottom-4">Name</span><input v-model="newName" class="field" autocapitalize="off" spellcheck="false" placeholder="e.g. delivery_notes" autofocus></label>
       <label class="flex flex-items-center flex-gap-8 text-body-2 text-primary"><input v-model="stamps" type="checkbox"> With created_at and updated_at</label>

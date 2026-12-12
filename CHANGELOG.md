@@ -4,6 +4,11 @@ Each release's notes. The release workflow publishes a version's section as its 
 
 ## Unreleased
 
+- Write for a table, on the query page: a ready SELECT, INSERT, UPDATE or DELETE for the table you pick, in the database's own SQL; each table's menu has Query this table.
+- The query history keeps the last 100 runs, each with when, how long and what came back (rows, rows changed, or the error), and can be searched.
+- The Structure page changes a column's type (PostgreSQL, MySQL keeping its default and comment, SQL Server; SQLite can't in place) and lists the table's triggers. The Setup page lists procedures, functions and triggers.
+- Full backup on the Setup page, where pg_dump or mysqldump is installed next to Universal Admin, or the file itself for SQLite.
+- "View setup" is now just "Setup": it has actions now.
 - Polymorphic links (Rails' `commentable_type` + `commentable_id`, Laravel's morphs): the id reads "Review #10" and opens that row, and its form field links there too. The class name in the type column is matched to the table it lives in.
 - Dev mode (`--dev`, or `dev: true`): for a developer on their own machine, everything the guesses hide is shown (marked "hidden by default"), every change is allowed (write queries, structure, import, emptying), superusers may log in, and only this machine can reach it. A "Dev mode" mark sits in the sidebar.
 - Download as SQL reads every table at one moment (PostgreSQL, MySQL, SQLite; SQL Server where snapshot reads are allowed, otherwise the file says it read table by table), and the whole-database file makes the views again too.
