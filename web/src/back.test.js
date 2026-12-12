@@ -21,6 +21,14 @@ describe('the trail back', () => {
     expect(new Set(steps).size).toBe(1) // the same few characters each time
   })
 
+  it('cuts the trail when a link leads to a page already in it, so Back never repeats', () => {
+    const customer = withFrom('/t/customers/r/1', '/t/customers')
+    const order = withFrom('/t/orders/r/7', customer + '&tab=orders.customer_id')
+    const again = withFrom('/t/customers/r/1', order)
+    expect(again).toBe('/t/customers/r/1?from=%2Ft%2Fcustomers')
+    expect(withFrom('/t/orders/r/7', withFrom('/t/customers/r/1', withFrom('/t/orders/r/7', '/t/orders')))).toBe('/t/orders/r/7?from=%2Ft%2Forders')
+  })
+
   it('goes back to the first page, which gets the rest of the trail', () => {
     const back = backTo(['/t/orders/r/910', '/t/orders/r/909', '/t/orders?s=total'], 'orders')
     expect(back.to).toBe('/t/orders/r/910?from=%2Ft%2Forders%2Fr%2F909&from=%2Ft%2Forders%3Fs%3Dtotal')
