@@ -129,6 +129,7 @@ async function submit() {
     if (renamed) router.replace(`/t/${renamed}/structure`)
   })
 }
+const hideMenu = (i) => document.getElementById(`col-menu-${i}`)?.hidePopover()
 function toggleColumn(name) {
   const cols = form.value.columns
   form.value.columns = cols.includes(name) ? cols.filter((c) => c !== name) : [...cols, name]
@@ -178,22 +179,27 @@ async function dropTable() {
         <h2 class="text-body-1 font-weight-700 text-primary">Columns</h2>
         <button v-if="writable" type="button" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" @click="open('column')"><Icon name="plus" :size="14" /> Add a column</button>
       </div>
-      <div class="overflow-x-auto bg-raised border border-subtle rounded-8 margin-bottom-24">
-        <table class="table table-compact text-body-2" style="min-width: 520px">
-          <thead><tr><th class="text-left text-body-3 text-muted font-weight-500">Column</th><th class="text-left text-body-3 text-muted font-weight-500">Type</th><th class="text-left text-body-3 text-muted font-weight-500">Notes</th><th v-if="writable"></th></tr></thead>
-          <tbody>
-            <tr v-for="c in t.columns" :key="c.name">
-              <td class="text-primary" data-mono>{{ c.name }}</td>
-              <td class="text-secondary" data-mono>{{ c.db_type }}</td>
-              <td class="text-secondary text-body-3">{{ [c.name === t.primary_key && 'key', c.required && 'required', c.relation && 'links to ' + c.relation.table, c.hidden && 'hidden'].filter(Boolean).join(' · ') }}</td>
-              <td v-if="writable" class="text-right text-nowrap">
-                <button type="button" class="button button-sm bg-transparent border-transparent text-secondary hover-text-primary padding-x-8" @click="open('rename', { from: c.name, name: c.name })">Rename</button>
-                <button v-if="driver !== 'sqlite'" type="button" class="button button-sm bg-transparent border-transparent text-secondary hover-text-primary padding-x-8" @click="openType(c)">Change type</button>
-                <button v-if="c.name !== t.primary_key" type="button" class="button button-sm bg-transparent border-transparent text-red-dark-1 padding-x-8" @click="dropColumn(c)">Delete</button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+      <!-- One row per column, two lines like the indexes below: the name, then
+           its type and notes. Its changes sit in a menu, so they stay in reach
+           on a phone (a table put them off-screen to the right). -->
+      <div class="bg-raised border border-subtle rounded-8 margin-bottom-24">
+        <div v-for="(c, i) in t.columns" :key="c.name" class="flex flex-items-center flex-gap-12 padding-x-16 padding-y-8 text-body-2" :class="{ 'border-top border-subtle': i }">
+          <span class="grow-1 min-width-0">
+            <span class="block text-primary text-ellipsis" data-mono>{{ c.name }}</span>
+            <span class="block text-body-3 text-muted" style="overflow-wrap: anywhere">{{ [c.db_type, c.name === t.primary_key && 'key', c.required && 'required', c.relation && 'links to ' + c.relation.table, c.hidden && 'hidden'].filter(Boolean).join(' · ') }}</span>
+          </span>
+          <template v-if="writable">
+            <button type="button" :popovertarget="`col-menu-${i}`" class="inline-flex flex-items-center flex-justify-center size-32px shrink-0 rounded-4 bg-transparent border-none cursor-pointer text-muted hover-text-primary hover-bg-surface" :aria-label="`Change ${c.name}`"><Icon name="more" :size="16" /></button>
+            <div :id="`col-menu-${i}`" popover class="menu menu-end padding-4 bg-raised border border-subtle rounded-8 shadow-3">
+              <button type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 hover-bg-surface text-nowrap text-primary" @click="hideMenu(i); open('rename', { from: c.name, name: c.name })"><Icon name="edit" :size="16" /> Rename</button>
+              <button v-if="driver !== 'sqlite'" type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 hover-bg-surface text-nowrap text-primary" @click="hideMenu(i); openType(c)"><Icon name="columns" :size="16" /> Change type</button>
+              <template v-if="c.name !== t.primary_key">
+                <div class="border-top border-subtle margin-y-4" role="separator"></div>
+                <button type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 hover-bg-surface text-nowrap text-red-dark-1" @click="hideMenu(i); dropColumn(c)"><Icon name="trash" :size="16" /> Delete</button>
+              </template>
+            </div>
+          </template>
+        </div>
       </div>
 
       <div class="flex flex-items-center flex-justify-between margin-bottom-8">
