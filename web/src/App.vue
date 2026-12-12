@@ -223,7 +223,7 @@ async function logout() {
                 <span class="text-body-2 font-weight-600 text-primary text-nowrap text-ellipsis">{{ state.session?.user || 'No login' }}</span>
                 <span v-if="state.session?.dev" class="shrink-0 padding-x-4 rounded-4 bg-amber-light-1 text-amber-dark-1 text-body-4 font-weight-700" title="Dev mode: everything the guesses hide is shown, every change is allowed, and only this machine can open it">DEV</span>
               </div>
-              <a href="https://universaladmin.dev/" target="_blank" rel="noopener" class="a a-color-reset block text-body-3 text-muted hover-text-primary text-nowrap text-ellipsis">Universal Admin {{ state.session?.version && state.session.version !== 'dev' ? 'v' + state.session.version : state.session?.version || '' }}</a>
+              <a href="https://universaladmin.dev/" target="_blank" rel="noopener" class="a a-color-reset block margin-top-4 text-body-3 text-muted hover-text-primary text-nowrap text-ellipsis">Universal Admin {{ state.session?.version && state.session.version !== 'dev' ? 'v' + state.session.version : state.session?.version || '' }}</a>
             </div>
             <button v-if="state.session?.user" type="button" class="inline-flex flex-items-center flex-justify-center shrink-0 size-32px rounded-4 bg-transparent border-none cursor-pointer text-secondary hover-bg-raised hover-text-primary" aria-label="Log out" title="Log out" @click="logout">
               <Icon name="logout" :size="18" />
