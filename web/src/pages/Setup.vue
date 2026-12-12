@@ -227,7 +227,7 @@ const nameRules = [
   ['Names that look secret (password, token, digest)', 'Hidden', 'hidden: false'],
   ['Framework tables (schema_migrations and the like)', 'Hidden', 'hidden: false'],
 ]
-const sourceClass = { config: 'text-green-dark-1 font-weight-600', name: 'text-blue-dark-1 font-weight-600', '': 'text-primary' }
+const sourceClass = { config: 'text-primary-1 font-weight-600', name: 'text-secondary font-style-italic', '': 'text-primary' }
 const sourceTitle = { config: 'Set in your config file', name: 'Worked out from the name', '': 'From the database' }
 
 const from = (item, setting) => item.config.includes(setting)
@@ -377,7 +377,7 @@ async function copyYAML() {
           </div>
 
           <div class="border-top border-subtle padding-y-12">
-            <div class="text-body-2 font-weight-700 text-blue-dark-1 margin-bottom-8">Worked out from names</div>
+            <div class="text-body-2 font-weight-700 text-primary margin-bottom-8">Worked out from names</div>
             <ul class="ul-unstyled margin-0 text-body-2">
               <li v-for="[when, then, off] in nameRules" :key="when" class="padding-y-4">
                 <span class="text-secondary">{{ when }}:</span> <span class="text-primary font-weight-600">{{ then.toLowerCase() }}</span>
@@ -402,8 +402,8 @@ async function copyYAML() {
 
       <h2 class="text-body-1 font-weight-700 text-primary margin-bottom-4">Tables</h2>
       <p class="text-body-2 text-muted margin-bottom-12">
-        Open one to see its columns. A value in <span class="text-green-dark-1 font-weight-600">green</span> is set in your config file, one in
-        <span class="text-blue-dark-1 font-weight-600">blue</span> was worked out from the column's name (a created_at fills itself in); the rest comes from the database.
+        Open one to see its columns. A value in <span class="text-primary-1 font-weight-600">blue</span> is set in your config file, one in
+        <span class="text-secondary font-style-italic">italics</span> was worked out from the column's name (a created_at fills itself in); the rest comes from the database.
       </p>
       <div class="bg-raised border border-subtle rounded-8 overflow-hidden">
         <details v-for="(t, i) in [...shown, ...hidden]" :key="t.name" :class="{ 'border-top border-subtle': i }">
@@ -474,7 +474,7 @@ async function copyYAML() {
             <div class="flex flex-wrap flex-gutter-12">
               <div v-for="c in t.columns" :key="c.name" class="width-1-3 width-50-md width-100-sm margin-bottom-12" data-setup-column>
                 <div class="bg-surface rounded-8 padding-x-12 padding-y-8 height-100">
-                  <div class="text-body-2 font-weight-600 margin-bottom-4" :class="c.hidden ? 'text-muted' : from(c, 'label') ? 'text-green-dark-1' : 'text-primary'" :title="from(c, 'label') ? sourceTitle.config : null">{{ c.label }}</div>
+                  <div class="text-body-2 font-weight-600 margin-bottom-4" :class="c.hidden ? 'text-muted' : from(c, 'label') ? 'text-primary-1' : 'text-primary'" :title="from(c, 'label') ? sourceTitle.config : null">{{ c.label }}</div>
                   <dl class="margin-0 text-body-2">
                     <div class="flex flex-gap-8 padding-y-2">
                       <dt class="text-muted shrink-0" style="width: 112px">Column</dt>

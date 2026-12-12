@@ -51,7 +51,7 @@ export function column(t, name) {
 export const recordTitles = reactive({})
 
 // toast shows a short message; App.vue displays it. kind: 'done' (something
-// happened: a green check), 'info' (a note) or 'error' (red, stays longer).
+// happened: a check in the brand blue), 'info' (a note) or 'error' (red, stays longer).
 // action, { label, run }, adds one button, such as Undo.
 export function toast(text, kind = 'info', action = null) {
   state.toast = { text, kind, action, seq: state.toast.seq + 1 }

@@ -127,7 +127,7 @@ async function send(check) {
         <div class="font-weight-600 margin-bottom-4">Nothing was saved. Fix these rows in the file, then pick it again:</div>
         <div v-for="e in checked.errors" :key="e.row">Row {{ e.row }}: {{ errorWords(e) }}</div>
       </div>
-      <div v-else-if="checked" class="bg-green-light-1 text-green-dark-1 rounded-8 padding-x-12 padding-y-8 text-body-2">
+      <div v-else-if="checked" class="bg-primary-light-1 text-primary-dark-1 rounded-8 padding-x-12 padding-y-8 text-body-2">
         All {{ checked.rows.toLocaleString() }} rows look right. Nothing is saved until you import them.
       </div>
     </template>

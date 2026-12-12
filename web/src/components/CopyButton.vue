@@ -17,7 +17,7 @@ async function copy() {
 </script>
 
 <template>
-  <button type="button" class="inline-flex flex-items-center flex-justify-center size-32px shrink-0 rounded-4 bg-transparent border-transparent cursor-pointer hover-bg-surface" :class="done ? 'text-green-dark-1' : 'text-muted hover-text-primary'" :aria-label="(done ? 'Copied ' : 'Copy ') + (label || 'value')" :title="done ? 'Copied' : 'Copy'" @click.stop="copy">
+  <button type="button" class="inline-flex flex-items-center flex-justify-center size-32px shrink-0 rounded-4 bg-transparent border-transparent cursor-pointer hover-bg-surface" :class="done ? 'text-primary-1' : 'text-muted hover-text-primary'" :aria-label="(done ? 'Copied ' : 'Copy ') + (label || 'value')" :title="done ? 'Copied' : 'Copy'" @click.stop="copy">
     <Icon :name="done ? 'check' : 'copy'" :size="16" />
   </button>
 </template>

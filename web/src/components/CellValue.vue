@@ -27,7 +27,7 @@ const target = computed(() => (props.col.polymorphic && props.row ? polyTable(pr
     <router-link v-if="link && col.relation" :to="withFrom(`/t/${col.relation.table}/r/${encodeURIComponent(value)}`, $route?.fullPath)" class="a text-primary-1" @click.stop>{{ label ?? value }}</router-link>
     <span v-else>{{ label ?? value }}</span>
   </template>
-  <span v-else-if="col.type === 'bool'" class="inline-flex flex-items-center flex-gap-4" :class="value ? 'text-green-dark-1' : 'text-muted'">
+  <span v-else-if="col.type === 'bool'" class="inline-flex flex-items-center flex-gap-4" :class="value ? 'text-primary' : 'text-muted'">
     <Icon v-if="value" name="check" :size="14" />{{ value ? 'Yes' : 'No' }}
   </span>
   <span v-else-if="col.type === 'enum'" class="inline-flex flex-items-center text-nowrap height-24px padding-x-8 rounded-4 text-body-3 font-weight-500 bg-sunken text-secondary">{{ optionLabel(col, value) }}</span>
