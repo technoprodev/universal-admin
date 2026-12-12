@@ -66,13 +66,13 @@ test('each row shows its key beside its name, so two rows with one name can be t
   await w.find('input').trigger('focus')
   await flushPromises()
   expect(shown(w)).toEqual(['Ingrid Hansen', 'Ingrid Hansen'])
-  expect(keys(w)).toEqual(['7', '12'])
+  expect(keys(w)).toEqual(['#7', '#12'])
   await w.find('input').setValue('12')
-  expect(keys(w)).toEqual(['12']) // the exact key finds its row
+  expect(keys(w)).toEqual(['#12']) // the exact key finds its row
   await w.findAll('[role=option]')[0].trigger('click')
   await w.setProps({ modelValue: 12 })
   expect(w.find('input').element.value).toBe('Ingrid Hansen')
-  expect(w.find('[data-mono]').text()).toBe('12') // still visible once picked
+  expect(w.find('[data-mono]').text()).toBe('#12') // still visible once picked
   w.unmount()
 })
 
