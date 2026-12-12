@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api.js'
 import { state, toast, loadSchema } from '../state.js'
+import { backTo } from '../back.js'
 import * as sql from '../structure.js'
 import Icon from '../components/Icon.vue'
 import PageHeader from '../components/PageHeader.vue'
@@ -34,6 +35,8 @@ watch(() => props.table, load)
 const driver = computed(() => setup.value?.database.driver || 'sqlite')
 const t = computed(() => setup.value?.tables.find((x) => x.name === props.table))
 const label = computed(() => state.schema?.tables.find((x) => x.name === props.table)?.label || props.table)
+// The way back, as on a record's page: to the table's list.
+const back = computed(() => backTo([], props.table))
 
 // run sends a change, then rereads the database so every page shows it.
 const busy = ref(false)
@@ -144,6 +147,9 @@ async function dropTable() {
 
 <template>
   <div>
+    <router-link :to="back.to" class="a a-color-reset inline-flex flex-items-center flex-gap-4 text-body-3 text-secondary hover-text-primary margin-bottom-8">
+      <Icon name="back" :size="14" /> {{ back.label }}
+    </router-link>
     <PageHeader :title="label + ': structure'">
       The columns and indexes of <code>{{ table }}</code>. Each change shows the SQL it runs.
       <template v-if="writable && t" #actions>
