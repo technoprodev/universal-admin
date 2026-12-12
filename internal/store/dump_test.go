@@ -58,6 +58,11 @@ func TestDumpLoadsBack(t *testing.T) {
 					d.SQL.ExecContext(ctx, q)
 				}
 			})
+			// A view comes along too, made again after the tables it reads.
+			if _, err := d.SQL.ExecContext(ctx, "CREATE VIEW jakarta_outlets AS SELECT id, name FROM outlets WHERE city = 'Jakarta'"); err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { d.SQL.ExecContext(ctx, "DROP VIEW jakarta_outlets") })
 			src := openStore(t, d)
 			sink := src.Model.Table("kitchen_sink")
 			row := map[string]any{}
@@ -98,6 +103,15 @@ func TestDumpLoadsBack(t *testing.T) {
 				if _, err := conn.ExecContext(ctx, stmt); err != nil {
 					t.Fatalf("loading: %v\n%s", err, stmt)
 				}
+			}
+			var n int
+			if err := conn.QueryRowContext(ctx, "SELECT COUNT(*) FROM jakarta_outlets").Scan(&n); err != nil || n != 2 {
+				t.Errorf("the view, loaded: %d rows, %v", n, err)
+			}
+			// SQL Server reads one moment only where snapshot reads are on;
+			// the test database leaves them off.
+			if wantOneMoment := e.Name != "sqlserver"; strings.Contains(dump.String(), "table by table") == wantOneMoment {
+				t.Errorf("one moment: want %v, the file says:\n%s", wantOneMoment, dump.String()[:300])
 			}
 			conn.Close()
 			var again bytes.Buffer
