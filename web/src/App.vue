@@ -216,9 +216,10 @@ async function logout() {
           <!-- One card at the foot: who's logged in (or that nobody logs in),
                dev mode, and the version for whoever reports a problem, with
                Log out. The circle spans the letters of the two lines beside it
-               (their ink, not their line boxes): 32px, 1px low. -->
+               (their ink, not their line boxes), with 2px to spare each way: 36px,
+               1px low. -->
           <div class="flex flex-items-center flex-gap-12 margin-top-8 padding-8 rounded-8 bg-surface border border-subtle">
-            <span class="inline-flex flex-items-center flex-justify-center shrink-0 bg-primary-light-1 text-primary-1" style="width: 32px; height: 32px; margin-top: 2px; border-radius: 50%" aria-hidden="true"><Icon name="user" :size="20" /></span>
+            <span class="inline-flex flex-items-center flex-justify-center shrink-0 bg-primary-light-1 text-primary-1" style="width: 36px; height: 36px; margin-top: 2px; border-radius: 50%" aria-hidden="true"><Icon name="user" :size="20" /></span>
             <div class="grow-1 min-width-0">
               <div class="flex flex-items-center flex-gap-8 min-width-0">
                 <span class="text-body-2 font-weight-600 text-primary text-nowrap text-ellipsis">{{ state.session?.user || 'No login' }}</span>
