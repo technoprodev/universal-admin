@@ -46,10 +46,16 @@ export function withTrail(path, pages) {
 
 // withFrom is a link followed from the page at fullPath: that page leads the
 // trail, and the pages behind it follow.
+// A link to a page already in the trail goes back to it rather than round
+// again: the trail is cut to what was behind that page, so Back never leads
+// to the page you're on (a customer, its order, the order's customer).
 export function withFrom(path, fullPath) {
   if (!fullPath) return path
   const { page, behind } = split(fullPath)
-  return withTrail(path, [page, ...behind])
+  const pages = [page, ...behind]
+  const target = path.split('?')[0]
+  const seen = pages.findIndex((p) => p.split('?')[0] === target)
+  return withTrail(path, seen < 0 ? pages : pages.slice(seen + 1))
 }
 
 // keepTrail moves a page's trail to another address (a new record's own
