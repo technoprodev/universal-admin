@@ -62,6 +62,7 @@ async function pick(e) {
   e.target.value = ''
   checked.value = null
   failure.value = ''
+  missing.value = ''
   if (!f) return
   const all = parseCSV(await f.text())
   fileName.value = f.name
@@ -72,7 +73,13 @@ async function pick(e) {
 const label = (name) => props.table.columns.find((c) => c.name === name)?.label || name
 const errorWords = (e) => (e.message ? e.message : Object.entries(e.fields || {}).map(([k, v]) => `${label(k)} ${v}`).join('; '))
 
+// What stops a check or an import, in words, shown under the file picker
+// once a button is pressed too early.
+const missing = ref('')
+const notReady = () => (!lines.value.length ? 'Pick a CSV file first.' : !used.value.length ? "None of the file's columns match this table's: name them as in the table." : '')
 async function send(check) {
+  missing.value = notReady()
+  if (missing.value) return
   busy.value = true
   failure.value = ''
   try {
@@ -103,6 +110,7 @@ async function send(check) {
       {{ fileName ? 'Pick another file' : 'Pick a CSV file' }}
       <input type="file" accept=".csv,text/csv" hidden @change="pick">
     </label>
+    <span v-if="missing" class="error-message">{{ missing }}</span>
 
     <template v-if="fileName">
       <div class="text-body-2">
@@ -133,8 +141,8 @@ async function send(check) {
     </template>
 
     <template #actions>
-      <button type="button" class="button grow-1 bg-raised border-subtle text-primary hover-bg-surface" :disabled="busy || !lines.length || !used.length" @click="send(true)">Check</button>
-      <button type="submit" class="button grow-1 bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600" :disabled="busy || !checked || checked.errors.length > 0">
+      <button type="button" class="button grow-1 bg-raised border-subtle text-primary hover-bg-surface" :disabled="busy" @click="send(true)">Check</button>
+      <button type="submit" class="button grow-1 bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600" :disabled="busy">
         Import {{ lines.length ? lines.length.toLocaleString() + ' rows' : '' }}
       </button>
     </template>

@@ -26,6 +26,7 @@ function toggle(name) {
   picked.value = next
 }
 const pickAll = (on) => (picked.value = new Set(on ? tables.value.map((t) => t.name) : []))
+const copyMissing = ref(false)
 const allPicked = computed(() => tables.value.length > 0 && picked.value.size === tables.value.length)
 const somePicked = computed(() => picked.value.size > 0 && !allPicked.value)
 
@@ -75,10 +76,11 @@ const desktopJSON = computed(() =>
           <span data-mono>{{ t.name }}</span>
         </label>
       </div>
+      <span v-if="copyMissing && !picked.size" class="error-message block margin-bottom-8">Tick at least one table to copy.</span>
       <!-- Copy sits in the box's corner, as on code blocks elsewhere. -->
       <div class="relative">
         <pre class="bg-surface border border-subtle rounded-8 padding-16 text-body-3 overflow-auto" style="max-height: 280px; white-space: pre-wrap; padding-right: 48px" aria-label="What gets copied">{{ text }}</pre>
-        <button type="button" class="absolute inline-flex flex-items-center flex-justify-center size-32px rounded-4 bg-raised border border-subtle text-secondary hover-text-primary cursor-pointer" style="top: 8px; right: 8px" aria-label="Copy" title="Copy" :disabled="!picked.size" @click="copy(text, `${picked.size} ${picked.size === 1 ? 'table' : 'tables'} for your AI`)"><Icon name="copy" :size="16" /></button>
+        <button type="button" class="absolute inline-flex flex-items-center flex-justify-center size-32px rounded-4 bg-raised border border-subtle text-secondary hover-text-primary cursor-pointer" style="top: 8px; right: 8px" aria-label="Copy" title="Copy" @click="picked.size ? copy(text, `${picked.size} ${picked.size === 1 ? 'table' : 'tables'} for your AI`) : (copyMissing = true)"><Icon name="copy" :size="16" /></button>
       </div>
     </section>
 
