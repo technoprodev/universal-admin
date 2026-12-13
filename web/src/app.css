@@ -315,3 +315,10 @@ td[data-saved] {
     max-width: none;
   }
 }
+
+/* A menu item the config turns off reads as off: faded, no hover, no hand. */
+[popover] button:disabled {
+  opacity: 0.45;
+  cursor: default;
+  background-color: transparent;
+}
