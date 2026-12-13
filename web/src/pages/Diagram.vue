@@ -2,7 +2,6 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { state } from '../state.js'
-import { trail, backTo } from '../back.js'
 import { layout, path, sides, around, mostLinked } from '../diagram.js'
 import Icon from '../components/Icon.vue'
 import PageHeader from '../components/PageHeader.vue'
@@ -28,7 +27,8 @@ const start = () => {
   picked.value = big.value ? new Set([mostLinked(allTables.value)]) : new Set()
   steps.value = 1
 }
-// Opened from a table's menu: that table, one link out.
+// Opened from a table's menu: that table, one link out. The diagram is a
+// sidebar page, so it has no Back link, as Query has none from Query this table.
 const startOn = () => {
   const name = route.query.table
   if (name && allTables.value.some((t) => t.name === name)) {
@@ -37,7 +37,6 @@ const startOn = () => {
   } else start()
 }
 watch([allTables, () => route.query.table], startOn, { immediate: true })
-const back = computed(() => (trail(route.query).length ? backTo(trail(route.query), '') : null))
 const atStart = computed(() => steps.value === 1 && (big.value ? picked.value.size === 1 && picked.value.has(mostLinked(allTables.value)) : picked.value.size === 0))
 const focusing = computed(() => picked.value.size > 0)
 const tables = computed(() => {
@@ -142,9 +141,6 @@ watch(ready, (r) => r && fit())
 
 <template>
   <div>
-    <router-link v-if="back" :to="back.to" class="a a-color-reset inline-flex flex-items-center flex-gap-4 text-body-3 text-secondary hover-text-primary margin-bottom-8">
-      <Icon name="back" :size="14" /> {{ back.label }}
-    </router-link>
     <PageHeader title="Diagram">
       <template v-if="focusing">{{ pickedWords }}{{ steps ? ` and the tables within ${steps === 1 ? 'one link' : 'two links'}` : ' only' }}: {{ tables.length }} of {{ allTables.length }} tables. Click a table's name to move there; its arrow opens it.</template>
       <template v-else>All {{ tables.length }} {{ tables.length === 1 ? 'table' : 'tables' }} and the links between them. Point at a table to follow its links; its name opens it.</template>
