@@ -234,7 +234,7 @@ def framework_cards(heading_level='h3'):
 def more_cards():
     rows = [('/deploy/', 'Run it on a server', 'systemd, Docker, Compose, Kamal, and HTTPS in front.'),
             ('/adminer/', 'Coming from Adminer', 'Where each familiar thing lives, and when Adminer is still the better tool.'),
-            ('/dbeaver/', 'Coming from DBeaver', 'A tool for you and an admin for your team: where things live, and what each is better at.'),
+            ('/dbeaver/', 'Coming from DBeaver', 'Where DBeaver\'s familiar things live, what Universal Admin adds, and what each is better at.'),
             ('/security/', 'How logins stay safe', 'Database accounts, the database checks the password, and what it refuses.')]
     out = ''.join(f'''
       <a href="{h}" class="a a-color-reset width-50 width-100-md margin-bottom-16 block"><span class="block bg-raised border border-subtle rounded-12 padding-20 height-100 hover-bg-surface"><span class="block text-body-1 font-weight-700 text-primary margin-bottom-4">{t}</span><span class="block text-body-2 text-secondary">{d}</span></span></a>''' for h, t, d in rows)
@@ -448,9 +448,9 @@ PAGES["adminer"] = page(
 PAGES["dbeaver"] = page(
     "dbeaver",
     "Coming from DBeaver · Universal Admin",
-    "DBeaver is a database tool for you; Universal Admin is an admin for your team. Where each familiar thing lives, what it adds for the people around you, and when DBeaver is the better tool.",
+    "Universal Admin is a web-based database tool, in one file: for you on your own machine, or for your whole team on a server. Where each familiar DBeaver thing lives, what it adds, and when DBeaver is the better tool.",
     "Coming from DBeaver",
-    "DBeaver is a full database workbench for one person at a desk, and a very good one. Universal Admin does a different job: it gives the people around you, like support, ops or a manager, a safe way into the same data, in a browser, each with their own login. Many teams will use both.",
+    "DBeaver is a full database workbench for one person at a desk, and a very good one. Universal Admin is a database tool in the browser, in one file, used two ways: on your own machine, where dev mode shows and changes everything, or on a server, where the people around you, like support, ops or a manager, each log in with their own account. Many teams will use both.",
     "\n  ".join([
         h2("Where the familiar things are"),
         table([
