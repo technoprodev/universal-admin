@@ -129,6 +129,7 @@ async function emptyTable() {
 // CSV, or Excel (.xlsx).
 async function downloadFile(format) {
   tableMenu.value?.hidePopover()
+  toast('Preparing the download. A big table can take a minute.')
   try {
     save(await api.listFile(t.value.name, { sort: sort.value, search: search.value, filters: filters.value }, format), `${t.value.name}.${format}`)
   } catch (e) {
@@ -139,6 +140,7 @@ async function downloadFile(format) {
 // the query page is, since it reads every column the same way.
 async function downloadSQL() {
   tableMenu.value?.hidePopover()
+  toast('Preparing the download. A big table can take a minute.')
   try {
     save(await api.sqlFile(t.value.name), `${t.value.name}.sql`)
   } catch (e) {

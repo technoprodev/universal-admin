@@ -397,6 +397,7 @@ const downloadMenu = ref(null)
 async function download(format) {
   const sql = o.value.ran || current()?.text
   if (!sql) return toast('Nothing to download: run a query first.')
+  toast('Preparing the download. Many rows can take a minute.')
   try {
     save(await api.queryFile(sql, format), `query.${format}`)
   } catch (e) {

@@ -66,11 +66,16 @@ type xlsxSheet struct {
 	zip   *zip.Writer
 	sheet *bufio.Writer
 	rows  int
+	full  bool // Excel's last row is taken by the note that says so
 }
 
-// Excel's limits: 31 characters for a sheet's name, without []:*?/\, and
-// 32,767 characters in a cell.
+// Excel's limits: 31 characters for a sheet's name, without []:*?/\,
+// 32,767 characters in a cell, and 1,048,576 rows in a sheet. A workbook
+// with more rows won't open, so the sheet stops one short and its last row
+// says where it stopped.
 const xlsxCellMax = 32767
+
+var xlsxRowMax = 1048576 // a var only so a test can lower it
 
 func sheetName(s string) string {
 	s = strings.Map(func(r rune) rune {
@@ -128,6 +133,13 @@ func (x *xlsxSheet) Row(cells []any) error {
 		if err := x.start(); err != nil {
 			return err
 		}
+	}
+	if x.full {
+		return nil
+	}
+	if x.rows == xlsxRowMax-1 {
+		x.full = true
+		cells = []any{fmt.Sprintf("Stopped here: Excel holds at most %d rows. Download as CSV for every row.", xlsxRowMax)}
 	}
 	x.rows++
 	r := strconv.Itoa(x.rows)

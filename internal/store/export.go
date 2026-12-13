@@ -7,9 +7,6 @@ import (
 	"github.com/technoprodev/universal-admin/internal/dbschema"
 )
 
-// MaxExport is the most rows one download carries.
-const MaxExport = 100000
-
 // ListExport writes every row of a table's list, filtered, searched and
 // sorted as on screen, to a CSV or Excel sheet. The header is the column
 // names, so the file can be imported back; a link also gets its name beside
@@ -37,7 +34,7 @@ func (s *Store) ListExport(ctx context.Context, name string, p ListParams, out S
 	if err != nil {
 		return err
 	}
-	q.Write(s.db.Page(order, MaxExport, 0))
+	q.Write(order) // every row: a CSV has no limit, and Excel's own is kept by the sheet
 	rows, err := s.db.SQL.QueryContext(ctx, q.SQL(), q.Args...)
 	if err != nil {
 		return s.dbError(err)

@@ -4,6 +4,7 @@ Each release's notes. The release workflow publishes a version's section as its 
 
 ## Unreleased
 
+- Big tables download whole: a download (Excel, CSV, SQL, full backup) or an upload (.sql file, CSV import) that keeps moving is no longer cut off after a minute, so a million-row table on a slow phone arrives complete; a table's CSV has every row (it stopped at 100,000), and an Excel file stops at Excel's own limit of 1,048,576 rows with a last row saying so.
 - See on the diagram, in each table's menu: the diagram opens on that table and the tables one link from it.
 - What the config turns off shows greyed out with a note saying how to turn it on (the Setup page's buttons, a table menu's Import and Empty), instead of being hidden; form buttons are never greyed out before you start, they say what's missing under the field.
 - The Structure page lists columns like its indexes, the name over its type and notes, with Rename, Change type and Delete in each one's menu, so they're in reach on a phone; it has a Back link to the table's list.
