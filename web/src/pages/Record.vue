@@ -390,8 +390,11 @@ onBeforeRouteLeave(() => {
               <input type="radio" name="related" :checked="i === openTab" @change="openTab = i">{{ r.label }}<span v-if="countOf(r) !== undefined" class="text-muted font-weight-500 margin-left-4">{{ countOf(r).toLocaleString() }}</span>
             </label>
           </div>
-          <div v-for="r in t.related" :key="'p-' + r.table + r.via" class="panel padding-y-16">
-            <RelatedList v-if="seenTabs.has(t.related.indexOf(r))" :related="r" :parent-id="row.id" :expected="countOf(r)" />
+          <!-- The open tab's panel is shown here, not by Alloy's CSS tabs:
+               those cover 12 tabs, and a table many others point to has more
+               (a user with 39). -->
+          <div v-for="(r, i) in t.related" v-show="i === openTab" :key="'p-' + r.table + r.via" class="padding-y-16">
+            <RelatedList v-if="seenTabs.has(i)" :related="r" :parent-id="row.id" :expected="countOf(r)" />
           </div>
         </div>
       </section>
