@@ -4,7 +4,7 @@ Each release's notes. The release workflow publishes a version's section as its 
 
 ## Unreleased
 
-- See on the diagram, in each table's menu: the diagram opens on that table and the tables one link from it, with a Back link to the list.
+- See on the diagram, in each table's menu: the diagram opens on that table and the tables one link from it.
 - What the config turns off shows greyed out with a note saying how to turn it on (the Setup page's buttons, a table menu's Import and Empty), instead of being hidden; form buttons are never greyed out before you start, they say what's missing under the field.
 - The Structure page lists columns like its indexes, the name over its type and notes, with Rename, Change type and Delete in each one's menu, so they're in reach on a phone; it has a Back link to the table's list.
 - Side panels (Add a column, New table and the like) put Cancel first and the main action last, put the cursor in the first field, and say what's missing when the button is pressed too early instead of greying it out.
