@@ -408,9 +408,13 @@ async function download(format) {
 // through, finish (the values, the WHERE) and run.
 const writeTable = ref('')
 const writeMenu = ref(null)
+const writeMissing = ref(false)
 async function writeStatement(kind) {
   const t = state.schema?.tables.find((x) => x.name === writeTable.value)
-  if (!t) return
+  if (!t) {
+    writeMissing.value = true
+    return document.getElementById('write-table')?.focus()
+  }
   writeMenu.value?.hidePopover()
   await addText(writeFor(kind, t, driver.value))
 }
@@ -537,12 +541,13 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
       </button>
       <div id="write-menu" ref="writeMenu" popover class="menu padding-12 bg-raised border border-subtle rounded-8 shadow-3" style="min-width: 260px">
         <label class="block text-body-3 font-weight-600 text-primary margin-bottom-4" for="write-table">Table</label>
-        <select id="write-table" v-model="writeTable" class="field field-sm margin-bottom-12">
+        <select id="write-table" v-model="writeTable" class="field field-sm margin-bottom-12" :aria-invalid="writeMissing && !writeTable ? 'true' : null">
           <option value="" disabled>Pick a table</option>
           <option v-for="t in state.schema?.tables || []" :key="t.name" :value="t.name">{{ t.label }}</option>
         </select>
+        <span v-if="writeMissing && !writeTable" class="error-message block margin-bottom-8">Pick a table first.</span>
         <div class="flex flex-wrap flex-gap-4">
-          <button v-for="k in ['select', 'insert', 'update', 'delete']" :key="k" type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" :disabled="!writeTable" @click="writeStatement(k)">{{ k.toUpperCase() }}</button>
+          <button v-for="k in ['select', 'insert', 'update', 'delete']" :key="k" type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" @click="writeStatement(k)">{{ k.toUpperCase() }}</button>
         </div>
       </div>
       <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" title="Empty this tab: its script and its result" @click="clearTab">Clear</button>
