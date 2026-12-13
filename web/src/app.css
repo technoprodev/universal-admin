@@ -15,6 +15,9 @@
   --brand-dark-primary-3: hsl(205, 60%, 78%);
   --brand-dark-on-primary: hsl(205, 30%, 8%);
   --control-radius: 6px;
+  /* Links in the brand's blue too: Alloy's own link colour is a purple. */
+  --color-link: var(--color-primary-1);
+  --color-link-hover: var(--color-primary-2);
 }
 
 /* Below: only what Alloy has no class for, on elements and attributes
