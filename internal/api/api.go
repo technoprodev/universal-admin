@@ -196,6 +196,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			limit = maxLoadBody
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, limit)
+		if limit > maxBody {
+			// A big upload (a .sql file, a CSV, a file field) on a slow line
+			// takes longer than the server's 30-second read limit; it moves
+			// on with each read instead, as a download's does.
+			r.Body = idleBody{r.Body, http.NewResponseController(w)}
+		}
 	}
 	s.mux.ServeHTTP(w, r)
 	if strings.HasPrefix(r.URL.Path, "/api/") {
@@ -914,7 +920,27 @@ func (l *lazyDownload) sheet(title string) store.Sheet {
 	return store.NewCSV(l)
 }
 
+// idleBody moves the read limit on with each read, so an upload that keeps
+// moving isn't cut off, and one that stalls still ends.
+type idleBody struct {
+	io.ReadCloser
+	rc *http.ResponseController
+}
+
+func (b idleBody) Read(p []byte) (int, error) {
+	_ = b.rc.SetReadDeadline(time.Now().Add(downloadIdle))
+	return b.ReadCloser.Read(p)
+}
+
+// downloadIdle is how long a download may stall before it's given up. The
+// server's own 60-second write limit would cut a big download (a million
+// rows, a slow phone) halfway, with nothing to show the file is short; so
+// each write moves the limit on instead, and a download that keeps moving
+// runs as long as it needs.
+const downloadIdle = 60 * time.Second
+
 func (l *lazyDownload) Write(p []byte) (int, error) {
+	_ = http.NewResponseController(l.w).SetWriteDeadline(time.Now().Add(downloadIdle))
 	if !l.started {
 		l.started = true
 		l.w.Header().Set("Content-Type", downloadType[l.format])
