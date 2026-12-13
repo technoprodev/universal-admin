@@ -2,6 +2,10 @@
 
 Each release's notes. The release workflow publishes a version's section as its notes on GitHub, so each version gets a `## <version>` heading.
 
+## Unreleased
+
+- On the Setup page, a long table or index name wraps onto the next line on a phone instead of running off the edge or being cut.
+
 ## 1.8.0
 
 - Dev mode (`--dev`, or `dev: true`): for a developer on their own machine, everything the guesses hide is shown (marked "hidden by default"), every change is allowed (write queries, structure, import, emptying), superusers may log in, and only this machine can reach it. A "Dev mode" mark sits in the sidebar.
