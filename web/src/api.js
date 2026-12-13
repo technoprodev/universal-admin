@@ -1,9 +1,20 @@
 // The JSON API (routes are listed in internal/api/api.go). Paths are
 // relative, so the app works at any sub-path behind a proxy.
 
+// What a status means when the answer isn't Universal Admin's own (no JSON
+// error): a proxy or tunnel in front (nginx, Cloudflare) saying the program
+// behind it didn't answer, which is the usual case for 502 to 504 and
+// Cloudflare's 52x and 530.
+function noAnswer(status) {
+  if ((status >= 502 && status <= 504) || (status >= 520 && status <= 530)) {
+    return `Universal Admin didn't answer (${status} from the address in front of it): it may have stopped, or the connection dropped.`
+  }
+  return `The server answered ${status}`
+}
+
 export class ApiError extends Error {
   constructor(status, body) {
-    super(body?.error || `The server answered ${status}`)
+    super(body?.error || noAnswer(status))
     this.status = status
     this.fields = body?.fields || {}
     this.needsConfirm = !!body?.needs_confirm
