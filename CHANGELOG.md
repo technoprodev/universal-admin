@@ -2,35 +2,40 @@
 
 Each release's notes. The release workflow publishes a version's section as its notes on GitHub, so each version gets a `## <version>` heading.
 
-## Unreleased
+## 1.8.0
 
-- A confirmation that shows SQL keeps it in its own box, which scrolls when long, so Cancel and the action stay on screen.
-- The query page: tools for the script on the left, Explain, Run all and Run on the right; its result, the history and what's running in the database are tabs under it, and running something comes back to the result.
-- Procedures, functions and triggers read the same on the Setup page and a table's Structure page: each row opens on its code, with a chevron; on Setup, triggers are grouped by their table, which opens its Structure page.
-- An icon beside a long name keeps its size.
-- Big tables download whole: a download (Excel, CSV, SQL, full backup) or an upload (.sql file, CSV import) that keeps moving is no longer cut off after a minute, so a million-row table on a slow phone arrives complete; a table's CSV has every row (it stopped at 100,000), and an Excel file stops at Excel's own limit of 1,048,576 rows with a last row saying so.
-- See on the diagram, in each table's menu: the diagram opens on that table and the tables one link from it.
-- What the config turns off shows greyed out with a note saying how to turn it on (the Setup page's buttons, a table menu's Import and Empty), instead of being hidden; form buttons are never greyed out before you start, they say what's missing under the field.
-- The Structure page lists columns like its indexes, the name over its type and notes, with Rename, Change type and Delete in each one's menu, so they're in reach on a phone; it has a Back link to the table's list.
-- Side panels (Add a column, New table and the like) put Cancel first and the main action last, put the cursor in the first field, and say what's missing when the button is pressed too early instead of greying it out.
-- Use with AI: one Select all checkbox, and each Copy is a small icon in its box's corner.
-- Done, copied, saved and true show in the app's blue instead of green; on the Setup page, a value from your config is blue and one worked out from a name is in italics.
-- Back never goes round in a loop: a link to a page already behind you (a customer, its order, the order's customer) goes back to it, and its Back carries on from there. A polymorphic field's Open link keeps the way back too.
-- The query page's Excel and CSV downloads sit beside a result that has rows, in one Download menu, and download the statement that made it.
-- On a phone, a tap on the dimmed area beside an open menu only closes it; it used to also open whatever was underneath (a table, a row).
-- Load a .sql file, on the Setup page: a Download as SQL file (or any plain script) runs as a whole on one connection, so it loads back as it was; it asks first, needs query: write, and every page shows the result at once.
-- The Diagram's Tables picker: all tables, or the ones you tick (several at once), plus "Just these", "+1 step" or "+2 steps", and Reset back to the start view.
-- A table's menu is in a clearer order (working with the table, then files in and out, then emptying it, set apart), and page buttons wrap on a phone instead of running off the screen.
-- The sidebar's foot is one card: a user icon as tall as the two lines beside it, who's logged in (or "No login") with a DEV mark in dev mode, the version below, and Log out as an icon; the version now shows straight after logging in.
-- A refused structure change says why: it takes the table owner's rights; and in the side panel the error shows once.
-- Generate SQL, on the query page: a ready SELECT, INSERT, UPDATE or DELETE for the table you pick, in the database's own SQL; each table's menu has Query this table.
-- The query history keeps the last 100 runs, each with when, how long and what came back (rows, rows changed, or the error), and can be searched.
-- The Structure page changes a column's type (PostgreSQL, MySQL keeping its default and comment, SQL Server; SQLite can't in place) and lists the table's triggers. The Setup page lists procedures, functions and triggers.
-- Full backup on the Setup page, where pg_dump or mysqldump is installed next to Universal Admin, or the file itself for SQLite.
-- "View setup" is now just "Setup": it has actions now.
-- Polymorphic links (Rails' `commentable_type` + `commentable_id`, Laravel's morphs): the id reads "Review #10" and opens that row, and its form field links there too. The class name in the type column is matched to the table it lives in.
 - Dev mode (`--dev`, or `dev: true`): for a developer on their own machine, everything the guesses hide is shown (marked "hidden by default"), every change is allowed (write queries, structure, import, emptying), superusers may log in, and only this machine can reach it. A "Dev mode" mark sits in the sidebar.
 - Download as SQL reads every table at one moment (PostgreSQL, MySQL, SQLite; SQL Server where snapshot reads are allowed, otherwise the file says it read table by table), and the whole-database file makes the views again too.
+- Full backup on the Setup page, where pg_dump or mysqldump is installed next to Universal Admin, or the file itself for SQLite.
+- Load a .sql file, on the Setup page: a Download as SQL file (or any plain script) runs as a whole on one connection, so it loads back as it was; it asks first, needs query: write, and every page shows the result at once.
+- Big tables download whole: a download (Excel, CSV, SQL, full backup) or an upload (.sql file, CSV import) that keeps moving is no longer cut off after a minute, so a million-row table on a slow phone arrives complete; a table's CSV has every row (it stopped at 100,000), and an Excel file stops at Excel's own limit of 1,048,576 rows with a last row saying so.
+- The Structure page changes a column's type (PostgreSQL, MySQL keeping its default and comment, SQL Server; SQLite can't in place) and lists the table's triggers. The Setup page lists procedures, functions and triggers.
+- Generate SQL, on the query page: a ready SELECT, INSERT, UPDATE or DELETE for the table you pick, in the database's own SQL; each table's menu has Query this table.
+- The query history keeps the last 100 runs, each with when, how long and what came back (rows, rows changed, or the error), and can be searched.
+- The Diagram's Tables picker: all tables, or the ones you tick (several at once), plus "Just these", "+1 step" or "+2 steps", and Reset back to the start view.
+- See on the diagram, in each table's menu: the diagram opens on that table and the tables one link from it.
+- Polymorphic links (Rails' `commentable_type` + `commentable_id`, Laravel's morphs): the id reads "Review #10" and opens that row, and its form field links there too. The class name in the type column is matched to the table it lives in.
+- The query page: tools for the script on the left, Explain, Run all and Run on the right; its result, the history and what's running in the database are tabs under it, and running something comes back to the result.
+- Procedures, functions and triggers read the same on the Setup page and a table's Structure page: each row opens on its code, with a chevron; on Setup, triggers are grouped by their table, which opens its Structure page.
+- The Structure page lists columns like its indexes, the name over its type and notes, with Rename, Change type and Delete in each one's menu, so they're in reach on a phone; it has a Back link to the table's list.
+- What the config turns off shows greyed out with a note saying how to turn it on (the Setup page's buttons, a table menu's Import and Empty), instead of being hidden; form buttons are never greyed out before you start, they say what's missing under the field.
+- Side panels (Add a column, New table and the like) put Cancel first and the main action last, put the cursor in the first field, and say what's missing when the button is pressed too early instead of greying it out.
+- "View setup" is now just "Setup": it has actions now.
+- A table's menu is in a clearer order (working with the table, then files in and out, then emptying it, set apart), and page buttons wrap on a phone instead of running off the screen.
+- The sidebar's foot is one card: a user icon as tall as the two lines beside it, who's logged in (or "No login") with a DEV mark in dev mode, the version below, and Log out as an icon; the version now shows straight after logging in.
+- The query page's Excel and CSV downloads sit beside a result that has rows, in one Download menu, and download the statement that made it.
+- Use with AI: one Select all checkbox, and each Copy is a small icon in its box's corner.
+- Done, copied, saved and true show in the app's blue instead of green; on the Setup page, a value from your config is blue and one worked out from a name is in italics.
+- A confirmation that shows SQL keeps it in its own box, which scrolls when long, so Cancel and the action stay on screen.
+- An icon beside a long name keeps its size.
+- Back never goes round in a loop: a link to a page already behind you (a customer, its order, the order's customer) goes back to it, and its Back carries on from there. A polymorphic field's Open link keeps the way back too.
+- On a phone, a tap on the dimmed area beside an open menu only closes it; it used to also open whatever was underneath (a table, a row).
+- A refused structure change says why: it takes the table owner's rights; and in the side panel the error shows once.
+- A record's tabs past the 12th show their rows (a user with 39 related tables showed nothing under Memberships).
+- Run, in a script of several statements, says it ran one: "Ran 1 of 2 statements, the one at your cursor. Run all runs every one."
+- When the program behind a proxy or tunnel has stopped (502 to 504, Cloudflare's 52x and 530), the message says so in words.
+- Procedures, functions and triggers, and a table's Triggers, say "None yet" instead of hiding.
+- Links are the app's blue, not the CSS library's default purple.
 
 ## 1.7.1
 
