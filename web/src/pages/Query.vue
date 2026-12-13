@@ -114,7 +114,7 @@ async function loadProcesses() {
 if (state.schema?.processes) loadProcesses()
 
 async function stopProcess(p) {
-  const ok = await confirm.value.ask('Stop this query?', `${p.account}, running for ${p.seconds}s:\n\n${p.query}`, 'Stop it')
+  const ok = await confirm.value.ask('Stop this query?', `${p.account}, running for ${p.seconds}s:`, 'Stop it', true, '', p.query)
   if (!ok) return
   try {
     await api.stopProcess(p.id)
@@ -271,7 +271,7 @@ async function run(sql, allowChanges = false, explain = false, out = o.value) {
   } catch (e) {
     if (e.needsConfirm && !allowChanges) {
       out.running = false
-      const ok = await confirm.value.ask('Change data?', `This query changes data, with your account's rights:\n\n${sql}`, 'Run it')
+      const ok = await confirm.value.ask('Change data?', "This query changes data, with your account's rights:", 'Run it', true, '', sql)
       return ok ? run(sql, true, false, out) : false
     }
     out.result = null
