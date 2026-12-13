@@ -102,6 +102,12 @@ const desktopJSON = computed(() =>
         </div>
         <p class="text-body-3 text-muted">Put in the path to the program and the account's password. Hidden columns are hidden from lists, not from SQL: to keep the AI from a column, take the account's right to it away.</p>
       </template>
+      <div v-else-if="!setup" class="skeleton" aria-busy="true" inert>
+        <p class="text-body-2 margin-bottom-8"><span>Claude Code</span></p>
+        <div class="rounded-8 padding-12 margin-bottom-16"><span>claude mcp add a_database -- /path/to/universal-admin mcp</span></div>
+        <p class="text-body-2 margin-bottom-8"><span>Claude Desktop, Cursor and others</span></p>
+        <div class="rounded-8 padding-12"><span>{ "mcpServers": { ... } }</span></div>
+      </div>
     </section>
   </div>
 </template>
