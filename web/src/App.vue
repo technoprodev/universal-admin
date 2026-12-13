@@ -218,7 +218,7 @@ async function logout() {
                Log out. The circle spans the letters of the two lines beside it
                (their ink, not their line boxes), with 2px to spare each way: 36px,
                1px low. -->
-          <div class="flex flex-items-center flex-gap-12 margin-top-8 padding-8 rounded-8 bg-surface">
+          <div class="flex flex-items-center flex-gap-12 margin-top-4 padding-8 rounded-8 bg-surface">
             <span class="inline-flex flex-items-center flex-justify-center shrink-0 bg-primary-light-1 text-primary-1" style="width: 36px; height: 36px; margin-top: 2px; border-radius: 50%" aria-hidden="true"><Icon name="user" :size="20" /></span>
             <div class="grow-1 min-width-0">
               <div class="flex flex-items-center flex-gap-8 min-width-0">
