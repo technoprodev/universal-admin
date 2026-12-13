@@ -170,10 +170,19 @@ async function dropTable() {
       </template>
     </PageHeader>
 
-    <p v-if="writable && driver === 'sqlite'" class="text-body-3 text-muted margin-bottom-12">SQLite can't change a column's type in place; that takes a new table and copying the rows over.</p>
+    <p v-if="writable && setup && driver === 'sqlite'" class="text-body-3 text-muted margin-bottom-12">SQLite can't change a column's type in place; that takes a new table and copying the rows over.</p>
     <p v-if="!writable" class="bg-surface border border-subtle rounded-8 padding-x-16 padding-y-12 text-body-2 text-secondary margin-bottom-16">Changing the structure runs SQL like the query page does, so it needs <code>query: write</code> in the config. You can still look.</p>
     <p v-if="error" class="error-message">{{ error }}</p>
     <p v-else-if="setup && !t" class="text-body-2 text-secondary">There's no table called {{ table }} here, or this account can't see it.</p>
+    <div v-else-if="!setup" aria-busy="true" inert>
+      <h2 class="text-body-1 font-weight-700 text-primary margin-bottom-8">Columns</h2>
+      <div class="skeleton bg-raised border border-subtle rounded-8">
+        <div v-for="i in 6" :key="i" class="padding-x-16 padding-y-8 text-body-2" :class="{ 'border-top border-subtle': i > 1 }">
+          <span class="block margin-bottom-4"><span>a_column_name</span></span>
+          <span class="block text-body-3"><span>its type · notes</span></span>
+        </div>
+      </div>
+    </div>
 
     <template v-if="t">
       <div class="flex flex-items-center flex-justify-between margin-bottom-8">
