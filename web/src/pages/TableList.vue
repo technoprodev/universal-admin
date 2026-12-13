@@ -376,6 +376,9 @@ const menuOffNote = computed(() => {
           <router-link :to="`/t/${t.name}/structure`" class="a a-color-reset flex flex-items-center flex-gap-8 width-100 padding-x-12 padding-y-8 rounded-4 text-body-2 text-primary hover-bg-surface text-nowrap" @click="tableMenu.hidePopover()">
             <Icon name="columns" :size="16" /> {{ state.session?.query === 'write' ? 'Change the structure' : 'See the structure' }}
           </router-link>
+          <router-link :to="withFrom(`/diagram?table=${encodeURIComponent(t.name)}`, route.fullPath)" class="a a-color-reset flex flex-items-center flex-gap-8 width-100 padding-x-12 padding-y-8 rounded-4 text-body-2 text-primary hover-bg-surface text-nowrap" @click="tableMenu.hidePopover()">
+            <Icon name="diagram" :size="16" /> See on the diagram
+          </router-link>
           <div class="border-top border-subtle margin-y-4" role="separator"></div>
           <button type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="downloadFile('xlsx')">
             <Icon name="download" :size="16" /> {{ chips.length || search ? 'Download these rows (Excel)' : 'Download all rows (Excel)' }}
