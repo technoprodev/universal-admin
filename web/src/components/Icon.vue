@@ -49,7 +49,8 @@ const paths = {
 </script>
 
 <template>
-  <svg :width="size" :height="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+  <!-- An icon keeps its size in a row: a long name beside it shrinks, not the icon. -->
+  <svg :width="size" :height="size" style="flex-shrink: 0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
     <path v-for="d in paths[name]" :key="d" :d="d" />
   </svg>
 </template>

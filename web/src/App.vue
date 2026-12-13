@@ -129,7 +129,7 @@ async function logout() {
               class="a a-color-reset flex flex-items-center flex-gap-8 padding-y-4 padding-x-8 rounded-4 text-body-2"
             >
               <Icon :name="title === 'Pinned' ? 'pin' : 'table'" :size="16" />
-              <span class="grow-1 text-nowrap text-ellipsis">{{ t.label }}</span>
+              <span class="grow-1 min-width-0 text-nowrap text-ellipsis">{{ t.label }}</span>
             </router-link>
           </template>
           <template v-if="views.length">
@@ -143,7 +143,7 @@ async function logout() {
               class="a a-color-reset flex flex-items-center flex-gap-8 padding-y-4 padding-x-8 rounded-4 text-body-2"
             >
               <Icon name="view" :size="16" />
-              <span class="grow-1 text-nowrap text-ellipsis">{{ v.label }}</span>
+              <span class="grow-1 min-width-0 text-nowrap text-ellipsis">{{ v.label }}</span>
             </router-link>
           </template>
           <div class="flex flex-justify-between text-body-4 font-weight-600 text-uppercase letter-spacing-1 text-muted padding-x-8 padding-bottom-8" :class="views.length || shortcuts.length ? 'padding-top-16' : 'padding-top-4'"><span>Tables</span><span v-if="state.schema">{{ allTables.length }}</span></div>
@@ -162,7 +162,7 @@ async function logout() {
             class="a a-color-reset flex flex-items-center flex-gap-8 padding-y-4 padding-x-8 rounded-4 text-body-2"
           >
             <Icon name="table" :size="16" />
-            <span class="grow-1 text-nowrap text-ellipsis">{{ t.label }}</span>
+            <span class="grow-1 min-width-0 text-nowrap text-ellipsis">{{ t.label }}</span>
             <Icon v-if="t.hidden_by_default" name="eye-off" :size="12" class="text-muted shrink-0" title="Hidden by default: dev mode shows it" aria-label="hidden by default" />
           </router-link>
           <p v-if="state.schema && !tables.length" class="text-body-3 text-muted padding-x-8 padding-y-8">No tables match.</p>

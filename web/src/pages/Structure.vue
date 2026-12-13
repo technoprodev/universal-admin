@@ -6,6 +6,7 @@ import { state, toast, loadSchema } from '../state.js'
 import { backTo } from '../back.js'
 import * as sql from '../structure.js'
 import Icon from '../components/Icon.vue'
+import CodeList from '../components/CodeList.vue'
 import PageHeader from '../components/PageHeader.vue'
 import SidePanel from '../components/SidePanel.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
@@ -232,10 +233,7 @@ async function dropTable() {
       <h2 class="text-body-1 font-weight-700 text-primary margin-top-24 margin-bottom-8">Triggers</h2>
       <p v-if="!triggers.length" class="text-body-2 text-secondary">None yet. A trigger made with SQL on the query page shows here, to read.</p>
       <div v-else class="bg-raised border border-subtle rounded-8">
-        <details v-for="(tr, i) in triggers" :key="tr.name" :class="{ 'border-top border-subtle': i }">
-          <summary class="flex flex-items-center flex-gap-8 padding-x-16 padding-y-8 cursor-pointer text-body-2 text-primary"><span class="grow-1" data-mono>{{ tr.name }}</span><Icon name="down" :size="14" class="rotate-when-open text-muted" /></summary>
-          <pre class="bg-surface border-top border-subtle padding-12 text-body-3 overflow-auto" style="white-space: pre-wrap">{{ tr.definition }}</pre>
-        </details>
+        <CodeList :items="triggers" />
       </div>
       <p v-if="triggers.length" class="text-body-3 text-muted margin-top-4">To change one, use the query page: drop it and make it again.</p>
     </template>
