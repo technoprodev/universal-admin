@@ -111,10 +111,10 @@ async function createTable() {
 
 // The database's own code: procedures and functions (and triggers, which
 // also show on each table's structure page), to read.
-const routines = ref([])
-api.routines().then((r) => (routines.value = r.routines), () => {})
-const code = computed(() => routines.value.filter((r) => r.kind !== 'trigger'))
-const triggerCount = computed(() => routines.value.filter((r) => r.kind === 'trigger').length)
+const routines = ref(null) // null until read
+api.routines().then((r) => (routines.value = r.routines || []), () => (routines.value = []))
+const code = computed(() => (routines.value || []).filter((r) => r.kind !== 'trigger'))
+const triggerCount = computed(() => (routines.value || []).filter((r) => r.kind === 'trigger').length)
 
 const shown = computed(() => setup.value?.tables.filter((t) => !t.hidden) || [])
 const hidden = computed(() => setup.value?.tables.filter((t) => t.hidden) || [])
@@ -535,7 +535,7 @@ const offNote = computed(() => {
         </div>
       </template>
     </template>
-    <details v-if="code.length || triggerCount" class="bg-raised border border-subtle rounded-8 margin-top-24">
+    <details v-if="routines" class="bg-raised border border-subtle rounded-8 margin-top-24">
       <summary class="flex flex-items-center flex-gap-8 padding-x-16 padding-y-12 cursor-pointer">
         <span class="grow-1 text-body-2 font-weight-600 text-primary">Procedures, functions and triggers</span>
         <span class="text-body-3 text-muted">{{ code.length + triggerCount }}</span>
@@ -546,6 +546,7 @@ const offNote = computed(() => {
           <summary class="flex flex-items-center flex-gap-8 padding-x-16 padding-y-8 cursor-pointer text-body-2"><span class="grow-1 text-primary" data-mono>{{ r.name }}</span><span class="text-body-3 text-muted">{{ r.kind }}</span></summary>
           <pre class="bg-surface padding-12 text-body-3 overflow-auto" style="white-space: pre-wrap">{{ r.definition }}</pre>
         </details>
+        <p v-if="!code.length && !triggerCount" class="text-body-3 text-muted padding-x-16 padding-y-8">None yet. One made with SQL on the query page shows here, to read; the ones that come with extensions are left out.</p>
         <p v-if="triggerCount" class="text-body-3 text-muted padding-x-16 padding-y-8">{{ triggerCount }} {{ triggerCount === 1 ? 'trigger' : 'triggers' }}: each shows on its table's structure page.</p>
       </div>
     </details>
