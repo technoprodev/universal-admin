@@ -8,6 +8,7 @@ import SidePanel from '../components/SidePanel.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import { optionLabel, rowsWords, bytesWords, driverName } from '../format.js'
 import Icon from '../components/Icon.vue'
+import CodeList from '../components/CodeList.vue'
 import PageHeader from '../components/PageHeader.vue'
 
 // How this admin is set up, in words, for reading only: the config file is
@@ -115,6 +116,14 @@ const routines = ref(null) // null until read
 api.routines().then((r) => (routines.value = r.routines || []), () => (routines.value = []))
 const code = computed(() => (routines.value || []).filter((r) => r.kind !== 'trigger'))
 const triggerCount = computed(() => (routines.value || []).filter((r) => r.kind === 'trigger').length)
+// Triggers belong to a table: one row per table, with how many it has.
+const triggerTables = computed(() => {
+  const by = {}
+  for (const r of routines.value || []) if (r.kind === 'trigger') by[r.table] = (by[r.table] || 0) + 1
+  return Object.entries(by)
+    .map(([name, n]) => ({ name, n, label: state.schema?.tables.find((x) => x.name === name)?.label || name }))
+    .sort((a, b) => a.label.localeCompare(b.label))
+})
 
 const shown = computed(() => setup.value?.tables.filter((t) => !t.hidden) || [])
 const hidden = computed(() => setup.value?.tables.filter((t) => t.hidden) || [])
@@ -542,12 +551,16 @@ const offNote = computed(() => {
         <Icon name="down" :size="16" class="rotate-when-open text-muted" />
       </summary>
       <div class="border-top border-subtle">
-        <details v-for="r in code" :key="r.kind + r.name" class="border-bottom border-subtle">
-          <summary class="flex flex-items-center flex-gap-8 padding-x-16 padding-y-8 cursor-pointer text-body-2"><span class="grow-1 text-primary" data-mono>{{ r.name }}</span><span class="text-body-3 text-muted">{{ r.kind }}</span></summary>
-          <pre class="bg-surface padding-12 text-body-3 overflow-auto" style="white-space: pre-wrap">{{ r.definition }}</pre>
-        </details>
-        <p v-if="!code.length && !triggerCount" class="text-body-3 text-muted padding-x-16 padding-y-8">None yet. One made with SQL on the query page shows here, to read; the ones that come with extensions are left out.</p>
-        <p v-if="triggerCount" class="text-body-3 text-muted padding-x-16 padding-y-8">{{ triggerCount }} {{ triggerCount === 1 ? 'trigger' : 'triggers' }}: each shows on its table's structure page.</p>
+        <CodeList :items="code" />
+        <p v-if="!code.length && !triggerCount" class="text-body-3 text-muted padding-x-16 padding-y-12">None yet. One made with SQL on the query page shows here, to read; the ones that come with extensions are left out.</p>
+        <template v-if="triggerCount">
+          <p class="text-body-3 font-weight-600 text-secondary padding-x-16 padding-top-12 padding-bottom-4" :class="{ 'border-top border-subtle': code.length }">Triggers, by table</p>
+          <router-link v-for="g in triggerTables" :key="g.name" :to="`/t/${g.name}/structure`" class="a a-color-reset flex flex-items-center flex-gap-8 padding-x-16 padding-y-12 text-body-2 hover-bg-surface">
+            <span class="grow-1 min-width-0 text-primary text-ellipsis">{{ g.label }}</span>
+            <span class="shrink-0 text-body-3 text-muted">{{ g.n }} {{ g.n === 1 ? 'trigger' : 'triggers' }}</span>
+            <Icon name="right" :size="16" class="shrink-0 text-muted" />
+          </router-link>
+        </template>
       </div>
     </details>
 

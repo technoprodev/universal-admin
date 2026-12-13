@@ -96,6 +96,9 @@ const confirm = ref(null)
 
 // Queries running in the database now (config processes: true), with a way
 // to stop one; the database decides which this account sees and may stop.
+// Which tab is open below the script: result, history or processes.
+const below = ref('result')
+watch(below, (v) => v === 'processes' && loadProcesses())
 const processes = ref(null)
 const processError = ref('')
 async function loadProcesses() {
@@ -255,6 +258,7 @@ function clearHistory() {
 // run runs sql for the open tab; its answer goes to that tab even if
 // another is open by the time it comes back.
 async function run(sql, allowChanges = false, explain = false, out = o.value) {
+  below.value = 'result'
   out.running = true
   out.error = ''
   out.ran = sql
@@ -533,12 +537,9 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
         </button>
       </div>
     </div>
+    <p class="text-body-4 text-muted margin-bottom-12 hidden-sm">Ctrl+Enter runs the statement your cursor is in, or the selection. Names are suggested as you type, or with Ctrl+Space. Saved in this browser.</p>
+    <!-- Tools for the script on the left; running it on the right, Run last. -->
     <div class="flex flex-items-center flex-wrap flex-gap-8 margin-bottom-16">
-      <button type="button" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" :disabled="running" @click="runCurrent">
-        <Icon name="play" :size="14" /> Run
-      </button>
-      <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" :disabled="running" @click="runAll">Run all</button>
-      <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" :disabled="running" title="How the database would run it, without running it" @click="explainCurrent">Explain</button>
       <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12" @click="fileInput.click()">
         <Icon name="upload" :size="14" /> Open .sql file
       </button>
@@ -558,9 +559,24 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
         </div>
       </div>
       <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" title="Empty this tab: its script and its result" @click="clearTab">Clear</button>
-      <span class="text-body-3 text-muted margin-left-auto hidden-sm">Ctrl+Enter runs the statement your cursor is in, or the selection. Names are suggested as you type, or with Ctrl+Space. Saved in this browser.</span>
+      <div class="flex flex-items-center flex-gap-8 margin-left-auto">
+        <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" :disabled="running" title="How the database would run it, without running it" @click="explainCurrent">Explain</button>
+        <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" :disabled="running" @click="runAll">Run all</button>
+        <button type="button" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" :disabled="running" @click="runCurrent">
+          <Icon name="play" :size="14" /> Run
+        </button>
+      </div>
     </div>
 
+    <!-- Below the script: its result, the history, and what's running in the
+         database, as tabs; running something comes back to Result. -->
+    <div class="flex flex-gap-24 border-bottom border-subtle margin-bottom-12 overflow-x-auto" role="radiogroup" aria-label="Result, history and running queries">
+      <label class="tab padding-y-8 text-body-2 font-weight-600 text-nowrap"><input v-model="below" type="radio" name="query-below" value="result">Result</label>
+      <label class="tab padding-y-8 text-body-2 font-weight-600 text-nowrap"><input v-model="below" type="radio" name="query-below" value="history">History<span v-if="history.length" class="text-muted font-weight-500 margin-left-4">{{ history.length }}</span></label>
+      <label v-if="state.schema?.processes" class="tab padding-y-8 text-body-2 font-weight-600 text-nowrap"><input v-model="below" type="radio" name="query-below" value="processes">Running in the database<span v-if="processes" class="text-muted font-weight-500 margin-left-4">{{ processes.length }}</span></label>
+    </div>
+
+    <div v-show="below === 'result'">
     <p v-if="!running && o.only && (error || result)" class="text-body-3 text-secondary margin-bottom-8">{{ o.only }}</p>
     <p v-if="running" class="text-body-2 text-muted">Running...</p>
     <div v-else-if="error" class="bg-red-light-1 text-red-dark-1 border border-subtle rounded-8 padding-x-16 padding-y-12 margin-bottom-16 text-body-2 text-pre-wrap" data-mono>{{ error }}</div>
@@ -594,16 +610,16 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
         <p v-if="!result.rows.length" class="padding-16 text-center text-body-2 text-secondary">No rows.</p>
       </div>
     </template>
+    <p v-else class="text-body-2 text-secondary">Run a query to see its result here.</p>
+    </div>
 
-    <details v-if="history.length" class="bg-raised border border-subtle rounded-8">
-      <summary class="flex flex-items-center flex-gap-8 padding-x-16 padding-y-12 cursor-pointer">
-        <span class="grow-1 text-body-2 font-weight-600 text-primary">History</span>
-        <button type="button" class="a text-body-3 font-weight-600" aria-label="Clear the history" @click.prevent="clearHistory">Clear</button>
-        <span class="text-body-3 text-muted">{{ history.length }}</span>
-        <Icon name="down" :size="16" class="rotate-when-open text-muted" />
-      </summary>
-      <div class="border-top border-subtle padding-8">
-        <input v-model="historyFilter" type="search" class="field field-sm margin-bottom-8" placeholder="Find in the history" aria-label="Find in the history">
+    <div v-show="below === 'history'">
+      <p v-if="!history.length" class="text-body-2 text-secondary">Nothing run yet. Each run is kept here, in this browser, to use again.</p>
+      <template v-else>
+        <div class="flex flex-items-center flex-gap-12 margin-bottom-8">
+          <input v-model="historyFilter" type="search" class="field field-sm" style="max-width: 320px" placeholder="Find in the history" aria-label="Find in the history">
+          <button type="button" class="a text-body-3 font-weight-600 margin-left-auto" @click="clearHistory">Clear the history</button>
+        </div>
         <button
           v-for="h in shownHistory"
           :key="h.sql"
@@ -616,16 +632,10 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
           <span class="shrink-0 text-nowrap" :class="h.error ? 'text-red-dark-1' : 'text-muted'" :title="h.error || ''">{{ [ago(h.at), outcome(h)].filter(Boolean).join(' · ') }}</span>
         </button>
         <p v-if="!shownHistory.length" class="text-body-3 text-muted padding-x-8 padding-y-4">Nothing matches.</p>
-      </div>
-    </details>
+      </template>
+    </div>
 
-    <details v-if="state.schema?.processes" class="bg-raised border border-subtle rounded-8 margin-top-12" @toggle="$event.target.open && loadProcesses()">
-      <summary class="flex flex-items-center flex-gap-8 padding-x-16 padding-y-12 cursor-pointer">
-        <span class="grow-1 text-body-2 font-weight-600 text-primary">Running in the database</span>
-        <span v-if="processes" class="text-body-3 text-muted">{{ processes.length }}</span>
-        <Icon name="down" :size="16" class="rotate-when-open text-muted" />
-      </summary>
-      <div class="border-top border-subtle padding-16">
+    <div v-if="state.schema?.processes" v-show="below === 'processes'">
         <div class="flex flex-items-center flex-gap-8 margin-bottom-12">
           <p class="grow-1 text-body-3 text-muted">Other sessions on this database, as your account may see them. Stop ends the query, not the session.</p>
           <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" @click="loadProcesses">Refresh</button>
@@ -648,8 +658,7 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
             </tbody>
           </table>
         </div>
-      </div>
-    </details>
+    </div>
 
     <ConfirmDialog ref="confirm" />
   </div>
