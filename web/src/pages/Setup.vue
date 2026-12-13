@@ -263,9 +263,9 @@ const canWrite = computed(() => state.session?.query === 'write')
 const backupNeeds = computed(() => ({ postgres: 'pg_dump', mysql: 'mysqldump' })[setup.value?.database.driver] || '')
 const offNote = computed(() => {
   const notes = []
-  if (!canRead.value) notes.push('These need query: write in the config file (Download as SQL needs only query: read).')
-  else if (!canWrite.value) notes.push('New table and Load a .sql file need query: write in the config file.')
-  if (setup.value && !setup.value.database.backup && backupNeeds.value) notes.push(`Full backup needs ${backupNeeds.value}, as new as the database server, installed on this computer.`)
+  if (!canRead.value) notes.push('To turn these on, set query: write in the config file (query: read is enough for Download as SQL).')
+  else if (!canWrite.value) notes.push('To turn on New table and Load a .sql file, set query: write in the config file.')
+  if (setup.value && !setup.value.database.backup && backupNeeds.value) notes.push(`To turn on Full backup, install ${backupNeeds.value} on this computer, as new as the database server.`)
   return notes.join(' ')
 })
 </script>

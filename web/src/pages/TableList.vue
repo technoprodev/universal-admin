@@ -288,6 +288,17 @@ const saveOne = (row, key, value) => saveCell(t.value, result.value.rows, row, k
 const back = computed(() => (trail(route.query).length ? backTo(trail(route.query), route.params.table) : null))
 const rowLink = (row) => (t.value.primary_key && row.id !== undefined && row.id !== null ? withFrom(`/t/${t.value.name}/r/${encodeURIComponent(row.id)}`, route.fullPath) : null)
 const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.update && t.value.bulk_edit.length) || t.value.permissions.delete))
+
+// The table menu's note for what the config file turns off.
+const menuOffNote = computed(() => {
+  const x = t.value
+  if (!x) return ''
+  const notes = []
+  if (state.session?.query === 'off') notes.push('To turn on querying and Download as SQL, set query: read in the config file.')
+  const per = [!x.import && x.permissions.create && 'import: true', !x.empty && x.permissions.delete && 'empty: true'].filter(Boolean)
+  if (per.length) notes.push(`To turn on ${per.length === 2 ? 'Import and Empty' : per[0] === 'import: true' ? 'Import' : 'Empty'}, add ${per.join(' and ')} under this table in the config file.`)
+  return notes.join(' ')
+})
 </script>
 
 <template>
@@ -356,7 +367,10 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
         <!-- Less frequent actions on the whole table. -->
         <button type="button" popovertarget="table-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-0 flex flex-items-center flex-justify-center shrink-0" style="width: var(--control-h)" aria-label="More actions"><Icon name="more" :size="16" /></button>
         <div id="table-menu" ref="tableMenu" popover class="menu menu-end padding-4 bg-raised border border-subtle rounded-8 shadow-3">
-          <router-link v-if="state.session?.query !== 'off'" :to="{ path: '/query', query: { table: t.name } }" class="a a-color-reset flex flex-items-center flex-gap-8 width-100 padding-x-12 padding-y-8 rounded-4 text-body-2 text-primary hover-bg-surface text-nowrap" @click="tableMenu.hidePopover()">
+          <button v-if="state.session?.query === 'off'" type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" disabled>
+            <Icon name="terminal" :size="16" /> Query this table
+          </button>
+          <router-link v-else :to="{ path: '/query', query: { table: t.name } }" class="a a-color-reset flex flex-items-center flex-gap-8 width-100 padding-x-12 padding-y-8 rounded-4 text-body-2 text-primary hover-bg-surface text-nowrap" @click="tableMenu.hidePopover()">
             <Icon name="terminal" :size="16" /> Query this table
           </router-link>
           <router-link :to="`/t/${t.name}/structure`" class="a a-color-reset flex flex-items-center flex-gap-8 width-100 padding-x-12 padding-y-8 rounded-4 text-body-2 text-primary hover-bg-surface text-nowrap" @click="tableMenu.hidePopover()">
@@ -369,18 +383,20 @@ const canBulk = computed(() => t.value?.primary_key && ((t.value.permissions.upd
           <button type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="downloadFile('csv')">
             <Icon name="download" :size="16" /> {{ chips.length || search ? 'Download these rows (CSV)' : 'Download all rows (CSV)' }}
           </button>
-          <button v-if="state.session?.query !== 'off'" type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="downloadSQL">
+          <button type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" :disabled="state.session?.query === 'off'" @click="downloadSQL">
             <Icon name="download" :size="16" /> Download the table as SQL
           </button>
-          <button v-if="t.import" type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="tableMenu.hidePopover(); importPanel.open()">
+          <button v-if="t.permissions.create" type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" :disabled="!t.import" @click="tableMenu.hidePopover(); importPanel.open()">
             <Icon name="upload" :size="16" /> Import rows from CSV
           </button>
-          <template v-if="t.empty">
+          <template v-if="t.permissions.delete">
             <div class="border-top border-subtle margin-y-4" role="separator"></div>
-            <button type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-red-dark-1 hover-bg-surface text-nowrap" @click="emptyTable">
+            <button type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-red-dark-1 hover-bg-surface text-nowrap" :disabled="!t.empty" @click="emptyTable">
               <Icon name="trash" :size="16" /> Empty the table
             </button>
           </template>
+          <!-- The note takes the menu's width without widening it. -->
+          <p v-if="menuOffNote" class="text-body-3 text-muted padding-x-12 padding-y-8 border-top border-subtle margin-top-4" style="width: 0; min-width: 100%; white-space: normal">{{ menuOffNote }}</p>
         </div>
       </div>
     </div>
