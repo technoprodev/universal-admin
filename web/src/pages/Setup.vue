@@ -255,26 +255,40 @@ async function copyYAML() {
     toast("Your browser didn't allow copying. Select the text below instead.", 'error')
   }
 }
+
+// What each button needs, and the note under them saying what's off and
+// what turns it on: the config's query setting, or the database's own tool.
+const canRead = computed(() => state.session?.query !== 'off')
+const canWrite = computed(() => state.session?.query === 'write')
+const backupNeeds = computed(() => ({ postgres: 'pg_dump', mysql: 'mysqldump' })[setup.value?.database.driver] || '')
+const offNote = computed(() => {
+  const notes = []
+  if (!canRead.value) notes.push('These need query: write in the config file (Download as SQL needs only query: read).')
+  else if (!canWrite.value) notes.push('New table and Load a .sql file need query: write in the config file.')
+  if (setup.value && !setup.value.database.backup && backupNeeds.value) notes.push(`Full backup needs ${backupNeeds.value}, as new as the database server, installed on this computer.`)
+  return notes.join(' ')
+})
 </script>
 
 <template>
   <div>
     <PageHeader title="Setup">
       How this admin is set up, from your config file and your database. To change it, edit <code>config.yaml</code> and restart.
-      <template v-if="state.session?.query !== 'off'" #actions>
-        <button v-if="state.session?.query === 'write'" type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" :disabled="loading" title="Run a .sql file, such as one from Download as SQL" @click="loadInput.click()">
+      <template #actions>
+        <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" :disabled="!canWrite || loading" title="Run a .sql file, such as one from Download as SQL" @click="loadInput.click()">
           <Icon name="upload" :size="14" /> {{ loading ? 'Loading...' : 'Load a .sql file' }}
         </button>
         <input ref="loadInput" type="file" accept=".sql,.txt,text/plain,application/sql" hidden @change="loadFile">
-        <button v-if="state.session?.query === 'write'" type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" @click="newName = ''; createError = ''; triedCreate = false; tablePanel.open()">
+        <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" :disabled="!canWrite" @click="newName = ''; createError = ''; triedCreate = false; tablePanel.open()">
           <Icon name="plus" :size="14" /> New table
         </button>
-        <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" :disabled="dumping" title="Every table and row, as SQL that makes the database again" @click="downloadSQL">
+        <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" :disabled="!canRead || dumping" title="Every table and row, as SQL that makes the database again" @click="downloadSQL">
           <Icon name="download" :size="14" /> {{ dumping ? 'Preparing...' : 'Download as SQL' }}
         </button>
-        <button v-if="setup?.database.backup" type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" :disabled="backingUp" :title="setup.database.backup === 'file' ? 'A copy of the whole database file' : 'Everything, made by ' + setup.database.backup + ' on this server'" @click="fullBackup">
-          <Icon name="download" :size="14" /> {{ backingUp ? 'Backing up...' : setup.database.backup === 'file' ? 'Download the file' : 'Full backup (' + setup.database.backup + ')' }}
+        <button v-if="setup?.database.backup || backupNeeds" type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" :disabled="!setup.database.backup || backingUp" :title="setup.database.backup === 'file' ? 'A copy of the whole database file' : 'Everything, made by ' + setup.database.backup + ' on this server'" @click="fullBackup">
+          <Icon name="download" :size="14" /> {{ backingUp ? 'Backing up...' : setup.database.backup === 'file' ? 'Download the file' : 'Full backup (' + (setup.database.backup || backupNeeds) + ')' }}
         </button>
+        <p v-if="offNote" class="text-body-3 text-muted" style="flex-basis: 100%">{{ offNote }}</p>
       </template>
     </PageHeader>
 
