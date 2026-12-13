@@ -4,6 +4,7 @@ Each release's notes. The release workflow publishes a version's section as its 
 
 ## Unreleased
 
+- A confirmation that shows SQL keeps it in its own box, which scrolls when long, so Cancel and the action stay on screen.
 - The query page: tools for the script on the left, Explain, Run all and Run on the right; its result, the history and what's running in the database are tabs under it, and running something comes back to the result.
 - Procedures, functions and triggers read the same on the Setup page and a table's Structure page: each row opens on its code, with a chevron; on Setup, triggers are grouped by their table, which opens its Structure page.
 - An icon beside a long name keeps its size.
