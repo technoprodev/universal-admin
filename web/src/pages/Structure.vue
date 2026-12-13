@@ -141,15 +141,15 @@ function toggleColumn(name) {
 const confirm = ref(null)
 async function dropColumn(c) {
   const s = sql.dropColumn(driver.value, props.table, c.name)
-  if (await confirm.value.ask(`Delete the column ${c.name}?`, `Every value in it goes too. This runs:\n${s}`)) run(s, () => toast('Column deleted.', 'done'))
+  if (await confirm.value.ask(`Delete the column ${c.name}?`, 'Every value in it goes too. This runs:', 'Delete', true, '', s)) run(s, () => toast('Column deleted.', 'done'))
 }
 async function dropIndex(ix) {
   const s = sql.dropIndex(driver.value, props.table, ix.name)
-  if (await confirm.value.ask(`Delete the index ${ix.name}?`, `The rows stay; finding them may get slower. This runs:\n${s}`)) run(s, () => toast('Index deleted.', 'done'))
+  if (await confirm.value.ask(`Delete the index ${ix.name}?`, 'The rows stay; finding them may get slower. This runs:', 'Delete', true, '', s)) run(s, () => toast('Index deleted.', 'done'))
 }
 async function dropTable() {
   const s = sql.dropTable(driver.value, props.table)
-  if (await confirm.value.ask(`Delete the table ${props.table}?`, `The table and every row in it go, for good. This runs:\n${s}`, 'Delete the table', true, props.table)) {
+  if (await confirm.value.ask(`Delete the table ${props.table}?`, 'The table and every row in it go, for good. This runs:', 'Delete the table', true, props.table, s)) {
     run(s, () => {
       toast('Table deleted.', 'done')
       router.replace('/')
