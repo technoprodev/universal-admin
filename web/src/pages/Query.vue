@@ -52,7 +52,7 @@ const openId = ref(tabs.value.some((t) => t.id === saved.open) ? saved.open : ta
 const tab = computed(() => tabs.value.find((t) => t.id === openId.value) || tabs.value[0])
 const script = computed({ get: () => tab.value.script, set: (v) => (tab.value.script = v) })
 
-const blank = () => ({ result: null, error: '', ran: '', explained: false, running: false })
+const blank = () => ({ result: null, error: '', ran: '', explained: false, running: false, only: '' })
 const outcomes = reactive(Object.fromEntries(tabs.value.map((t) => [t.id, blank()])))
 const o = computed(() => outcomes[tab.value.id])
 // History: the last 100 runs, newest first, each { sql, at, ms, rows,
@@ -287,6 +287,10 @@ function current() {
 function runCurrent() {
   const st = current()
   if (!st) return toast('Nothing to run: write a query first.')
+  const el = editor.value
+  const selected = el && el.selectionEnd > el.selectionStart
+  const n = statements(script.value).length
+  o.value.only = !selected && n > 1 ? `Ran 1 of ${n} statements, the one at your cursor. Run all runs every one.` : ''
   run(st.text)
 }
 
@@ -294,6 +298,7 @@ function runCurrent() {
 function explainCurrent() {
   const st = current()
   if (!st) return toast('Nothing to explain: write a query first.')
+  o.value.only = ''
   run(st.text, false, true)
 }
 
@@ -310,6 +315,7 @@ async function openFile(e) {
 }
 
 async function runAll() {
+  o.value.only = ''
   const list = statements(script.value)
   if (!list.length) return toast('Nothing to run: write a query first.')
   const out = o.value
@@ -555,6 +561,7 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
       <span class="text-body-3 text-muted margin-left-auto hidden-sm">Ctrl+Enter runs the statement your cursor is in, or the selection. Names are suggested as you type, or with Ctrl+Space. Saved in this browser.</span>
     </div>
 
+    <p v-if="!running && o.only && (error || result)" class="text-body-3 text-secondary margin-bottom-8">{{ o.only }}</p>
     <p v-if="running" class="text-body-2 text-muted">Running...</p>
     <div v-else-if="error" class="bg-red-light-1 text-red-dark-1 border border-subtle rounded-8 padding-x-16 padding-y-12 margin-bottom-16 text-body-2 text-pre-wrap" data-mono>{{ error }}</div>
     <template v-else-if="result">
