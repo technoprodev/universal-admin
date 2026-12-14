@@ -78,5 +78,13 @@ func mysqlDSN(raw string) (string, error) {
 	for k, v := range u.Query() {
 		c.Params[k] = v[0]
 	}
+	// Strict mode on each connection, added to the server's own modes: a
+	// value that doesn't fit (100000 into a SMALLINT, by a type change, a
+	// form or the query page) is refused, as PostgreSQL and SQL Server do,
+	// instead of clipped to 32767 without a word. An address that sets
+	// sql_mode itself keeps its own.
+	if _, ok := c.Params["sql_mode"]; !ok {
+		c.Params["sql_mode"] = "TRIM(BOTH ',' FROM CONCAT(@@sql_mode, ',STRICT_ALL_TABLES'))"
+	}
 	return c.FormatDSN(), nil
 }
