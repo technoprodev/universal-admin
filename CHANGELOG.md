@@ -2,6 +2,10 @@
 
 Each release's notes. The release workflow publishes a version's section as its notes on GitHub, so each version gets a `## <version>` heading.
 
+## Unreleased
+
+- A long query shows how long it has run, and Run turns into Stop, which ends the query in the database too (on MySQL with KILL QUERY; the other drivers cancel by themselves). Downloads say they are being prepared, counting the seconds, until the file is saved, and go one at a time: pressing again no longer gives the same file three times.
+
 ## 1.8.2
 
 - While a message showed at the bottom (Done., Copied, a closed tab with Undo), a tap anywhere on a phone did nothing for up to 8 seconds: adding or closing a query tab took several tries. Taps work at once again.

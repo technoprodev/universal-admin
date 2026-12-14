@@ -2,6 +2,7 @@
 import { computed, ref, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { state, picking, table } from './state.js'
+import { downloading } from './download.js'
 import { pins, isPinned } from './pins.js'
 import { api } from './api.js'
 import Icon from './components/Icon.vue'
@@ -80,9 +81,16 @@ watch(
     if (!el) return
     if (!el.matches(':popover-open')) el.showPopover()
     clearTimeout(toastTimer)
+    // A busy message (a download being prepared) stays until the next one.
+    if (state.toast.kind === 'busy') return
     toastTimer = setTimeout(() => el.matches(':popover-open') && el.hidePopover(), state.toast.kind === 'error' || state.toast.action ? 8000 : 4000)
   },
 )
+
+// The seconds a download has been preparing, for its message.
+const now = ref(Date.now())
+setInterval(() => downloading.name && (now.value = Date.now()), 1000)
+const busySeconds = computed(() => Math.max(0, Math.round((now.value - downloading.since) / 1000)))
 
 async function logout() {
   await api.logout().catch(() => {})
@@ -271,9 +279,9 @@ async function logout() {
     class="toast flex flex-items-center flex-gap-12 bg-raised border border-subtle rounded-8 shadow-3 padding-left-16 padding-right-8 padding-y-8 text-primary"
   >
     <span class="inline-flex shrink-0" :class="state.toast.kind === 'error' ? 'text-red-1' : 'text-primary-1'">
-      <Icon :name="state.toast.kind === 'error' ? 'alert' : state.toast.kind === 'done' ? 'check' : 'info'" :size="18" />
+      <Icon :name="state.toast.kind === 'error' ? 'alert' : state.toast.kind === 'done' ? 'check' : state.toast.kind === 'busy' ? 'download' : 'info'" :size="18" />
     </span>
-    <span class="text-body-2 grow-1">{{ state.toast.text }}</span>
+    <span class="text-body-2 grow-1">{{ state.toast.text }}<template v-if="state.toast.kind === 'busy' && downloading.name">... {{ busySeconds }} s</template></span>
     <button v-if="state.toast.action" type="button" popovertarget="toast" popovertargetaction="hide" class="a padding-x-4 text-body-2 font-weight-600" @click="state.toast.action.run()">{{ state.toast.action.label }}</button>
     <button type="button" popovertarget="toast" popovertargetaction="hide" class="button button-sm bg-transparent border-transparent text-muted hover-text-primary padding-x-4" aria-label="Close">
       <Icon name="close" :size="16" />

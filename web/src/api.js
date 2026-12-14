@@ -26,17 +26,19 @@ export function whenLoggedOut(fn) {
   onUnauthorized = fn
 }
 
-async function call(method, path, body) {
+async function call(method, path, body, signal) {
   let res
   try {
     res = await fetch('api/' + path, {
       method,
+      signal,
       credentials: 'same-origin',
       // The server refuses writes that aren't JSON, which stops forged requests.
       headers: method === 'GET' ? {} : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
-  } catch {
+  } catch (e) {
+    if (e?.name === 'AbortError') throw e
     throw new ApiError(0, { error: "Can't reach the server. Is it still running?" })
   }
   let data = null
@@ -91,7 +93,7 @@ export const api = {
   search: (q) => call('POST', 'search', { q }),
   processes: () => call('GET', 'processes'),
   stopProcess: (id) => call('POST', `processes/${e(id)}/stop`),
-  query: (sql, allowChanges = false, explain = false) => call('POST', 'query', { sql, ...(allowChanges && { allow_changes: true }), ...(explain && { explain: true }) }),
+  query: (sql, allowChanges = false, explain = false, signal = undefined) => call('POST', 'query', { sql, ...(allowChanges && { allow_changes: true }), ...(explain && { explain: true }) }, signal),
   // queryFile fetches every row of a reading query as a CSV or Excel file (a Blob).
   queryFile: (sql, format) => file(`query/${format}`, { sql }), // format: csv or xlsx
   // listFile fetches a table's list as filtered, every row, as a CSV or Excel file.

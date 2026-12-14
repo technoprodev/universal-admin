@@ -289,6 +289,19 @@ func (s *Store) tx(ctx context.Context, readOnly, commit bool, timeout time.Dura
 		return nil, err
 	}
 	defer conn.Close()
+	if s.db.Driver == "mysql" {
+		// When the request ends early (Stop on the query page, or the page
+		// closed), MySQL's driver only drops the connection and the server
+		// runs the query on. KILL QUERY ends it there too; the other
+		// drivers cancel on the server by themselves.
+		var id int64
+		if err := conn.QueryRowContext(ctx, "SELECT CONNECTION_ID()").Scan(&id); err == nil {
+			stop := context.AfterFunc(ctx, func() {
+				_, _ = s.db.SQL.ExecContext(context.Background(), "KILL QUERY "+strconv.FormatInt(id, 10))
+			})
+			defer stop()
+		}
+	}
 
 	opts := &sql.TxOptions{ReadOnly: readOnly}
 	if s.db.Driver == "sqlserver" {
