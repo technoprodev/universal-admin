@@ -1,7 +1,8 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, save } from '../api.js'
+import { api } from '../api.js'
+import { download } from '../download.js'
 import { state, toast, loadSchema } from '../state.js'
 import { newTable, goodName } from '../structure.js'
 import SidePanel from '../components/SidePanel.vue'
@@ -36,7 +37,7 @@ async function fullBackup() {
   backingUp.value = true
   try {
     const name = setup.value?.database.name || 'database'
-    save(await api.backupFile(), name + (setup.value?.database.backup === 'file' ? '.db' : '.sql'))
+    await download(name + (setup.value?.database.backup === 'file' ? '.db' : '.sql'), () => api.backupFile())
   } catch (e) {
     toast(e.message, 'error')
   } finally {
@@ -71,7 +72,7 @@ async function loadFile(e) {
 async function downloadSQL() {
   dumping.value = true
   try {
-    save(await api.sqlFile(), `${setup.value?.database.name || 'database'}.sql`)
+    await download(`${setup.value?.database.name || 'database'}.sql`, () => api.sqlFile())
   } catch (e) {
     toast(e.message, 'error')
   } finally {

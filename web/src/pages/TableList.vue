@@ -1,7 +1,8 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, save } from '../api.js'
+import { api } from '../api.js'
+import { download } from '../download.js'
 import { state, table, column, toast, knownLabel, fetchLabels } from '../state.js'
 import { inlineEditable, saveCell, whyNotInline } from '../inline.js'
 import { readSort, writeSort, readFilters, activeFilters, optionLabel, isEmpty } from '../format.js'
@@ -131,7 +132,8 @@ async function downloadFile(format) {
   tableMenu.value?.hidePopover()
   toast('Preparing the download. A big table can take a minute.')
   try {
-    save(await api.listFile(t.value.name, { sort: sort.value, search: search.value, filters: filters.value }, format), `${t.value.name}.${format}`)
+    const params = { sort: sort.value, search: search.value, filters: filters.value }
+    await download(`${t.value.name}.${format}`, () => api.listFile(t.value.name, params, format))
   } catch (e) {
     toast(e.message, 'error')
   }
@@ -142,7 +144,7 @@ async function downloadSQL() {
   tableMenu.value?.hidePopover()
   toast('Preparing the download. A big table can take a minute.')
   try {
-    save(await api.sqlFile(t.value.name), `${t.value.name}.sql`)
+    await download(`${t.value.name}.sql`, () => api.sqlFile(t.value.name))
   } catch (e) {
     toast(e.message, 'error')
   }

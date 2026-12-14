@@ -1,7 +1,8 @@
 <script setup>
 import { computed, reactive, ref, watch, nextTick, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, save } from '../api.js'
+import { api } from '../api.js'
+import { download as startDownload, downloading } from '../download.js'
 import { state, toast } from '../state.js'
 import { statements, statementAt, suggest, writeFor } from '../sql.js'
 import PageHeader from '../components/PageHeader.vue'
@@ -52,7 +53,7 @@ const openId = ref(tabs.value.some((t) => t.id === saved.open) ? saved.open : ta
 const tab = computed(() => tabs.value.find((t) => t.id === openId.value) || tabs.value[0])
 const script = computed({ get: () => tab.value.script, set: (v) => (tab.value.script = v) })
 
-const blank = () => ({ result: null, error: '', ran: '', explained: false, running: false, only: '' })
+const blank = () => ({ result: null, error: '', ran: '', explained: false, running: false, only: '', stop: null, since: 0, stopped: false })
 const outcomes = reactive(Object.fromEntries(tabs.value.map((t) => [t.id, blank()])))
 const o = computed(() => outcomes[tab.value.id])
 // History: the last 100 runs, newest first, each { sql, at, ms, rows,
@@ -125,6 +126,10 @@ async function stopProcess(p) {
   loadProcesses()
 }
 const result = computed(() => o.value.result)
+// How long the open tab's query has been running, in whole seconds.
+const tick = ref(Date.now())
+setInterval(() => o.value?.running && (tick.value = Date.now()), 1000)
+const runningFor = computed(() => Math.max(0, Math.round((tick.value - (o.value?.since || tick.value)) / 1000)))
 const error = computed(() => o.value.error)
 const running = computed(() => o.value.running)
 const fileInput = ref(null)
@@ -263,12 +268,23 @@ async function run(sql, allowChanges = false, explain = false, out = o.value) {
   out.error = ''
   out.ran = sql
   out.explained = explain
+  out.stopped = false
+  // Stop ends the request, and the server ends the query in the database.
+  const stopper = new AbortController()
+  out.stop = () => stopper.abort()
+  out.since = Date.now()
   try {
-    out.result = await api.query(sql, allowChanges, explain)
+    out.result = await api.query(sql, allowChanges, explain, stopper.signal)
     const r = out.result
     if (!explain) remember(sql, { ms: r.took_ms, ...(r.changed != null ? { changed: r.changed } : { rows: r.rows?.length ?? 0 }) })
     return true
   } catch (e) {
+    if (e?.name === 'AbortError') {
+      out.result = null
+      out.stopped = true
+      out.error = 'Stopped. The database ended the query.'
+      return false
+    }
     if (e.needsConfirm && !allowChanges) {
       out.running = false
       const ok = await confirm.value.ask('Change data?', "This query changes data, with your account's rights:", 'Run it', true, '', sql)
@@ -280,6 +296,7 @@ async function run(sql, allowChanges = false, explain = false, out = o.value) {
     return false
   } finally {
     out.running = false
+    out.stop = null
   }
 }
 
@@ -325,7 +342,7 @@ async function runAll() {
   const out = o.value
   for (const [i, st] of list.entries()) {
     if (!(await run(st.text, false, false, out))) {
-      if (list.length > 1 && out.error) out.error = `Statement ${i + 1} of ${list.length}: ${out.error}`
+      if (list.length > 1 && out.error) out.error = `Statement ${i + 1} of ${list.length}: ${out.error}${out.stopped ? ' The statements after it didn\'t run.' : ''}`
       return
     }
   }
@@ -409,7 +426,7 @@ async function download(format) {
   if (!sql) return toast('Nothing to download: run a query first.')
   toast('Preparing the download. Many rows can take a minute.')
   try {
-    save(await api.queryFile(sql, format), `query.${format}`)
+    await startDownload(`query.${format}`, () => api.queryFile(sql, format))
   } catch (e) {
     toast(e.message, 'error')
   }
@@ -562,7 +579,10 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
       <div class="flex flex-items-center flex-gap-8 margin-left-auto">
         <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" :disabled="running" title="How the database would run it, without running it" @click="explainCurrent">Explain</button>
         <button type="button" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface padding-x-12" :disabled="running" @click="runAll">Run all</button>
-        <button type="button" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" :disabled="running" @click="runCurrent">
+        <button v-if="running" type="button" class="button button-sm bg-raised border-subtle text-red-dark-1 hover-bg-surface font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" title="End the query in the database" @click="o.stop?.()">
+          <Icon name="close" :size="14" /> Stop
+        </button>
+        <button type="button" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 flex flex-items-center flex-gap-4 padding-x-12" v-else @click="runCurrent">
           <Icon name="play" :size="14" /> Run
         </button>
       </div>
@@ -578,14 +598,14 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
 
     <div v-show="below === 'result'">
     <p v-if="!running && o.only && (error || result)" class="text-body-3 text-secondary margin-bottom-8">{{ o.only }}</p>
-    <p v-if="running" class="text-body-2 text-muted">Running...</p>
+    <p v-if="running" class="text-body-2 text-muted">Running... {{ runningFor }} s</p>
     <div v-else-if="error" class="bg-red-light-1 text-red-dark-1 border border-subtle rounded-8 padding-x-16 padding-y-12 margin-bottom-16 text-body-2 text-pre-wrap" data-mono>{{ error }}</div>
     <template v-else-if="result">
       <div class="flex flex-items-center flex-gap-8 margin-bottom-8">
         <p class="grow-1 min-width-0 text-body-3 text-muted">{{ summary }}</p>
         <template v-if="result.rows?.length && !o.explained">
           <button type="button" popovertarget="download-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface flex flex-items-center flex-gap-4 padding-x-12 shrink-0">
-            <Icon name="download" :size="14" /> Download <Icon name="down" :size="12" class="text-muted" />
+            <Icon name="download" :size="14" /> {{ downloading.name ? 'Preparing...' : 'Download' }} <Icon name="down" :size="12" class="text-muted" />
           </button>
           <div id="download-menu" ref="downloadMenu" popover class="menu menu-end padding-4 bg-raised border border-subtle rounded-8 shadow-3">
             <button v-for="[f, word] in [['xlsx', 'Excel'], ['csv', 'CSV']]" :key="f" type="button" class="flex flex-items-center flex-gap-8 width-100 text-left bg-transparent border-none padding-x-12 padding-y-8 rounded-4 cursor-pointer text-body-2 text-primary hover-bg-surface text-nowrap" @click="downloadMenu?.hidePopover(); download(f)">
