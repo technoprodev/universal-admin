@@ -223,14 +223,11 @@ async function logout() {
           </router-link>
           <!-- One card at the foot: who's logged in (or that nobody logs in),
                the version for whoever reports a problem, and Log out. In dev
-               mode a DEV tag sits on the circle's lower edge. -->
+               mode, "dev" in grey after the name. -->
           <div class="flex flex-items-center flex-gap-8 margin-top-4 padding-8 rounded-8 bg-surface">
-            <span class="relative shrink-0">
-              <span class="inline-flex flex-items-center flex-justify-center circle bg-primary-light-1 text-primary-1" style="width: 32px; height: 32px" aria-hidden="true"><Icon name="user" :size="20" /></span>
-              <span v-if="state.session?.dev" class="absolute padding-x-4 rounded-4 bg-amber-light-1 text-amber-dark-1 text-body-4 font-weight-700" style="bottom: -5px; left: 50%; transform: translateX(-50%); line-height: 12px" title="Dev mode: everything the guesses hide is shown, every change is allowed, and only this machine can open it">DEV</span>
-            </span>
+            <span class="inline-flex flex-items-center flex-justify-center shrink-0 circle bg-primary-light-1 text-primary-1" style="width: 32px; height: 32px" aria-hidden="true"><Icon name="user" :size="20" /></span>
             <div class="grow-1 min-width-0">
-              <span class="block text-body-2 font-weight-600 text-primary text-nowrap text-ellipsis">{{ state.session?.user || 'No login' }}</span>
+              <span class="block text-body-2 text-nowrap text-ellipsis"><span class="font-weight-600 text-primary">{{ state.session?.user || 'No login' }}</span><span v-if="state.session?.dev" class="text-muted" title="Dev mode: everything the guesses hide is shown, every change is allowed, and only this machine can open it"> dev</span></span>
               <a href="https://universaladmin.dev/" target="_blank" rel="noopener" class="a a-color-reset block text-body-4 text-muted hover-text-primary text-nowrap text-ellipsis">Universal Admin {{ state.session?.version && state.session.version !== 'dev' ? 'v' + state.session.version : state.session?.version || '' }}</a>
             </div>
             <button v-if="state.session?.user" type="button" class="inline-flex flex-items-center flex-justify-center shrink-0 size-32px rounded-4 bg-transparent border-none cursor-pointer text-secondary hover-bg-raised hover-text-primary" aria-label="Log out" title="Log out" @click="logout">
