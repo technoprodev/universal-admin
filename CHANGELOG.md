@@ -2,6 +2,10 @@
 
 Each release's notes. The release workflow publishes a version's section as its notes on GitHub, so each version gets a `## <version>` heading.
 
+## Unreleased
+
+- While a message showed at the bottom (Done., Copied, a closed tab with Undo), a tap anywhere on a phone did nothing for up to 8 seconds: adding or closing a query tab took several tries. Taps work at once again.
+
 ## 1.8.1
 
 - MySQL refuses a value that doesn't fit, as PostgreSQL and SQL Server do: on a server without strict mode, changing a column holding 100000 to SMALLINT used to clip it to 32767 without a word; now the change is refused and nothing changes. Every MySQL connection adds strict mode to the server's own modes (an address that sets `sql_mode` keeps its own).
