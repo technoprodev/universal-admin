@@ -53,7 +53,7 @@ const openId = ref(tabs.value.some((t) => t.id === saved.open) ? saved.open : ta
 const tab = computed(() => tabs.value.find((t) => t.id === openId.value) || tabs.value[0])
 const script = computed({ get: () => tab.value.script, set: (v) => (tab.value.script = v) })
 
-const blank = () => ({ result: null, error: '', ran: '', explained: false, running: false, only: '', stop: null, since: 0, stopped: false })
+const blank = () => ({ result: null, error: '', ran: '', explained: false, running: false, only: '', stop: null, since: 0, stopped: false, slow: false })
 const outcomes = reactive(Object.fromEntries(tabs.value.map((t) => [t.id, blank()])))
 const o = computed(() => outcomes[tab.value.id])
 // History: the last 100 runs, newest first, each { sql, at, ms, rows,
@@ -273,6 +273,10 @@ async function run(sql, allowChanges = false, explain = false, out = o.value) {
   const stopper = new AbortController()
   out.stop = () => stopper.abort()
   out.since = Date.now()
+  // A quick run swaps the old result for the new one; only one that takes
+  // a moment shows Running instead, so a fast query doesn't blink.
+  out.slow = false
+  const slowTimer = setTimeout(() => (out.slow = true), 300)
   try {
     out.result = await api.query(sql, allowChanges, explain, stopper.signal)
     const r = out.result
@@ -295,7 +299,9 @@ async function run(sql, allowChanges = false, explain = false, out = o.value) {
     if (!explain) remember(sql, { error: e.message })
     return false
   } finally {
+    clearTimeout(slowTimer)
     out.running = false
+    out.slow = false
     out.stop = null
   }
 }
@@ -600,7 +606,7 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
     <p v-if="!running && o.only && (error || result)" class="text-body-3 text-secondary margin-bottom-8">{{ o.only }}</p>
     <!-- While running and once done, the status line is the same row at the
          same height and size, so nothing jumps when the rows arrive. -->
-    <div v-if="running" class="flex flex-items-center flex-gap-8 margin-bottom-8">
+    <div v-if="running && (o.slow || !result)" class="flex flex-items-center flex-gap-8 margin-bottom-8">
       <p class="grow-1 min-width-0 text-body-3 text-muted">Running... {{ runningFor }} s</p>
       <span class="button button-sm" style="visibility: hidden; width: 0; padding-left: 0; padding-right: 0; border-left-width: 0; border-right-width: 0; overflow: hidden" aria-hidden="true">&#8203;</span>
     </div>
