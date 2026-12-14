@@ -598,7 +598,12 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
 
     <div v-show="below === 'result'">
     <p v-if="!running && o.only && (error || result)" class="text-body-3 text-secondary margin-bottom-8">{{ o.only }}</p>
-    <p v-if="running" class="text-body-2 text-muted">Running... {{ runningFor }} s</p>
+    <!-- While running and once done, the status line is the same row at the
+         same height and size, so nothing jumps when the rows arrive. -->
+    <div v-if="running" class="flex flex-items-center flex-gap-8 margin-bottom-8">
+      <p class="grow-1 min-width-0 text-body-3 text-muted">Running... {{ runningFor }} s</p>
+      <span class="button button-sm" style="visibility: hidden; width: 0; padding-left: 0; padding-right: 0; border-left-width: 0; border-right-width: 0; overflow: hidden" aria-hidden="true">&#8203;</span>
+    </div>
     <div v-else-if="error" class="bg-red-light-1 text-red-dark-1 border border-subtle rounded-8 padding-x-16 padding-y-12 margin-bottom-16 text-body-2 text-pre-wrap" data-mono>{{ error }}</div>
     <template v-else-if="result">
       <div class="flex flex-items-center flex-gap-8 margin-bottom-8">
@@ -613,6 +618,7 @@ const firstLine = (sql) => sql.split('\n').find((l) => l.trim()) || sql
             </button>
           </div>
         </template>
+        <span v-else class="button button-sm" style="visibility: hidden; width: 0; padding-left: 0; padding-right: 0; border-left-width: 0; border-right-width: 0; overflow: hidden" aria-hidden="true">&#8203;</span>
       </div>
       <div v-if="result.columns.length" class="relative overflow-x-auto bg-raised border border-subtle rounded-8 margin-bottom-16" tabindex="0" role="region" aria-label="Query result" style="max-height: 60vh">
         <table class="table table-compact text-body-2">
