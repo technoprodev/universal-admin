@@ -4,6 +4,7 @@ Each release's notes. The release workflow publishes a version's section as its 
 
 ## Unreleased
 
+- MySQL refuses a value that doesn't fit, as PostgreSQL and SQL Server do: on a server without strict mode, changing a column holding 100000 to SMALLINT used to clip it to 32767 without a word; now the change is refused and nothing changes. Every MySQL connection adds strict mode to the server's own modes (an address that sets `sql_mode` keeps its own).
 - On the Setup page, a long table or index name wraps onto the next line on a phone instead of running off the edge or being cut.
 
 ## 1.8.0
