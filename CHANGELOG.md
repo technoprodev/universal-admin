@@ -2,7 +2,7 @@
 
 Each release's notes. The release workflow publishes a version's section as its notes on GitHub, so each version gets a `## <version>` heading.
 
-## Unreleased
+## 1.8.2
 
 - While a message showed at the bottom (Done., Copied, a closed tab with Undo), a tap anywhere on a phone did nothing for up to 8 seconds: adding or closing a query tab took several tries. Taps work at once again.
 
