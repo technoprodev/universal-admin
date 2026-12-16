@@ -223,58 +223,58 @@
   <section id="features" class="container-1320 padding-x-24 padding-x-16-sm padding-y-60">
     <h2 class="h4 font-weight-700 text-primary text-center margin-bottom-32">What you get</h2>
     <h3 class="text-body-1 font-weight-700 text-secondary margin-bottom-16">Browse and edit</h3>
-    <!-- Each point is its picture, a title and one line; web/scripts/site-shots.mjs takes the pictures. -->
+    <!-- Each point is a title, one line, then its picture, with more space between points than inside one, so a picture reads as its own point's; in a row, the captions take the same height, so the pictures line up. web/scripts/site-shots.mjs takes the pictures. -->
     <div class="flex flex-wrap flex-gutter-16">
-      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
-        <img src="images/filters.png" width="1280" height="800" alt="The filters panel: assignee and title, and the state choices with how many rows each has" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
-        <figcaption><span class="block text-body-1 font-weight-700 text-primary">Filters by name, not id</span><span class="text-body-2 text-secondary">Each choice shows how many rows it has. Download what you see to Excel.</span></figcaption>
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-48 flex flex-column">
+        <figcaption class="block grow-1 margin-bottom-12"><span class="block text-body-1 font-weight-700 text-primary">Filters by name, not id</span><span class="text-body-2 text-secondary">Each choice shows how many rows it has. Download what you see to Excel.</span></figcaption>
+        <img src="images/filters.png" width="1280" height="800" alt="The filters panel: assignee and title, and the state choices with how many rows each has" loading="lazy" class="rounded-8 border border-subtle shadow-2">
       </figure>
-      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
-        <img src="images/links.png" width="1280" height="800" alt="An owner field: typing 'a' lists people by name" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
-        <figcaption><span class="block text-body-1 font-weight-700 text-primary">Links show names</span><span class="text-body-2 text-secondary">Pick a row by its name, as you type.</span></figcaption>
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-48 flex flex-column">
+        <figcaption class="block grow-1 margin-bottom-12"><span class="block text-body-1 font-weight-700 text-primary">Links show names</span><span class="text-body-2 text-secondary">Pick a row by its name, as you type.</span></figcaption>
+        <img src="images/links.png" width="1280" height="800" alt="An owner field: typing 'a' lists people by name" loading="lazy" class="rounded-8 border border-subtle shadow-2">
       </figure>
-      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
-        <img src="images/tabs.png" width="1280" height="800" alt="A project's page: its form, and below it, marked, tabs of its tasks and its people with their counts" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
-        <figcaption><span class="block text-body-1 font-weight-700 text-primary">Linked rows in tabs</span><span class="text-body-2 text-secondary">With counts, and Add fills the link in.</span></figcaption>
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-48 flex flex-column">
+        <figcaption class="block grow-1 margin-bottom-12"><span class="block text-body-1 font-weight-700 text-primary">Linked rows in tabs</span><span class="text-body-2 text-secondary">With counts, and Add fills the link in.</span></figcaption>
+        <img src="images/tabs.png" width="1280" height="800" alt="A project's page: its form, and below it, marked, tabs of its tasks and its people with their counts" loading="lazy" class="rounded-8 border border-subtle shadow-2">
       </figure>
-      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
-        <img src="images/inline.png" width="1280" height="800" alt="A list with one title being changed in its cell" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
-        <figcaption><span class="block text-body-1 font-weight-700 text-primary">Change a cell in place</span><span class="text-body-2 text-secondary">Double-click, type, Enter.</span></figcaption>
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-48 flex flex-column">
+        <figcaption class="block grow-1 margin-bottom-12"><span class="block text-body-1 font-weight-700 text-primary">Change a cell in place</span><span class="text-body-2 text-secondary">Double-click, type, Enter.</span></figcaption>
+        <img src="images/inline.png" width="1280" height="800" alt="A list with one title being changed in its cell" loading="lazy" class="rounded-8 border border-subtle shadow-2">
       </figure>
-      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
-        <img src="images/bulk.png" width="1280" height="800" alt="Three projects selected, and the bar that appears, marked: Change and Delete for all three" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
-        <figcaption><span class="block text-body-1 font-weight-700 text-primary">Many rows at once</span><span class="text-body-2 text-secondary">Set one value on all of them, or delete them.</span></figcaption>
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-48 flex flex-column">
+        <figcaption class="block grow-1 margin-bottom-12"><span class="block text-body-1 font-weight-700 text-primary">Many rows at once</span><span class="text-body-2 text-secondary">Set one value on all of them, or delete them.</span></figcaption>
+        <img src="images/bulk.png" width="1280" height="800" alt="Three projects selected, and the bar that appears, marked: Change and Delete for all three" loading="lazy" class="rounded-8 border border-subtle shadow-2">
       </figure>
-      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
-        <img src="images/views.png" width="1280" height="800" alt="A grouped view: tasks, sum and average of hours per state" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
-        <figcaption><span class="block text-body-1 font-weight-700 text-primary">Views with totals</span><span class="text-body-2 text-secondary">Joins and sums, named in the config.</span></figcaption>
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-48 flex flex-column">
+        <figcaption class="block grow-1 margin-bottom-12"><span class="block text-body-1 font-weight-700 text-primary">Views with totals</span><span class="text-body-2 text-secondary">Joins and sums, named in the config.</span></figcaption>
+        <img src="images/views.png" width="1280" height="800" alt="A grouped view: tasks, sum and average of hours per state" loading="lazy" class="rounded-8 border border-subtle shadow-2">
       </figure>
-      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
-        <img src="images/login.png" width="1280" height="800" alt="The login page, asking for a database account" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
-        <figcaption><span class="block text-body-1 font-weight-700 text-primary">Your database's accounts</span><span class="text-body-2 text-secondary">Its rights decide who sees what.</span></figcaption>
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-48 flex flex-column">
+        <figcaption class="block grow-1 margin-bottom-12"><span class="block text-body-1 font-weight-700 text-primary">Your database's accounts</span><span class="text-body-2 text-secondary">Its rights decide who sees what.</span></figcaption>
+        <img src="images/login.png" width="1280" height="800" alt="The login page, asking for a database account" loading="lazy" class="rounded-8 border border-subtle shadow-2">
       </figure>
-      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
-        <img src="images/search.png" width="1280" height="800" alt="The home page's search box with 'mobile' typed, and matches from several tables, each under its table's name" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
-        <figcaption><span class="block text-body-1 font-weight-700 text-primary">Search everything</span><span class="text-body-2 text-secondary">One box, every table, by name.</span></figcaption>
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-48 flex flex-column">
+        <figcaption class="block grow-1 margin-bottom-12"><span class="block text-body-1 font-weight-700 text-primary">Search everything</span><span class="text-body-2 text-secondary">One box, every table, by name.</span></figcaption>
+        <img src="images/search.png" width="1280" height="800" alt="The home page's search box with 'mobile' typed, and matches from several tables, each under its table's name" loading="lazy" class="rounded-8 border border-subtle shadow-2">
       </figure>
     </div>
     <h3 class="text-body-1 font-weight-700 text-secondary margin-top-16 margin-bottom-16">A database tool</h3>
     <div class="flex flex-wrap flex-gutter-16">
-      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
-        <img src="images/diagram.png" width="900" height="563" alt="The diagram: every table as a box of its columns, with a line for each link" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
-        <figcaption><span class="block text-body-1 font-weight-700 text-primary">A diagram of your tables</span><span class="text-body-2 text-secondary">Every link drawn; pick tables and follow them a step or two out.</span></figcaption>
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-48 flex flex-column">
+        <figcaption class="block grow-1 margin-bottom-12"><span class="block text-body-1 font-weight-700 text-primary">A diagram of your tables</span><span class="text-body-2 text-secondary">Every link drawn; pick tables and follow them a step or two out.</span></figcaption>
+        <img src="images/diagram.png" width="900" height="563" alt="The diagram: every table as a box of its columns, with a line for each link" loading="lazy" class="rounded-8 border border-subtle shadow-2">
       </figure>
-      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
-        <img src="images/structure.png" width="900" height="563" alt="A table's structure page, with Add a column open and the SQL it will run" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
-        <figcaption><span class="block text-body-1 font-weight-700 text-primary">Change the structure</span><span class="text-body-2 text-secondary">Add, rename or retype columns and indexes. Each change shows its SQL first.</span></figcaption>
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-48 flex flex-column">
+        <figcaption class="block grow-1 margin-bottom-12"><span class="block text-body-1 font-weight-700 text-primary">Change the structure</span><span class="text-body-2 text-secondary">Add, rename or retype columns and indexes. Each change shows its SQL first.</span></figcaption>
+        <img src="images/structure.png" width="900" height="563" alt="A table's structure page, with Add a column open and the SQL it will run" loading="lazy" class="rounded-8 border border-subtle shadow-2">
       </figure>
-      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
-        <img src="images/query.png" width="1280" height="800" alt="The query page: two tabs, a query and its result" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
-        <figcaption><span class="block text-body-1 font-weight-700 text-primary">SQL in tabs</span><span class="text-body-2 text-secondary">Table and column names suggested as you type. Read-only unless you allow changes.</span></figcaption>
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-48 flex flex-column">
+        <figcaption class="block grow-1 margin-bottom-12"><span class="block text-body-1 font-weight-700 text-primary">SQL in tabs</span><span class="text-body-2 text-secondary">Table and column names suggested as you type. Read-only unless you allow changes.</span></figcaption>
+        <img src="images/query.png" width="1280" height="800" alt="The query page: two tabs, a query and its result" loading="lazy" class="rounded-8 border border-subtle shadow-2">
       </figure>
-      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-32">
-        <img src="images/backup.png" width="960" height="600" alt="The Setup page's buttons: Load a .sql file, New table, Download as SQL, Full backup (pg_dump)" loading="lazy" class="rounded-8 border border-subtle shadow-2 margin-bottom-12">
-        <figcaption><span class="block text-body-1 font-weight-700 text-primary">SQL in and out, and backups</span><span class="text-body-2 text-secondary">A table or the whole database as SQL, loaded back in one go, or a full backup with pg_dump.</span></figcaption>
+      <figure class="width-1-3 width-50-md width-100-sm margin-0 margin-bottom-48 flex flex-column">
+        <figcaption class="block grow-1 margin-bottom-12"><span class="block text-body-1 font-weight-700 text-primary">SQL in and out, and backups</span><span class="text-body-2 text-secondary">A table or the whole database as SQL, loaded back in one go, or a full backup with pg_dump.</span></figcaption>
+        <img src="images/backup.png" width="960" height="600" alt="The Setup page's buttons: Load a .sql file, New table, Download as SQL, Full backup (pg_dump)" loading="lazy" class="rounded-8 border border-subtle shadow-2">
       </figure>
     </div>
   </section>
