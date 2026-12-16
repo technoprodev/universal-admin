@@ -2,7 +2,7 @@
 
 Each release's notes. The release workflow publishes a version's section as its notes on GitHub, so each version gets a `## <version>` heading.
 
-## Unreleased
+## 1.8.4
 
 - Running a query again keeps the last result on screen until the new one arrives; Running shows only when it takes longer than 0.3 s, so a fast query no longer makes the table and Download blink.
 - The query page's status line keeps its place and size from Running to the result, so the result doesn't jump 8px when it arrives.
