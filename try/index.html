@@ -116,7 +116,12 @@
   </div>
 </header>
 
-<p id="reopening" class="text-body-2 text-secondary text-center padding-y-60" role="status"></p>
+<div id="reopening" class="text-center padding-y-60 padding-x-16" role="status">
+  <p id="reopening-what" class="text-body-2 text-secondary"></p>
+  <!-- The step it's on, so a slow or stalled download shows where it is. -->
+  <p id="reopening-step" class="text-body-3 text-muted margin-top-8"></p>
+  <p id="reopening-slow" class="text-body-3 text-secondary margin-top-16" hidden>This is taking longer than it should. <a href="" class="a text-primary-1 font-weight-600">Try again</a></p>
+</div>
 <main id="start" class="container-960 padding-x-24 padding-x-16-sm padding-y-60 padding-y-40-sm">
   <h1 class="h3 h4-sm font-weight-700 text-primary text-center margin-bottom-12">Open your SQLite file</h1>
   <p class="text-body-1 text-secondary text-center margin-bottom-32" style="max-width: 640px; margin-left: auto; margin-right: auto">The real Universal Admin, built to run in your browser. Your file opens right here: nothing is uploaded and nothing is installed.</p>
@@ -152,7 +157,7 @@
 import sqlite3InitModule from './sqlite/index.mjs'
 
 const $ = (id) => document.getElementById(id)
-const say = (text) => { $('status').textContent = text }
+const say = (text) => { $('status').textContent = text; $('reopening-step').textContent = text }
 let sqlite3, db, fileName, startChanges = 0
 
 // The open copy is kept in this browser's private storage (OPFS), so a
@@ -363,12 +368,19 @@ $('sample').onclick = (e) => { e.preventDefault(); openSample('kopi') }
 $('demo').onchange = (e) => { location.href = '?sample=' + e.target.value }
 const asked = new URLSearchParams(location.search).get('sample')
 if (asked && samples[asked]) {
-  $('reopening').textContent = `Opening the ${$('demo').querySelector(`option[value="${asked}"]`).textContent} sample...`
+  $('reopening-what').textContent = `Opening the ${$('demo').querySelector(`option[value="${asked}"]`).textContent} sample...`
+  watchReopening()
   openSample(asked)
 } else if (document.documentElement.dataset.reopening === 'sample') delete document.documentElement.dataset.reopening
 else if (document.documentElement.dataset.reopening) {
-  $('reopening').textContent = `Reopening ${document.documentElement.dataset.reopening}...`
+  $('reopening-what').textContent = `Reopening ${document.documentElement.dataset.reopening}...`
+  watchReopening()
   kept().then((k) => { if (k) open(k.bytes, k.name); else delete document.documentElement.dataset.reopening })
+}
+// A download that stalls (a weak mobile signal) neither finishes nor fails:
+// after a while the page says so and offers to start again.
+function watchReopening() {
+  setTimeout(() => { if (document.documentElement.dataset.reopening) $('reopening-slow').hidden = false }, 25000)
 }
 const drop = $('drop')
 drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over') }
