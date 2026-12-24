@@ -1,0 +1,15 @@
+{
+  "name": "universal-admin",
+  "description": "Teaches Claude to give a database a web admin with Universal Admin: install it, run it, write its config, and connect an AI tool to the database read-only through MCP.",
+  "homepage": "https://universaladmin.dev",
+  "repository": "https://github.com/technoprodev/universal-admin",
+  "license": "MIT",
+  "skills": [
+    "./ai/"
+  ],
+  "author": {
+    "name": "Fandy Pradana",
+    "url": "https://github.com/prafandy"
+  },
+  "icon": "./.claude-plugin/icon.png"
+}
