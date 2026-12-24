@@ -2,6 +2,10 @@
 
 Each release's notes. The release workflow publishes a version's section as its notes on GitHub, so each version gets a `## <version>` heading.
 
+## Unreleased
+
+- A Claude Code plugin from the repo itself: `/plugin install universal-admin --marketplace technoprodev/universal-admin` teaches Claude to install Universal Admin, run it against a database, write its config and connect it over MCP.
+
 ## 1.8.4
 
 - Running a query again keeps the last result on screen until the new one arrives; Running shows only when it takes longer than 0.3 s, so a fast query no longer makes the table and Download blink.

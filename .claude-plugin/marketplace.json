@@ -1,0 +1,15 @@
+{
+  "name": "universal-admin",
+  "description": "Universal Admin for Claude Code: a plugin that teaches Claude to set up a web admin for any SQLite, MySQL, PostgreSQL or SQL Server database.",
+  "owner": {
+    "name": "Universal Admin",
+    "url": "https://universaladmin.dev"
+  },
+  "plugins": [
+    {
+      "name": "universal-admin",
+      "source": "./",
+      "description": "Teaches Claude to give a database a web admin with Universal Admin: install it, run it, write its config, and connect an AI tool to the database read-only through MCP."
+    }
+  ]
+}

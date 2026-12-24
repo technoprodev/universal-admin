@@ -250,6 +250,17 @@ claude mcp add shop -- /path/to/universal-admin mcp --db postgres://ai_reader:pw
 
 With a config file, add `--config config.yaml`: its labels, hidden tables and columns, and `query: off` (no SQL at all) apply. Hidden columns are hidden from lists, not from SQL: to keep the AI from reading a column, take the account's right to it away.
 
+
+### Claude Code plugin
+
+To have Claude Code set Universal Admin up for you (install it, run it against your database, write its config, connect it over MCP), add its plugin:
+
+```
+/plugin install universal-admin --marketplace technoprodev/universal-admin
+```
+
+On an older Claude Code, the same in two steps: `/plugin marketplace add technoprodev/universal-admin`, then `/plugin install universal-admin@universal-admin`.
+
 ## Running it on a server
 
 It's one program: copy the binary and the config, and start it as a service.
