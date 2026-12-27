@@ -4,6 +4,7 @@ Each release's notes. The release workflow publishes a version's section as its 
 
 ## Unreleased
 
+- Built on Alloy CSS 1.6.0: fields the browser fills in for you (a saved login) keep the app's own colours.
 - A Claude Code plugin from the repo itself: `/plugin install universal-admin --marketplace technoprodev/universal-admin` teaches Claude to install Universal Admin, run it against a database, write its config and connect it over MCP.
 
 ## 1.8.4

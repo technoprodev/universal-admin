@@ -168,7 +168,7 @@ test('the query page runs the statement under the cursor and keeps the script', 
   await page.getByLabel('SQL').fill('DELETE FROM orders')
   await page.getByRole('button', { name: 'Run', exact: true }).click()
   await expect(page.getByText(/can only read/)).toBeVisible()
-  await expect(page.locator('summary', { hasText: 'Recent queries' })).toBeVisible()
+  await expect(page.locator('label.tab', { hasText: 'History' })).toContainText(/History\s*\d/) // the run is in the history
   expect(errors).toEqual([])
 })
 
@@ -358,7 +358,7 @@ test('"Add" in a tab of linked rows starts a new row pointing back', async ({ pa
   await login(page)
   await page.goto('t/customers/r/2')
   await page.locator('label.tab', { hasText: 'Orders (Customer)' }).click()
-  await page.locator('.panel:visible').getByRole('link', { name: 'Add' }).click()
+  await page.locator('[data-tab-panel]:visible').getByRole('link', { name: 'Add' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('New Order')
   await expect(page.locator('#in-customer_id')).toHaveValue('budi@x.com')
   await page.locator('#in-total').fill('12.50')
@@ -375,7 +375,7 @@ test('a row opened from a tab goes back to that tab', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('budi@x.com')
   await page.locator('label.tab', { hasText: 'Orders (Customer)' }).click()
   await expect(page).toHaveURL(/tab=orders\.customer_id/)
-  await page.locator('.panel:visible tbody tr').first().locator('td').nth(1).click()
+  await page.locator('[data-tab-panel]:visible tbody tr').first().locator('td').nth(1).click()
   await expect(page).toHaveURL(/\/t\/orders\/r\/.*from=/)
   const back = page.getByRole('link', { name: 'Back to budi@x.com' })
   await expect(back).toBeVisible()

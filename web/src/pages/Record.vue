@@ -393,7 +393,7 @@ onBeforeRouteLeave(() => {
           <!-- The open tab's panel is shown here, not by Alloy's CSS tabs:
                those cover 12 tabs, and a table many others point to has more
                (a user with 39). -->
-          <div v-for="(r, i) in t.related" v-show="i === openTab" :key="'p-' + r.table + r.via" class="padding-y-16">
+          <div v-for="(r, i) in t.related" v-show="i === openTab" :key="'p-' + r.table + r.via" class="padding-y-16" data-tab-panel>
             <RelatedList v-if="seenTabs.has(i)" :related="r" :parent-id="row.id" :expected="countOf(r)" />
           </div>
         </div>

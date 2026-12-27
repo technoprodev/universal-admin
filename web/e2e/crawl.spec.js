@@ -42,7 +42,7 @@ test('every table, record, link and tab opens a real page', async ({ page }) => 
       // The tab's name, then how many rows it has.
       const exact = new RegExp('^' + r.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[\\d,]*$')
       await page.locator('label.tab', { hasText: exact }).click()
-      const panel = page.locator('.panel:visible')
+      const panel = page.locator('[data-tab-panel]:visible')
       await expect(panel.getByText(/\d+ rows?|yet\./).first()).toBeVisible()
       await expectRealPage(page, `the ${r.label} tab of ${record}`)
     }
@@ -53,9 +53,9 @@ test('every table, record, link and tab opens a real page', async ({ page }) => 
   await page.goto('setup')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Setup')
   const setup = await (await page.request.get('api/setup')).json()
-  // The facts, how types are read, the YAML, then every table, hidden ones too
-  // (each view's folded SQL aside).
-  await expect(page.locator('main details').filter({ hasNotText: 'Show the SQL' })).toHaveCount(3 + setup.tables.length)
+  // The facts, how types are read, the YAML, every table, hidden ones too,
+  // and the procedures and triggers (each view's folded SQL aside).
+  await expect(page.locator('main details').filter({ hasNotText: 'Show the SQL' })).toHaveCount(4 + setup.tables.length)
   await expectRealPage(page, 'the Setup page')
 
   for (const v of schema.views) {
