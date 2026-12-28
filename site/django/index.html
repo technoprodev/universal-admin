@@ -94,6 +94,7 @@
       <a href="/deploy/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Deploy</a>
       <a href="/adminer/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Coming from Adminer</a>
       <a href="/dbeaver/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Coming from DBeaver</a>
+      <a href="/phpmyadmin/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Coming from phpMyAdmin</a>
       <a href="/security/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">How logins stay safe</a>
       <a href="https://github.com/technoprodev/universal-admin" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">GitHub</a>
     </nav>
@@ -109,10 +110,10 @@
   <pre class="bg-inverse text-inverse rounded-8 padding-20 margin-bottom-16"><code>./universal-admin --db sqlite:./db.sqlite3
 ./universal-admin --db postgres://localhost/mysite</code></pre>
   <h2 class="h5 font-weight-700 text-primary margin-top-40 margin-bottom-12">What it reads from a Django project</h2>
-  <div class="overflow-x-auto border border-subtle rounded-8 margin-bottom-24" tabindex="0" role="region" aria-label="It sees">
-        <table class="table table-compact text-body-2" style="min-width: 520px">
+  <div class="border border-subtle rounded-8 margin-bottom-24" role="region" aria-label="It sees">
+        <table class="table table-compact table-stack-sm text-body-2">
           <thead><tr><th class="text-left text-body-3 font-weight-500 text-muted">It sees</th><th class="text-left text-body-3 font-weight-500 text-muted">It does</th></tr></thead>
-          <tbody class="text-secondary"><tr><td class="text-primary">A <code>ForeignKey</code> (<code>question_id</code>)</td><td>A link that shows the question's text; the question's page gets a tab of its choices, with a count</td></tr><tr><td class="text-primary"><code>auth_user.password</code></td><td>Hidden: never read, never written</td></tr><tr><td class="text-primary"><code>django_migrations</code>, <code>django_session</code>, <code>django_content_type</code>, <code>django_admin_log</code></td><td>Hidden</td></tr><tr><td class="text-primary">Tables named <code>app_model</code> (<code>polls_choice</code>)</td><td>Labelled "Polls choice"; one line of config renames it</td></tr></tbody>
+          <tbody class="text-secondary"><tr><td class="width-1-3 width-100-sm text-primary font-weight-600">A <code>ForeignKey</code> (<code>question_id</code>)</td><td class="width-100-sm">A link that shows the question's text; the question's page gets a tab of its choices, with a count</td></tr><tr><td class="width-1-3 width-100-sm text-primary font-weight-600"><code>auth_user.password</code></td><td class="width-100-sm">Hidden: never read, never written</td></tr><tr><td class="width-1-3 width-100-sm text-primary font-weight-600"><code>django_migrations</code>, <code>django_session</code>, <code>django_content_type</code>, <code>django_admin_log</code></td><td class="width-100-sm">Hidden</td></tr><tr><td class="width-1-3 width-100-sm text-primary font-weight-600">Tables named <code>app_model</code> (<code>polls_choice</code>)</td><td class="width-100-sm">Labelled "Polls choice"; one line of config renames it</td></tr></tbody>
         </table>
       </div>
   <p class="text-body-1 text-secondary margin-bottom-16">Renaming a table and a column:</p>
@@ -131,7 +132,7 @@
   <!-- Written by scripts/site-pages.py: the same footer on every page. -->
   <div class="container-1320 flex flex-wrap flex-items-center flex-justify-between flex-gap-x-16 flex-gap-y-4 padding-x-24 padding-x-16-sm padding-y-20 text-body-3 text-muted">
     <span>Universal Admin · MIT license · Built with Go, Vue and <a class="a text-secondary" href="https://alloyhtml.com">Alloy CSS</a></span>
-    <span><a class="a text-secondary" href="/adminer/">Coming from Adminer</a> · <a class="a text-secondary" href="/dbeaver/">Coming from DBeaver</a> · <a class="a text-secondary" href="/security/">How logins stay safe</a> · <a class="a text-secondary" href="https://github.com/technoprodev/universal-admin/issues/new?template=bug.yml">Report a problem</a> · <a class="a text-secondary" href="mailto:support@universaladmin.dev">support@universaladmin.dev</a></span>
+    <span><a class="a text-secondary" href="/adminer/">Coming from Adminer</a> · <a class="a text-secondary" href="/dbeaver/">Coming from DBeaver</a> · <a class="a text-secondary" href="/phpmyadmin/">Coming from phpMyAdmin</a> · <a class="a text-secondary" href="/security/">How logins stay safe</a> · <a class="a text-secondary" href="https://github.com/technoprodev/universal-admin/issues/new?template=bug.yml">Report a problem</a> · <a class="a text-secondary" href="mailto:support@universaladmin.dev">support@universaladmin.dev</a></span>
   </div>
 </footer>
 <script>

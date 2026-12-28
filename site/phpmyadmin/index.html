@@ -1,0 +1,139 @@
+<!doctype html>
+<!-- Written by scripts/site-pages.py: change that file, not this one. -->
+<html lang="en" class="scrollbar-thin">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Coming from phpMyAdmin · Universal Admin</title>
+  <meta name="description" content="Universal Admin is a web-based database tool, in one file, for MySQL and MariaDB as well as PostgreSQL, SQLite and SQL Server. Where each familiar phpMyAdmin thing lives, what it adds for a team, and when phpMyAdmin is the better tool.">
+  <link rel="canonical" href="https://universaladmin.dev/phpmyadmin/">
+  <meta property="og:url" content="https://universaladmin.dev/phpmyadmin/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Universal Admin">
+  <meta property="og:title" content="Coming from phpMyAdmin · Universal Admin">
+  <meta property="og:description" content="Universal Admin is a web-based database tool, in one file, for MySQL and MariaDB as well as PostgreSQL, SQLite and SQL Server. Where each familiar phpMyAdmin thing lives, what it adds for a team, and when phpMyAdmin is the better tool.">
+  <meta property="og:image" content="https://universaladmin.dev/images/card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23125182'/%3E%3Ctext x='16' y='22' font-family='sans-serif' font-size='18' font-weight='700' fill='white' text-anchor='middle'%3EU%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.5.0/dist/fonts/fonts.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.5.0/dist/alloy.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@alloyhtml/css@1.5.0/dist/themes/dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    :root {
+      --brand-primary-1: hsl(205, 75%, 28%);
+      --brand-primary-2: hsl(205, 78%, 24%);
+      --brand-primary-light-1: hsl(205, 70%, 96%);
+      --brand-dark-primary-1: hsl(205, 50%, 62%);
+      --brand-dark-primary-2: hsl(205, 55%, 70%);
+      --brand-dark-on-primary: hsl(205, 30%, 8%);
+      --control-radius: 6px;
+    }
+    pre, code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+    pre { margin: 0; overflow-x: auto; white-space: pre; line-height: 1.6; }
+    img { display: block; width: 100%; height: auto; }
+  </style>
+  <!-- analytics:start -->
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="a86d3783-f312-4c9a-9d7a-ff48b7105907" data-domains="universaladmin.dev"></script>
+  <script>
+    // Written by scripts/site-pages.py. Clicks: trying it (and from which
+    // button), a download, GitHub. Video: a play, and watching to the end.
+    const track = (name, data) => window.umami && umami.track(name, data)
+    addEventListener('click', (e) => {
+      const a = e.target.closest('a[href]')
+      if (!a) return
+      const url = new URL(a.href, location.href), from = a.innerText.trim().replace(/\s+/g, ' ').slice(0, 40)
+      if (url.host === location.host && url.pathname === '/try/' && location.pathname !== '/try/') track('Try it', { from, sample: url.searchParams.get('sample') || 'none' })
+      else if (url.host.endsWith('github.com') && url.pathname.includes('/releases/download/')) track('Download', { file: url.pathname.split('/').pop() })
+      else if (url.host.endsWith('github.com')) track('GitHub', { from })
+    })
+    // A tap outside an open menu sheet only closes it: its click would
+    // otherwise land on the link behind.
+    let swallowUntil = 0
+    addEventListener('pointerdown', (e) => { swallowUntil = [...document.querySelectorAll('[popover]:not([popover="manual"])')].some((p) => p.matches(':popover-open') && !p.contains(e.target)) && !e.target.closest('[popovertarget]') ? Date.now() + 700 : 0 }, true)
+    addEventListener('click', (e) => { if (Date.now() < swallowUntil) { swallowUntil = 0; e.preventDefault(); e.stopPropagation() } }, true)
+    addEventListener('play', (e) => { const v = e.target.dataset && e.target.dataset.umamiVideo; if (v && e.target.currentTime < 1) track('Play video', { video: v }) }, true)
+    addEventListener('ended', (e) => { const v = e.target.dataset && e.target.dataset.umamiVideo; if (v) track('Video watched', { video: v }) }, true)
+    // The repo's stars beside each GitHub link marked data-stars, once there
+    // are some; asked of GitHub once per visit.
+    addEventListener('DOMContentLoaded', async () => {
+      const spots = document.querySelectorAll('[data-stars]')
+      if (!spots.length) return
+      let n
+      try { n = Number(sessionStorage.getItem('ua-stars')) } catch {}
+      if (!n) {
+        try { n = (await (await fetch('https://api.github.com/repos/technoprodev/universal-admin')).json()).stargazers_count } catch {}
+        try { if (n) sessionStorage.setItem('ua-stars', n) } catch {}
+      }
+      if (n > 0) spots.forEach((s) => { s.textContent = n.toLocaleString(); s.hidden = false })
+    })
+  </script>
+  <!-- analytics:end -->
+</head>
+<body class="bg-base">
+<header class="sticky top-0 z-3 bg-raised border-bottom border-subtle">
+  <!-- Written by scripts/site-pages.py: the same header on every page. -->
+  <div class="container-1320 flex flex-items-center flex-gap-16 padding-x-24 padding-x-16-sm padding-y-12">
+    <a href="/" class="a a-color-reset flex flex-items-center flex-gap-8 text-primary">
+      <span class="inline-flex flex-items-center flex-justify-center size-28px rounded-4 bg-primary-1 text-white font-weight-700 text-body-2" aria-hidden="true">U</span>
+      <span class="font-weight-700">Universal Admin</span>
+    </a>
+    <nav class="flex flex-items-center flex-gap-20 margin-left-auto text-body-2 hidden-sm" aria-label="Site">
+      <a href="/guides/" class="a a-color-reset text-secondary hover-text-primary">Guides</a>
+      <a href="/deploy/" class="a a-color-reset text-secondary hover-text-primary">Deploy</a>
+      <a href="https://github.com/technoprodev/universal-admin" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 flex flex-items-center flex-gap-4"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg> GitHub <span data-stars hidden class="text-muted font-weight-500"></span></a>
+    </nav>
+    <a href="/try/" class="button button-sm bg-primary-1 border-primary-1 text-white hover-bg-primary-2 hover-border-primary-2 font-weight-600 padding-x-12 margin-left-auto-sm" style="white-space: nowrap" data-try><span class="hidden-sm">Try it live</span><span class="hidden-sm-greater">Try it</span></a>
+    <!-- On a phone the links above are hidden: this button opens them as a sheet (Alloy's popover menu). -->
+    <button type="button" popovertarget="site-menu" class="button button-sm bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-12 hidden-sm-greater" aria-label="Menu">Menu</button>
+    <nav id="site-menu" popover class="menu padding-8 bg-raised border border-subtle rounded-12 shadow-3" aria-label="Site">
+      <a href="/guides/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">All guides</a>
+      <a href="/rails/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Rails</a>
+      <a href="/laravel/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Laravel</a>
+      <a href="/django/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Django</a>
+      <a href="/deploy/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Deploy</a>
+      <a href="/adminer/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Coming from Adminer</a>
+      <a href="/dbeaver/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Coming from DBeaver</a>
+      <a href="/phpmyadmin/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">Coming from phpMyAdmin</a>
+      <a href="/security/" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">How logins stay safe</a>
+      <a href="https://github.com/technoprodev/universal-admin" class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main class="container-960 padding-x-24 padding-x-16-sm padding-top-60 padding-top-40-sm padding-bottom-60">
+  <h1 class="h3 h4-sm font-weight-700 text-primary margin-bottom-12">Coming from phpMyAdmin</h1>
+  <p class="text-body-1 text-secondary margin-bottom-24">phpMyAdmin has been the web tool for MySQL for more than twenty years. Universal Admin does the same everyday work, but it's one program with no PHP or web server to set up, it reads the links between tables so people see names instead of ids, and it also works with PostgreSQL, SQLite and SQL Server.</p>
+  <div class="flex flex-wrap flex-gap-8 margin-bottom-32"><a href="/#start" class="button bg-raised border-subtle text-primary hover-bg-surface font-weight-600 padding-x-20">Get Universal Admin</a></div>
+  
+  <h2 class="h5 font-weight-700 text-primary margin-top-40 margin-bottom-12">Where the familiar things are</h2>
+  <div class="border border-subtle rounded-8 margin-bottom-24" role="region" aria-label="In phpMyAdmin">
+        <table class="table table-compact table-stack-sm text-body-2">
+          <thead><tr><th class="text-left text-body-3 font-weight-500 text-muted">In phpMyAdmin</th><th class="text-left text-body-3 font-weight-500 text-muted">In Universal Admin</th></tr></thead>
+          <tbody class="text-secondary"><tr><td class="width-1-3 width-100-sm text-primary font-weight-600">Installing it next to PHP and a web server</td><td class="width-100-sm">One program you run, or a Docker image: no PHP and no web server needed</td></tr><tr><td class="width-1-3 width-100-sm text-primary font-weight-600">Log in with a MySQL account</td><td class="width-100-sm">The same: people log in with their own database accounts, and the database's own rights decide what they see</td></tr><tr><td class="width-1-3 width-100-sm text-primary font-weight-600">Browse, with search and sort</td><td class="width-100-sm">Lists with search (also across linked names), sorting, and filters that count the rows behind each choice</td></tr><tr><td class="width-1-3 width-100-sm text-primary font-weight-600">A foreign key's value</td><td class="width-100-sm">The linked row's name, picked by typing it; each row also shows tabs of the rows that point to it</td></tr><tr><td class="width-1-3 width-100-sm text-primary font-weight-600">Insert and Edit</td><td class="width-100-sm">A form with an input for each kind of column; timestamps fill in, password hashes stay hidden</td></tr><tr><td class="width-1-3 width-100-sm text-primary font-weight-600">The SQL tab</td><td class="width-100-sm">The query page, in tabs, suggesting table and column names; read-only unless the config allows changes</td></tr><tr><td class="width-1-3 width-100-sm text-primary font-weight-600">Structure</td><td class="width-100-sm">Each table's Structure page: add, rename, retype and delete columns and indexes, rename or delete the table</td></tr><tr><td class="width-1-3 width-100-sm text-primary font-weight-600">Export and Import</td><td class="width-100-sm">Download a list as Excel or CSV, or a table or the whole database as SQL; load a .sql file back, or add rows from a CSV</td></tr><tr><td class="width-1-3 width-100-sm text-primary font-weight-600">The Designer</td><td class="width-100-sm">The Diagram page: every table you can see, a line for each link</td></tr><tr><td class="width-1-3 width-100-sm text-primary font-weight-600">User accounts</td><td class="width-100-sm">The People page, for accounts allowed to manage accounts: who can do what, in words, per table or per column</td></tr><tr><td class="width-1-3 width-100-sm text-primary font-weight-600">Processes</td><td class="width-100-sm">Running queries on the query page, with Stop, when the config turns it on</td></tr></tbody>
+        </table>
+      </div>
+  <h2 class="h5 font-weight-700 text-primary margin-top-40 margin-bottom-12">What it adds for your team</h2>
+  <div class="border border-subtle rounded-8 margin-bottom-24" role="region" aria-label="Universal Admin">
+        <table class="table table-compact table-stack-sm text-body-2">
+          <thead><tr><th class="text-left text-body-3 font-weight-500 text-muted"></th><th class="text-left text-body-3 font-weight-500 text-muted">Universal Admin</th></tr></thead>
+          <tbody class="text-secondary"><tr><td class="width-1-3 width-100-sm text-primary font-weight-600">What people see</td><td class="width-100-sm">Names instead of ids, secrets such as password hashes hidden, timestamps filled in, without setting anything up</td></tr><tr><td class="width-1-3 width-100-sm text-primary font-weight-600">Where</td><td class="width-100-sm">Any browser, phones included</td></tr><tr><td class="width-1-3 width-100-sm text-primary font-weight-600">More databases</td><td class="width-100-sm">PostgreSQL, SQLite and SQL Server too, with the same screens</td></tr><tr><td class="width-1-3 width-100-sm text-primary font-weight-600">AI tools</td><td class="width-100-sm">Claude, Cursor and others can read the database through it, read-only</td></tr></tbody>
+        </table>
+      </div>
+  <h2 class="h5 font-weight-700 text-primary margin-top-40 margin-bottom-12">When phpMyAdmin is the better tool</h2>
+  <p class="text-body-1 text-secondary margin-bottom-16">phpMyAdmin goes much deeper into running a MySQL server: server variables and status, replication, editing triggers, procedures and events, and many more import and export formats. If that's your daily work, keep it. Universal Admin is for the everyday work on the data, by the people around you, and both can sit next to the same database.</p>
+  <h2 class="h5 font-weight-700 text-primary margin-top-40 margin-bottom-12">Try it on a file you have</h2>
+  <p class="text-body-1 text-secondary margin-bottom-16">Drop a SQLite file on <a class="a text-primary-1" href="/try/">the try page</a> and it opens in your browser, nothing uploaded. For MySQL and MariaDB, <a class="a text-primary-1" href="/#start">download it</a>: it starts with one command.</p>
+</main>
+<footer class="border-top border-subtle">
+  <!-- Written by scripts/site-pages.py: the same footer on every page. -->
+  <div class="container-1320 flex flex-wrap flex-items-center flex-justify-between flex-gap-x-16 flex-gap-y-4 padding-x-24 padding-x-16-sm padding-y-20 text-body-3 text-muted">
+    <span>Universal Admin · MIT license · Built with Go, Vue and <a class="a text-secondary" href="https://alloyhtml.com">Alloy CSS</a></span>
+    <span><a class="a text-secondary" href="/adminer/">Coming from Adminer</a> · <a class="a text-secondary" href="/dbeaver/">Coming from DBeaver</a> · <a class="a text-secondary" href="/phpmyadmin/">Coming from phpMyAdmin</a> · <a class="a text-secondary" href="/security/">How logins stay safe</a> · <a class="a text-secondary" href="https://github.com/technoprodev/universal-admin/issues/new?template=bug.yml">Report a problem</a> · <a class="a text-secondary" href="mailto:support@universaladmin.dev">support@universaladmin.dev</a></span>
+  </div>
+</footer>
+<script>
+  // A link in a menu jumps on the page or to another one; close the menu so it doesn't stay on top.
+  document.querySelectorAll('#site-menu a').forEach((a) => a.addEventListener('click', () => a.closest('[popover]').hidePopover()))
+</script>
+</body>
+</html>

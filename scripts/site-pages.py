@@ -21,9 +21,12 @@ def code(text):
 
 
 def table(rows, head=("It sees", "It does")):
-    body = "".join(f'<tr><td class="text-primary">{a}</td><td>{b}</td></tr>' for a, b in rows)
-    return f'''<div class="overflow-x-auto border border-subtle rounded-8 margin-bottom-24" tabindex="0" role="region" aria-label="{head[0]}">
-        <table class="table table-compact text-body-2" style="min-width: 520px">
+    # On a phone each row becomes a small card (Alloy's table-stack-sm): the
+    # first cell as its heading, the second below it, instead of a table
+    # that scrolls sideways.
+    body = "".join(f'<tr><td class="width-1-3 width-100-sm text-primary font-weight-600">{a}</td><td class="width-100-sm">{b}</td></tr>' for a, b in rows)
+    return f'''<div class="border border-subtle rounded-8 margin-bottom-24" role="region" aria-label="{head[0] or head[1]}">
+        <table class="table table-compact table-stack-sm text-body-2">
           <thead><tr><th class="text-left text-body-3 font-weight-500 text-muted">{head[0]}</th><th class="text-left text-body-3 font-weight-500 text-muted">{head[1]}</th></tr></thead>
           <tbody class="text-secondary">{body}</tbody>
         </table>
@@ -99,7 +102,7 @@ def guess_note():
     return p('Every guess is only a default. When one is wrong, <code>universal-admin init</code> writes a config file from your database, one line per column, and a line in it changes the guess. <a class="a text-primary-1" href="' + GH + '#the-app">Every setting</a> is in the README.', "text-body-2 text-secondary margin-bottom-16")
 
 
-GUIDES = [('/rails/', 'Rails'), ('/laravel/', 'Laravel'), ('/django/', 'Django'), ('/deploy/', 'Deploy'), ('/adminer/', 'Coming from Adminer'), ('/dbeaver/', 'Coming from DBeaver'), ('/security/', 'How logins stay safe')]
+GUIDES = [('/rails/', 'Rails'), ('/laravel/', 'Laravel'), ('/django/', 'Django'), ('/deploy/', 'Deploy'), ('/adminer/', 'Coming from Adminer'), ('/dbeaver/', 'Coming from DBeaver'), ('/phpmyadmin/', 'Coming from phpMyAdmin'), ('/security/', 'How logins stay safe')]
 LINK = 'class="a a-color-reset text-secondary hover-text-primary"'
 ITEM = 'class="a a-color-reset block padding-x-12 padding-y-8 rounded-8 text-body-2 text-primary hover-bg-surface"'
 SHEET_ITEM = 'class="a a-color-reset block padding-x-16 padding-y-12 rounded-8 text-body-1 text-primary hover-bg-surface"'
@@ -142,7 +145,7 @@ def footer():
   <!-- Written by scripts/site-pages.py: the same footer on every page. -->
   <div class="container-1320 flex flex-wrap flex-items-center flex-justify-between flex-gap-x-16 flex-gap-y-4 padding-x-24 padding-x-16-sm padding-y-20 text-body-3 text-muted">
     <span>Universal Admin · MIT license · Built with Go, Vue and <a class="a text-secondary" href="https://alloyhtml.com">Alloy CSS</a></span>
-    <span><a class="a text-secondary" href="/adminer/">Coming from Adminer</a> · <a class="a text-secondary" href="/dbeaver/">Coming from DBeaver</a> · <a class="a text-secondary" href="/security/">How logins stay safe</a> · <a class="a text-secondary" href="{GH}/issues/new?template=bug.yml">Report a problem</a> · <a class="a text-secondary" href="mailto:support@universaladmin.dev">support@universaladmin.dev</a></span>
+    <span><a class="a text-secondary" href="/adminer/">Coming from Adminer</a> · <a class="a text-secondary" href="/dbeaver/">Coming from DBeaver</a> · <a class="a text-secondary" href="/phpmyadmin/">Coming from phpMyAdmin</a> · <a class="a text-secondary" href="/security/">How logins stay safe</a> · <a class="a text-secondary" href="{GH}/issues/new?template=bug.yml">Report a problem</a> · <a class="a text-secondary" href="mailto:support@universaladmin.dev">support@universaladmin.dev</a></span>
   </div>
 </footer>'''
 
@@ -235,6 +238,7 @@ def more_cards():
     rows = [('/deploy/', 'Run it on a server', 'systemd, Docker, Compose, Kamal, and HTTPS in front.'),
             ('/adminer/', 'Coming from Adminer', 'Where each familiar thing lives, and when Adminer is still the better tool.'),
             ('/dbeaver/', 'Coming from DBeaver', 'Where DBeaver\'s familiar things live, what Universal Admin adds, and what each is better at.'),
+            ('/phpmyadmin/', 'Coming from phpMyAdmin', 'Where phpMyAdmin\'s familiar things live, what Universal Admin adds, and when phpMyAdmin is the better tool.'),
             ('/security/', 'How logins stay safe', 'Database accounts, the database checks the password, and what it refuses.')]
     out = ''.join(f'''
       <a href="{h}" class="a a-color-reset width-50 width-100-md margin-bottom-16 block"><span class="block bg-raised border border-subtle rounded-12 padding-20 height-100 hover-bg-surface"><span class="block text-body-1 font-weight-700 text-primary margin-bottom-4">{t}</span><span class="block text-body-2 text-secondary">{d}</span></span></a>''' for h, t, d in rows)
@@ -442,6 +446,41 @@ PAGES["adminer"] = page(
         p("Universal Admin makes the everyday structure changes (new tables; adding, renaming, retyping and deleting columns and indexes), downloads and loads SQL, and backs up with pg_dump or mysqldump where they're installed. It doesn't edit views, triggers or procedures (it shows them), and it speaks SQLite, MySQL, MariaDB, PostgreSQL and SQL Server, where Adminer reaches more engines. For those jobs, keep Adminer close; the two get along fine on the same database."),
         h2("Try it on a file you have"),
         p('Drop a SQLite file on <a class="a text-primary-1" href="/try/">the try page</a> and it opens in your browser, nothing uploaded. For MySQL, PostgreSQL and SQL Server, <a class="a text-primary-1" href="/#start">download it</a>: it starts with one command.'),
+    ]),
+)
+
+PAGES["phpmyadmin"] = page(
+    "phpmyadmin",
+    "Coming from phpMyAdmin · Universal Admin",
+    "Universal Admin is a web-based database tool, in one file, for MySQL and MariaDB as well as PostgreSQL, SQLite and SQL Server. Where each familiar phpMyAdmin thing lives, what it adds for a team, and when phpMyAdmin is the better tool.",
+    "Coming from phpMyAdmin",
+    "phpMyAdmin has been the web tool for MySQL for more than twenty years. Universal Admin does the same everyday work, but it's one program with no PHP or web server to set up, it reads the links between tables so people see names instead of ids, and it also works with PostgreSQL, SQLite and SQL Server.",
+    "\n  ".join([
+        h2("Where the familiar things are"),
+        table([
+            ("Installing it next to PHP and a web server", "One program you run, or a Docker image: no PHP and no web server needed"),
+            ("Log in with a MySQL account", "The same: people log in with their own database accounts, and the database's own rights decide what they see"),
+            ("Browse, with search and sort", "Lists with search (also across linked names), sorting, and filters that count the rows behind each choice"),
+            ("A foreign key's value", "The linked row's name, picked by typing it; each row also shows tabs of the rows that point to it"),
+            ("Insert and Edit", "A form with an input for each kind of column; timestamps fill in, password hashes stay hidden"),
+            ("The SQL tab", "The query page, in tabs, suggesting table and column names; read-only unless the config allows changes"),
+            ("Structure", "Each table's Structure page: add, rename, retype and delete columns and indexes, rename or delete the table"),
+            ("Export and Import", "Download a list as Excel or CSV, or a table or the whole database as SQL; load a .sql file back, or add rows from a CSV"),
+            ("The Designer", "The Diagram page: every table you can see, a line for each link"),
+            ("User accounts", "The People page, for accounts allowed to manage accounts: who can do what, in words, per table or per column"),
+            ("Processes", "Running queries on the query page, with Stop, when the config turns it on"),
+        ], head=("In phpMyAdmin", "In Universal Admin")),
+        h2("What it adds for your team"),
+        table([
+            ("What people see", "Names instead of ids, secrets such as password hashes hidden, timestamps filled in, without setting anything up"),
+            ("Where", "Any browser, phones included"),
+            ("More databases", "PostgreSQL, SQLite and SQL Server too, with the same screens"),
+            ("AI tools", "Claude, Cursor and others can read the database through it, read-only"),
+        ], head=("", "Universal Admin")),
+        h2("When phpMyAdmin is the better tool"),
+        p("phpMyAdmin goes much deeper into running a MySQL server: server variables and status, replication, editing triggers, procedures and events, and many more import and export formats. If that's your daily work, keep it. Universal Admin is for the everyday work on the data, by the people around you, and both can sit next to the same database."),
+        h2("Try it on a file you have"),
+        p('Drop a SQLite file on <a class="a text-primary-1" href="/try/">the try page</a> and it opens in your browser, nothing uploaded. For MySQL and MariaDB, <a class="a text-primary-1" href="/#start">download it</a>: it starts with one command.'),
     ]),
 )
 
